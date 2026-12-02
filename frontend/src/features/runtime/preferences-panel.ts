@@ -1,4 +1,4 @@
-/* wandori.us — Preferences Panel
+/* wandori.os — Preferences Panel
  * Panel de preferencias embebido en la ventana Cuenta [297A-26].
  * Muestra el selector de tema (sistema/claro/oscuro) siempre.
  * [297A-13] El conflicto se resuelve automáticamente por LWW con aviso no

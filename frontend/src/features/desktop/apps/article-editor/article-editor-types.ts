@@ -1,4 +1,4 @@
-/* wandori.us — Article Editor Types
+/* wandori.os — Article Editor Types
  * Tipos estructurales del editor Tiptap usados por toolbar, UI y autosave.
  * [297A-14 F5] Extraídos de article-editor.ts para mantener SRP y el límite
  * de 300 líneas por componente. Son una sub-superficie del editor real:

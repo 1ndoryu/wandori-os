@@ -1,4 +1,4 @@
-/* wandori.us — Window Session Tests (captura, persistencia, handle)
+/* wandori.os — Window Session Tests (captura, persistencia, handle)
  * [317A-5] La restauración se prueba en window-session-restore.test.ts. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

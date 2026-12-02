@@ -1,4 +1,4 @@
-/* wandori.us — Private download grants
+/* wandori.os — Private download grants
  * Los productos no se sirven desde `/uploads` directamente. El enlace opaco
  * se almacena como hash, expira y solo resuelve archivos dentro de upload_dir.
  * [297A-15] El endpoint mantiene la decisión de autorización en el backend. */

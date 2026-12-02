@@ -1,4 +1,4 @@
-/* wandori.us — Media → Documentos (forma física en el escritorio)
+/* wandori.os — Media → Documentos (forma física en el escritorio)
  * [018A-87] Análogo a article-notas-sync: cada media subido aterriza como
  * nodo resource en la subcarpeta de "Documentos" según su tipo
  * (image → Imágenes, audio → Audio, video → Vídeo, otro → Documentos).

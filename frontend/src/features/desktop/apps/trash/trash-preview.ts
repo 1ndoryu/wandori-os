@@ -1,4 +1,4 @@
-/* wandori.us — Trash (Papelera) App
+/* wandori.os — Trash (Papelera) App
  * Muestra nodos tombstoneados del workspace con opción de restaurar.
  * [Plan 297A-11 §9.3] Papelera personal separada de recursos. */
 

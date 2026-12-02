@@ -1,4 +1,4 @@
-/* wandori.us — Product Editor App
+/* wandori.os — Product Editor App
  * Programa editorial de productos (Fase 3, vertical de comercio admin).
  * Solo devuelve contenido; el shell crea la ventana y el chrome.
  * [297A-14] Nace inactivo/private por defecto; editorial es independiente. */

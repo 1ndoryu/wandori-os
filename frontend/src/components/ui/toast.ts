@@ -1,4 +1,4 @@
-/* wandori.us — Toast Notifications
+/* wandori.os — Toast Notifications
  * Notificaciones minimales B&W. Sin colores, sin sombras. */
 
 import { createEl, obtenerRaizPortales } from '../../utils/dom';

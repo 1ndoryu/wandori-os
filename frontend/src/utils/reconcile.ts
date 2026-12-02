@@ -1,4 +1,4 @@
-/* wandori.us — DOM Reconciler
+/* wandori.os — DOM Reconciler
  * Utility para actualizar hijos de un contenedor sin destruir el DOM completo.
  * Reusa nodos existentes por key, solo crea/elimina los que cambiaron.
  * Reemplaza el patrón innerHTML='' + rebuild que causa O(n²) reflows.

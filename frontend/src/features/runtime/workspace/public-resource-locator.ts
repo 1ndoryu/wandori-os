@@ -1,4 +1,4 @@
-/* wandori.us — Public Resource Locator
+/* wandori.os — Public Resource Locator
  * Traduce un locator público del workspace a una apertura de app allowlisted.
  * `refId` queda fuera del contrato: es interno y nunca se convierte en URL.
  */

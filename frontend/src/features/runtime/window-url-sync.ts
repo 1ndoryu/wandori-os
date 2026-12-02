@@ -1,4 +1,4 @@
-/* wandori.us — Focused Window URL Sync
+/* wandori.os — Focused Window URL Sync
  * Proyecta el foco actual del OS sobre la URL canónica.
  * El router sigue siendo la única fuente de navegación; este módulo solo
  * reemplaza la URL cuando cambia la presentación enfocada.

@@ -1,4 +1,4 @@
-/* wandori.us — Tests del puente artículo → Notas [018A-76]. */
+/* wandori.os — Tests del puente artículo → Notas [018A-76]. */
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   applyArticleToWorkspace,

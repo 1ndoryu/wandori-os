@@ -10,7 +10,7 @@
  * de interpolar. La allowlist no llega por el path del gate, asi que el
  * waiver file-level es la via sancionada por la propia regla.
  */
-/* wandori.us — Article Editor UI
+/* wandori.os — Article Editor UI
  * Toolbar de formato y campo de portada del editor de artículos.
  * [297A-14 F5] Extraídos de article-editor.ts (SRP + límite 300 líneas).
  * Pura UI: recibe el editor y callbacks; no hace I/O directo salvo subir

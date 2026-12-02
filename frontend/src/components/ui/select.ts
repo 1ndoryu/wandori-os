@@ -1,4 +1,4 @@
-/* wandori.us — Select Component (dropdown nativo del OS)
+/* wandori.os — Select Component (dropdown nativo del OS)
  * [018A-82] Selector propio del OS en lugar del <select> del navegador, que
  * renderizaba el control nativo del browser (violación de identidad visual:
  * no consumía tokens del OS y no se detectó antes porque no había validación

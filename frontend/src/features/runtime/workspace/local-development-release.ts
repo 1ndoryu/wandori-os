@@ -1,4 +1,4 @@
-/* wandori.us — Compatibilidad del release local
+/* wandori.os — Compatibilidad del release local
  * El backend sigue siendo la fuente de verdad del workspace publicado. Durante
  * el prototipo, Vite puede apuntar a un release persistido antes de registrar
  * las apps del OS; este fallback solo aporta entradas visuales en DEV.

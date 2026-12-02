@@ -1,4 +1,4 @@
-/* wandori.us — Resize Edge Detection & Calculation
+/* wandori.os — Resize Edge Detection & Calculation
  * Detecta qué borde de la ventana está bajo el cursor,
  * devuelve el cursor CSS apropiado y calcula bounds de resize.
  * Extraído de drag-resize.ts para cumplir límite de 150 líneas.

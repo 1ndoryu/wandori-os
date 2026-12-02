@@ -1,4 +1,4 @@
-/* wandori.us — Analytics Dispatcher
+/* wandori.os — Analytics Dispatcher
  * Catálogo tipado de eventos del OS.
  * [Plan §9.1/9.2] Envelope con eventId, schemaVersion, session ID,
  * presentationMode. Wrapper sobre el tracker existente.

@@ -1,4 +1,4 @@
-/* wandori.us — Artículo → Notas (forma física en el escritorio)
+/* wandori.os — Artículo → Notas (forma física en el escritorio)
  * [018A-76] Da forma física a los artículos publicados: garantiza la carpeta
  * real "Notas" en el escritorio (nodo folder normal, no un contenedor virtual)
  * y coloca el artículo dentro como nodo resource con locator público

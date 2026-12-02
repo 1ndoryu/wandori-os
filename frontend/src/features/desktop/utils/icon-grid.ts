@@ -1,4 +1,4 @@
-/* wandori.us — Grid Geometry for free icon placement
+/* wandori.os — Grid Geometry for free icon placement
  * Cálculos puros y geometría del snap-grid del escritorio (297A-20).
  * Separa la lógica de celdas/colisiones del DOM para poder testearla. */
 

@@ -1,4 +1,4 @@
-/* wandori.us — Project Editor App
+/* wandori.os — Project Editor App
  * Programa editorial de proyectos.
  * Solo devuelve contenido; el shell crea la ventana y el chrome.
  * [297A-14] Extraído del modal Admin con lifecycle propio. */

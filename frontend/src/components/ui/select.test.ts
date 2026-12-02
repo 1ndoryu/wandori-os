@@ -1,4 +1,4 @@
-/* wandori.us — Select Component Tests
+/* wandori.os — Select Component Tests
  * [018A-82] Dropdown nativo del OS: apertura/cierre, selección, teclado y
  * ARIA. Cubre la sustitución del <select> nativo del navegador que no
  * consumía la identidad visual del OS. */

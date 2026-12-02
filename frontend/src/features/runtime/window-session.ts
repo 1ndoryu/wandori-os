@@ -1,4 +1,4 @@
-/* wandori.us — Window Session Persistence
+/* wandori.os — Window Session Persistence
  * Persiste la sesión de presentación del OS (ventanas desktop/tablet y stack
  * móvil) en localStorage versionado. Al recargar, el escritorio se reconstruye
  * con la misma geometría, estado, z-order y foco. [317A-5]

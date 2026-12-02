@@ -1,4 +1,4 @@
-/* wandori.us — App Registration
+/* wandori.os — App Registration
  * Registra todas las apps del OS en el AppRegistry.
  * Cada app define su id, título, icono, capacidades y render function.
  * Las apps solo devuelven contenido; el shell crea la ventana. */

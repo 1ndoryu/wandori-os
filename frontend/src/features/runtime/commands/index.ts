@@ -1,4 +1,4 @@
-/* wandori.us — Commands Index
+/* wandori.os — Commands Index
  * Barrel import que registra todos los comandos del OS como side-effects.
  * Reemplaza el antiguo command-registration.ts monolítico. */
 

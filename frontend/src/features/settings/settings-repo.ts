@@ -1,4 +1,4 @@
-/* wandori.us — Settings Repository (perfil/redes)
+/* wandori.os — Settings Repository (perfil/redes)
  * Persistencia de la configuración de perfil y redes del OS.
  * [297A-29 F1] Se retiró la configuración de fuentes/tamaños (estáticos en
  * variables.css). Este módulo solo persiste lo que sigue siendo configurable:

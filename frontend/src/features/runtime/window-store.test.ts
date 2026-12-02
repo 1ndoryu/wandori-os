@@ -1,4 +1,4 @@
-/* wandori.us — Window Store Tests
+/* wandori.os — Window Store Tests
  * [Auditoría v4 §6.1] Tests para lógica pura de clampWindowBounds y generateWindowId. */
 
 import { describe, it, expect, beforeEach } from 'vitest';

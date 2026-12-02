@@ -1,4 +1,4 @@
-/* wandori.us — Article Editor Events
+/* wandori.os — Article Editor Events
  * Canal mínimo de dominio para comunicar cambios editoriales entre apps.
  * No conoce ventanas, DOM ni Admin; cualquier consumidor puede suscribirse. */
 

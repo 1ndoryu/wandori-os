@@ -1,4 +1,4 @@
-/* wandori.us — Preferences Service
+/* wandori.os — Preferences Service
  * Cliente HTTP de preferencias privadas por cuenta.
  * No conoce themeStore ni decide conflictos: solo transporta el contrato API.
  * [018A-34] Usa el contrato generado y deja la resolución de conflictos al sync.

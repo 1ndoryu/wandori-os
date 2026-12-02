@@ -6,7 +6,7 @@
  * procesamiento idempotente (StripeEventRepository + guard delivered_at en
  * handle_completed): un evento reenviado no duplica efectos.
  */
-/* wandori.us — Stripe Webhook Handler
+/* wandori.os — Stripe Webhook Handler
  * Verifica la firma HMAC-SHA256 de Stripe y procesa eventos de pago.
  * Evento principal: checkout.session.completed → marca orden como pagada y
  * encola la entrega; el correo se procesa fuera del request. */

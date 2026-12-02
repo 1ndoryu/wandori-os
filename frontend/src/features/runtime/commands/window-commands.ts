@@ -1,4 +1,4 @@
-/* wandori.us — Window Commands
+/* wandori.os — Window Commands
  * Comandos de gestión de ventanas: cerrar, minimizar, maximizar, restaurar,
  * reencuadrar, enfocar y ciclar. */
 

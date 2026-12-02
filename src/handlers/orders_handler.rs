@@ -1,4 +1,4 @@
-/* wandori.us — Orders & downloads by account
+/* wandori.os — Orders & downloads by account
  * [297A-15] Historial de compras por cuenta y reembolso con autoridad
  * server-side. Las rutas nunca exponen identificadores del proveedor
  * (session/intent), tokens de descarga ni storage keys: el comprador ve el

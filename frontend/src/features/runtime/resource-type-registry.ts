@@ -1,4 +1,4 @@
-/* wandori.us — Resource Type Registry
+/* wandori.os — Resource Type Registry
  * [Plan §7] Asociación de tipos de archivo/programa.
  * Registry resourceKind/mime → appId + preview + acciones + icono oficial.
  * [018A-79] Fuente única del icono por resourceKind: escritorio, Finder y

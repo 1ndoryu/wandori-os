@@ -1,4 +1,4 @@
-/* wandori.us — Finder (File Browser)
+/* wandori.os — Finder (File Browser)
  * Explorador de archivos del OS.
  * Lee hijos de un nodo del workspace y los renderiza usando ResourceTypeRegistry.
  * Soporta: navegación entre carpetas, abrir recursos, context menu, drag.

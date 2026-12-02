@@ -3,7 +3,7 @@
  * mutaciones y clipboard (documentado: "para romper el ciclo de importacion")
  * y ademas expone logica de servicio; separar el barrel romperia la API.
  */
-/* wandori.us — Workspace Store
+/* wandori.os — Workspace Store
  * API y re-exports del workspace. Los stores viven en stores.ts
  * para romper el ciclo de importación con overlay-mutations.
  * [Plan 297A-11 §9.1–9.4] [Auditoría v2] */

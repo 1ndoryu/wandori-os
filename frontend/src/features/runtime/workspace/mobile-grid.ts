@@ -1,4 +1,4 @@
-/* wandori.us — Mobile Workspace Grid
+/* wandori.os — Mobile Workspace Grid
  * Geometría pura del launcher móvil. No depende del DOM ni de la presentación.
  * mobileOrder permanece como fallback de datos anteriores; las nuevas mutaciones
  * escriben mobilePosition para mantener paridad con el snap-grid desktop. */

@@ -1,4 +1,4 @@
-/* wandori.us — Cover Field (componente compartido)
+/* wandori.os — Cover Field (componente compartido)
  * Campo de imagen de portada con vista previa, subida y borrado.
  * [018A-85] Extraído de article-editor-ui.ts para reutilizarse en artículos y
  * proyectos. Funcionalidad reutilizable no vive en apps concretas (regla GLORY):

@@ -3,7 +3,7 @@
  * (los consumidores lo importan desde aqui); mezclar re-export con la
  * logica del adapter es intencional y documentado.
  */
-/* wandori.us — Route App Adapter
+/* wandori.os — Route App Adapter
  * Conecta el router existente con el AppRegistry y WindowManager.
  * Registra un interceptor de rutas: cuando el router navega a una ruta
  * que una app maneja, el adapter abre una ventana y evita que el router

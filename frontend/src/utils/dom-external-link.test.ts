@@ -1,4 +1,4 @@
-/* wandori.us — DOM createExternalLink Tests
+/* wandori.os — DOM createExternalLink Tests
  * [Auditoría v4 §6.1] createExternalLink extraído de dom.test.ts para
  * respetar el limite de lineas por archivo (150). */
 

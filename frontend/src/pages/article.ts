@@ -6,7 +6,7 @@
  * via sancionada por la propia regla. No interpolar input sin sanitizar
  * aqui: cualquier cambio de consumo debe mantener el sanitizador.
  */
-/* wandori.us — Article Page
+/* wandori.os — Article Page
  * Renderiza un articulo individual a partir de su slug.
  * [Auditoría v4 §1.2] Migrado a createEl(). */
 

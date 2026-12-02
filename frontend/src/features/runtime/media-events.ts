@@ -1,4 +1,4 @@
-/* wandori.us — Media Changed Events
+/* wandori.os — Media Changed Events
  * Canal de dominio mínimo para cambios de media en el cliente.
  * [018A-87] Mismo patrón que article-editor-events: Set de listeners y
  * publicación síncrona. Lo emiten la Biblioteca de media (subir/eliminar/

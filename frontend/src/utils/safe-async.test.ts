@@ -1,4 +1,4 @@
-/* wandori.us — Safe Async Tests
+/* wandori.os — Safe Async Tests
  * [Auditoría v4 §6.1] Tests para error handling unificado. */
 
 import { describe, it, expect, vi } from 'vitest';

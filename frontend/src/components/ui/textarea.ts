@@ -1,4 +1,4 @@
-/* wandori.us — Textarea Component
+/* wandori.os — Textarea Component
  * Area de texto minimalista. B&W. */
 
 import { createEl } from '../../utils/dom';

@@ -1,4 +1,4 @@
-/* wandori.us — RebaseOverlay Tests
+/* wandori.os — RebaseOverlay Tests
  * [Auditoría v4 §6.1] rebaseOverlay extraído de merge.test.ts para respetar
  * el limite de lineas por archivo (300). */
 

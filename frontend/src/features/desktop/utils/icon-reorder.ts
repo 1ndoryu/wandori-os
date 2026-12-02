@@ -1,4 +1,4 @@
-/* wandori.us — Icon Reorder Logic
+/* wandori.os — Icon Reorder Logic
  * Lógica de reordering para drag & drop de iconos.
  * Maneja detección de posición, highlight visual y drop zones.
  * Extraído de icon-drag.ts para cumplir límite de 150 líneas.

@@ -1,4 +1,4 @@
-/* wandori.us — Core Lifecycle
+/* wandori.os — Core Lifecycle
  * MountedView y RenderContext: contrato base para todas las apps del OS.
  * Cada app devuelve contenido; solo el shell crea ventana/chrome.
  * AbortSignal permite teardown limpio al cerrar ventana o navegar. */

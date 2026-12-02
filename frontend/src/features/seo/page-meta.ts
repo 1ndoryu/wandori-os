@@ -1,4 +1,4 @@
-/* wandori.us — Page Meta por ruta pública
+/* wandori.os — Page Meta por ruta pública
  * [297A-17] Aplica título/descripción/canonical al navegar por rutas que las
  * páginas de contenido no cubren (login, verify-email, escritorio, 404).
  * Reutiliza `updateMeta` para que og/twitter/canonical sigan una sola fuente.
@@ -18,13 +18,13 @@ function metaForPath(pathname: string): PageMeta | null {
   if (pathname === '/' || pathname === '') {
     return {
       title: 'escritorio',
-      description: 'tu escritorio en wandorius — blog, portfolio y proyectos',
+      description: 'tu escritorio en Wandori.OS — blog, portfolio y proyectos',
     };
   }
   if (pathname === '/login') {
     return {
       title: 'cuenta · inicia sesión',
-      description: 'inicia sesión en tu cuenta de wandorius',
+      description: 'inicia sesión en tu cuenta de Wandori.OS',
     };
   }
   if (pathname === '/verify-email') {
@@ -36,7 +36,7 @@ function metaForPath(pathname: string): PageMeta | null {
   if (pathname === '/checkout/success' || pathname === '/checkout/cancel') {
     return {
       title: pathname === '/checkout/success' ? 'pedido realizado' : 'pedido cancelado',
-      description: 'estado de tu pedido en wandorius',
+      description: 'estado de tu pedido en Wandori.OS',
     };
   }
   return null;

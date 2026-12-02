@@ -1,4 +1,4 @@
-/* wandori.us — Mobile Chrome
+/* wandori.os — Mobile Chrome
  * Chrome de presentación móvil compartido por launcher y apps full-screen.
  * MobileShell coordina estado; este módulo solo construye controles visuales.
  * [297A-12] */

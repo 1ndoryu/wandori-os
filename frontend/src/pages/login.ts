@@ -1,4 +1,4 @@
-/* wandori.us — Legacy Login Compatibility
+/* wandori.os — Legacy Login Compatibility
  * `/login` pertenece a Cuenta dentro del runtime. Este export se conserva para
  * consumidores legacy del router y delega en la misma vista, sin duplicar UI ni
  * autenticación. */

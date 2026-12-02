@@ -1,4 +1,4 @@
-/* wandori.us — Finder Commands
+/* wandori.os — Finder Commands
  * [018A-88] Comandos de creación accesibles desde el menú contextual del
  * Finder (fondo de carpeta y sobre carpetas). Registran exclusivamente
  * acciones de creación; las acciones sobre recursos ya viven en

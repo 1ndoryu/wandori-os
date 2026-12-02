@@ -1,4 +1,4 @@
-/* wandori.us — Properties App
+/* wandori.os — Properties App
  * [018A-39] Presenta metadatos locales del nodo seleccionado sin convertir el
  * comando contextual en un segundo lector ni consultar al backend. El nodo y
  * sus permisos ya fueron resueltos por WorkspaceStore/CommandRegistry.

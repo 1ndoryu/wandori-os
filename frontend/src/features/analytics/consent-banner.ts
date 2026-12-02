@@ -1,4 +1,4 @@
-/* wandori.us — Banner de consentimiento
+/* wandori.os — Banner de consentimiento
  * Vive fuera de las apps: la decisión es transversal y se aplica antes de
  * que tracker.ts pueda encolar una métrica opcional. */
 

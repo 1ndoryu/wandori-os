@@ -1,4 +1,4 @@
-/* wandori.us — Project Editor Events
+/* wandori.os — Project Editor Events
  * Canal de dominio entre project-editor y sus listados.
  * No conoce ventanas, modal, DOM ni Admin. */
 

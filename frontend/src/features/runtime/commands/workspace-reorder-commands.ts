@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Mobile Grid Commands
+/* wandori.os — Workspace Mobile Grid Commands
  * Alternativa accesible al drag del launcher. Opera sobre celdas móviles,
  * no sobre un swap de mobileOrder ni sobre la posición desktop. */
 

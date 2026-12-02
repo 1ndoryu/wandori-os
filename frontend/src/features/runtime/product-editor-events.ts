@@ -1,4 +1,4 @@
-/* wandori.us — Product Editor Events
+/* wandori.os — Product Editor Events
  * Canal de dominio entre product-editor y sus listados.
  * No conoce ventanas, modal, DOM ni Admin. */
 

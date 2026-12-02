@@ -1,4 +1,4 @@
-/* wandori.us — Comandos de la Biblioteca de media
+/* wandori.os — Comandos de la Biblioteca de media
  * [018A-71] Comandos 'media:*' para el filtro de tipo y la vista
  * biblioteca/papelera. Viven en el app toolbar REAL de la ventana (grupo
  * "Ver" declarado en app-registration-admin), no en el body.

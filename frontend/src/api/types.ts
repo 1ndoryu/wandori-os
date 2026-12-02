@@ -1,4 +1,4 @@
-/* wandori.us — API Types
+/* wandori.os — API Types
  * Tipos TypeScript para las respuestas de la API.
  * La superficie se migra gradualmente a los contratos generados por Orval. */
 

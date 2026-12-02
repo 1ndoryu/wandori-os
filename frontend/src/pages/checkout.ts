@@ -1,4 +1,4 @@
-/* wandori.us — Checkout Pages
+/* wandori.os — Checkout Pages
  * Páginas de success/cancel para el flujo de Stripe checkout.
  * [Auditoría v4 §1.2] Migrado a createEl(). */
 

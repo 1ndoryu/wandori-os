@@ -1,4 +1,4 @@
-/* wandori.us — Product Service
+/* wandori.os — Product Service
  * Capa de servicio para operaciones con productos.
  * [297A-14] Alineado al contrato canónico: admin bajo /api/admin/products,
  * público por artículo y checkout en rutas públicas reales.

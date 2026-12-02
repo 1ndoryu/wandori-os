@@ -1,4 +1,4 @@
-/* wandori.us — Registro de apps administrativas
+/* wandori.os — Registro de apps administrativas
  * [018A-41] Separado del catálogo público para que cada módulo de registro
  * tenga una responsabilidad acotada. Este archivo solo declara apps y delega
  * el contenido a sus vistas lazy; el shell sigue siendo el único chrome. */

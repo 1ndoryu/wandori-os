@@ -1,4 +1,4 @@
-/* wandori.us — Resource Commands
+/* wandori.os — Resource Commands
  * Comandos por tipo de recurso: editar, publicar y despublicar.
  * [297A-14 F5] Materializan las acciones declaradas en resource-type-registry
  * como comandos ejecutables con capacidades server-side. El menú contextual

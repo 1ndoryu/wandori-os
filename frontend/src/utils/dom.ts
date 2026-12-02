@@ -1,4 +1,4 @@
-/* wandori.us — DOM Helper
+/* wandori.os — DOM Helper
  * Abstracción ligera sobre document.createElement para reducir las 215+ llamadas
  * directas esparcidas por el código.
  * [Auditoría v4 §1.2/§2.1] Primer paso hacia una capa de abstracción DOM. */

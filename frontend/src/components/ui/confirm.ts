@@ -1,4 +1,4 @@
-/* wandori.us — Confirm Dialog
+/* wandori.os — Confirm Dialog
  * Dialogo de confirmacion minimalista B&W. */
 
 import { createEl, obtenerRaizPortales } from '../../utils/dom';

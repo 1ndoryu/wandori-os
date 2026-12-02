@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Merge Tests
+/* wandori.os — Workspace Merge Tests
  * [Auditoría v4 §6.1] Primeros tests del proyecto.
  * merge.ts es lógica pura (sin side effects, sin DOM, sin API) — perfecta para testing.
  * Cubre: merge básico, tombstones recursivos, field overrides, capability filtering,

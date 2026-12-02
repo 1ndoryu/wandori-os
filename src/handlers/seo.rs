@@ -8,7 +8,7 @@ use crate::errors::AppError;
 use crate::repositories::ArticleRepository;
 use crate::AppState;
 
-const SITE_URL: &str = "https://wandori.us";
+const SITE_URL: &str = "https://wandori.os";
 
 /// Genera sitemap.xml dinamicamente desde articulos publicados
 /* `format_push_string` desactivado aquí a conciencia: escribir en `String`

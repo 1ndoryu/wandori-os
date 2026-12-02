@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Service
+/* wandori.os — Workspace Service
  * Capa de servicio para el workspace (releases, draft, overlay).
  * [Auditoría v4 §4.2] — Separa flatten (puro) de publish (HTTP).
  * [Plan §9.2] — Preparación para 297A-11 draft/release y 297A-13 overlay remoto.

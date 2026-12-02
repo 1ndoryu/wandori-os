@@ -1,4 +1,4 @@
-/* wandori.us — Admin Products
+/* wandori.os — Admin Products
  * Listado/orquestador de productos; el editor vive en la app lazy `product-editor`.
  * [297A-14] No crea modales ni contiene el formulario editorial. */
 

@@ -1,4 +1,4 @@
-/* wandori.us — SPA Router
+/* wandori.os — SPA Router
  * Routing por History API. Sin recarga de página.
  * Soporta parámetros dinámicos (:slug), guards de autenticación
  * y AbortSignal para lifecycle de vistas. */

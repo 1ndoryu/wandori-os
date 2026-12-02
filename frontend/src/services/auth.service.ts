@@ -1,4 +1,4 @@
-/* wandori.us — Auth Service
+/* wandori.os — Auth Service
  * Capa de servicio para autenticación.
  * [Auditoría v4 §4.1] — Rompe acoplamiento a api.post en pages/login.ts.
  * [297A-13] El login puede requerir segundo factor: si la cuenta tiene TOTP

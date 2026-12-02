@@ -1,4 +1,4 @@
-/* wandori.us — Icon Grid DOM Geometry Tests
+/* wandori.os — Icon Grid DOM Geometry Tests
  * [018A-97] La geometría del snap-grid debe replicar el layout real del CSS
  * grid: justify-content space-between reparte el sobrante horizontal entre
  * columnas (columnGapEffective) y direction: rtl invierte el eje. jsdom no

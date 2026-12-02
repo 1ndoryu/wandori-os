@@ -1,4 +1,4 @@
-/* wandori.us — Admin Workspace (Escritorio)
+/* wandori.os — Admin Workspace (Escritorio)
  * Panel de gobernanza del workspace: estado actual de la release activa,
  * historial de versiones, validación dry-run y activación.
  * [028A-14] El caso de la Papelera desaparecida se evita desde aquí:

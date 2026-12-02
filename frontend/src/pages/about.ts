@@ -1,4 +1,4 @@
-/* wandori.us — About Page
+/* wandori.os — About Page
  * Pagina "about me" con contenido editable desde settings.
  * [Auditoría v4 §1.2] Migrado a createEl(). */
 

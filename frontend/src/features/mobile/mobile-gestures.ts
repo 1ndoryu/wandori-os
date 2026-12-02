@@ -1,4 +1,4 @@
-/* wandori.us — Mobile Gestures
+/* wandori.os — Mobile Gestures
  * Gestos de presentación móvil, sin lógica de negocio ni comandos propios.
  * Un long press solo proyecta una acción externa; la superficie decide qué
  * comandos mostrar. [297A-12 §3] */

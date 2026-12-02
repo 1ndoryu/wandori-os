@@ -1,4 +1,4 @@
-/* wandori.us — Window Session Restore
+/* wandori.os — Window Session Restore
  * Restauración de la sesión de presentación (ventanas desktop/tablet y stack
  * móvil) desde el estado persistido. Extraído de window-session.ts para
  * mantener los módulos bajo el límite de 300 líneas. [317A-5]

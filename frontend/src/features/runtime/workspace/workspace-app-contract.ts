@@ -1,4 +1,4 @@
-/* wandori.us — Workspace/App Contract
+/* wandori.os — Workspace/App Contract
  * Regla estructural pura para evitar drift entre el layout publicado y el
  * AppRegistry. Solo valida referencias desde nodos workspace hacia apps;
  * una app registrada puede existir sin icono (Cuenta, menú o app interna).

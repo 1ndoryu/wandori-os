@@ -1,4 +1,4 @@
-/* wandori.us — Reader (Article Viewer)
+/* wandori.os — Reader (Article Viewer)
  * Lector de artículos del OS. Carga contenido real desde la API.
  * [Auditoría v2] Reemplaza el preview hardcodeado de 297A-2.
  */

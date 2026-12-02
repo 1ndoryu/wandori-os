@@ -1,4 +1,4 @@
-/* wandori.us — Account App View
+/* wandori.os — Account App View
  * Vista reactiva de Cuenta para el runtime del OS.
  * AuthService es la única frontera HTTP; authStore es la única fuente de
  * verdad de sesión. La vista no crea router ni estado paralelo.

@@ -1,4 +1,4 @@
-/* wandori.us — Services barrel
+/* wandori.os — Services barrel
  * [Auditoría v4] Service layer frontend. Abstrae el transporte generado y
  * conserva los efectos de dominio fuera del cliente HTTP. [018A-35] */
 

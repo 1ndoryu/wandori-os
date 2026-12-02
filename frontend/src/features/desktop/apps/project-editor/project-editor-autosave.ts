@@ -1,4 +1,4 @@
-/* wandori.us — Project Editor Autosave
+/* wandori.os — Project Editor Autosave
  * Adaptador de autosave del editor de proyectos.
  * [297A-14 F5] Reutiliza el saver genérico (utils/autosave.ts) con payload y
  * persistencia propios vía ProjectService. Autosave solo guarda contenido

@@ -1,4 +1,4 @@
-/* wandori.us — TOTP (RFC 6238)
+/* wandori.os — TOTP (RFC 6238)
  * Segundo factor de Cuenta: secreto base32 (RFC 4648), códigos de 6 dígitos
  * con HMAC-SHA1 y ventana de ±1 paso de 30 s. Sin dependencias externas;
  * el código es determinista y testeable sin reloj real (los tests usan el
@@ -171,10 +171,10 @@ mod tests {
     #[test]
     fn otpauth_uri_exposes_secret_issuer_and_rfc6238_defaults() {
         let secret = generate_secret().expect("entropía disponible en tests");
-        let uri = otpauth_uri(&secret, "user@example.com", "wandori.us");
-        assert!(uri.starts_with("otpauth://totp/wandori.us:user@example.com"));
+        let uri = otpauth_uri(&secret, "user@example.com", "wandori.os");
+        assert!(uri.starts_with("otpauth://totp/wandori.os:user@example.com"));
         assert!(uri.contains(&format!("secret={secret}")));
-        assert!(uri.contains("issuer=wandori.us"));
+        assert!(uri.contains("issuer=wandori.os"));
         assert!(uri.contains("algorithm=SHA1"));
     }
 }

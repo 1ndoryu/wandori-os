@@ -1,4 +1,4 @@
-/* wandori.us — Canonical Deep Links
+/* wandori.os — Canonical Deep Links
  * Helpers puros para rutas públicas del OS.
  * No serializa IDs internos, geometría, overlays, tokens ni estado de sesión.
  */

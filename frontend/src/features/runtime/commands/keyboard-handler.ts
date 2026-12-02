@@ -1,4 +1,4 @@
-/* wandori.us — Keyboard Handler
+/* wandori.os — Keyboard Handler
  * Handler global de atajos de teclado del OS. [Plan §2.1] */
 
 import { CommandRegistry, type CommandContext } from '../command-registry';

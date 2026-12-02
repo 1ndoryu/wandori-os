@@ -1,4 +1,4 @@
-/* wandori.us — Admin Panel
+/* wandori.os — Admin Panel
  * Panel de administración. Orquesta tabs y delega a módulos.
  * [Auditoría v4 §1.2] Migrado a createEl(). */
 

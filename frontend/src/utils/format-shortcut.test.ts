@@ -1,4 +1,4 @@
-/* wandori.us — formatShortcut tests
+/* wandori.os — formatShortcut tests
  * [297A-20] Verifica la conversión de atajos del CommandRegistry a glifos. */
 
 import { describe, expect, it } from 'vitest';

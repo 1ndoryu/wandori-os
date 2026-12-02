@@ -1,4 +1,4 @@
-/* wandori.us — Reactive Taskbar
+/* wandori.os — Reactive Taskbar
  * Taskbar del OS suscrito a windowStore. Extraído de desktop-shell.ts. */
 
 import {

@@ -1,4 +1,4 @@
-/* wandori.us — Dropdown Menu
+/* wandori.os — Dropdown Menu
  * Componente compartido para menús desplegables del OS.
  * Unifica la lógica de apertura/cierre, keyboard handling y positioning
  * que estaba duplicada en context-menu, menu-bar y app-toolbar.

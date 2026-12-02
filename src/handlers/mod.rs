@@ -233,7 +233,7 @@ pub struct ApiDoc;
 
 /// Crea el router principal con CORS, tracing, Swagger UI y todas las rutas.
 pub fn create_router(pool: sqlx::PgPool, config: crate::config::AppConfig) -> Router {
-    let site_url = std::env::var("SITE_URL").unwrap_or_else(|_| "https://wandori.us".to_string());
+    let site_url = std::env::var("SITE_URL").unwrap_or_else(|_| "https://wandori.os".to_string());
 
     let state = AppState {
         pool,
@@ -298,7 +298,7 @@ pub fn create_router_with_state(state: AppState) -> Router {
     /* [297A-7] CORS con allowlist de orígenes */
     let allowed_origins: Vec<HeaderValue> = std::env::var("CORS_ORIGINS")
         .unwrap_or_else(|_| {
-            "https://wandori.us,http://localhost:5173,http://localhost:3000".to_string()
+            "https://wandori.os,http://localhost:5173,http://localhost:3000".to_string()
         })
         .split(',')
         .map(|s| s.trim().parse())

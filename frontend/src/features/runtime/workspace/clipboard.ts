@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Clipboard
+/* wandori.os — Workspace Clipboard
  * Clipboard in-memory para copiar/pegar nodos del workspace. */
 
 import type { NodeId, ResolvedNode } from './types';

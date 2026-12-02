@@ -1,4 +1,4 @@
-/* wandori.us — Article Editor App
+/* wandori.os — Article Editor App
  * Programa editorial de artículos/About.
  * No crea ventanas ni chrome; devuelve solo contenido para AppRegistry.
  * [297A-14] El editor sale del monolito Admin y recibe articleId interno por params.

@@ -1,4 +1,4 @@
-/* wandori.us — Desktop Context Menu
+/* wandori.os — Desktop Context Menu
  * Menú contextual del escritorio basado en CommandRegistry.
  * [Plan §2.3/3.2] Clic derecho selecciona target antes de abrir menú.
  * [Auditoría v2] Usa el componente compartido dropdown-menu.ts. */

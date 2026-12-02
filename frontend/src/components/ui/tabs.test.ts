@@ -1,4 +1,4 @@
-/* wandori.us — Barra de pestañas universal (tests)
+/* wandori.os — Barra de pestañas universal (tests)
  * [317A-1] Verifica: render por definición, estado activo (clase + aria-selected),
  * tab inicial, onSwitch por clic y cambio programático con select(). */
 

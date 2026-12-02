@@ -1,4 +1,4 @@
-/* wandori.us — Commerce service helpers
+/* wandori.os — Commerce service helpers
  * Genera grants opacos y valida que una descarga solo pueda salir del storage
  * privado configurado. [297A-15] */
 

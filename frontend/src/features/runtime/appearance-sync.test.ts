@@ -1,4 +1,4 @@
-/* wandori.us — Appearance Sync tests (297A-29)
+/* wandori.os — Appearance Sync tests (297A-29)
  * Verifica el merge por campo + LWW con aviso no bloqueante y la
  * inicialización desde los defaults globales del admin. */
 

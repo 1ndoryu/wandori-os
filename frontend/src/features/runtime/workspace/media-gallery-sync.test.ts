@@ -1,4 +1,4 @@
-/* wandori.us — Tests del puente media → Documentos [018A-87]. */
+/* wandori.os — Tests del puente media → Documentos [018A-87]. */
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   applyMediaToWorkspace,
