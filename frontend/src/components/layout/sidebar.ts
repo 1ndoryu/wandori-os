@@ -1,4 +1,4 @@
-/* wandori.us — Sidebar Component
+/* wandori.os — Sidebar Component
  * Menu de navegacion + lista de entradas debajo de proyectos.
  * Responsive: se colapsa en mobile. */
 

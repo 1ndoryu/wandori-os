@@ -1,4 +1,4 @@
-/* wandori.us — Icon Grid Geometry Tests
+/* wandori.os — Icon Grid Geometry Tests
  * [297A-20] Lógica pura del snap-grid: celdas y ocupación.
  * Sin DOM: getGridMetrics se testea implícitamente vía métricas mock. */
 

@@ -1,4 +1,4 @@
-/* wandori.us — Home Page
+/* wandori.os — Home Page
  * Pagina de inicio. Las entradas son condicionales (configurable).
  * [Auditoría v4 §1.2] Migrado a createEl(). */
 
@@ -43,7 +43,7 @@ export const demoArticles: Article[] = [
   { id: 'demo-1', title: 'el silencio de las maquinas', slug: 'el-silencio-de-las-maquinas', content: {}, excerpt: 'hay algo en el ruido blanco de los servidores que me recuerda al mar.', cover_image: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=800&q=80', status: 'published', is_pinned: true, published_at: '2026-07-15T10:00:00Z', created_at: '2026-07-15T10:00:00Z', updated_at: '2026-07-15T10:00:00Z' },
   { id: 'demo-2', title: 'fragmentos de codigo y otras nostalgias', slug: 'fragmentos-de-codigo-y-otras-nostalgias', content: {}, excerpt: 'escribi mi primera linea de codigo a los catorce anos.', cover_image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80', status: 'published', is_pinned: false, published_at: '2026-06-22T14:30:00Z', created_at: '2026-06-22T14:30:00Z', updated_at: '2026-06-22T14:30:00Z' },
   { id: 'demo-3', title: 'sobre diseno y otros actos de fe', slug: 'sobre-diseno-y-otros-actos-de-fe', content: {}, excerpt: 'el buen diseno no se nota. eso dicen.', cover_image: null, status: 'published', is_pinned: false, published_at: '2026-05-10T08:00:00Z', created_at: '2026-05-10T08:00:00Z', updated_at: '2026-05-10T08:00:00Z' },
-  { id: 'demo-4', title: 'wandori.us — notas sobre construir en publico', slug: 'wandori-us-notas-sobre-construir-en-publico', content: {}, excerpt: 'decidi construir este sitio en publico.', cover_image: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&q=80', status: 'published', is_pinned: false, published_at: '2026-04-01T12:00:00Z', created_at: '2026-04-01T12:00:00Z', updated_at: '2026-04-01T12:00:00Z' },
+  { id: 'demo-4', title: 'wandori.os — notas sobre construir en publico', slug: 'wandori-us-notas-sobre-construir-en-publico', content: {}, excerpt: 'decidi construir este sitio en publico.', cover_image: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&q=80', status: 'published', is_pinned: false, published_at: '2026-04-01T12:00:00Z', created_at: '2026-04-01T12:00:00Z', updated_at: '2026-04-01T12:00:00Z' },
 ];
 
 export async function renderHome(): Promise<HTMLElement> {

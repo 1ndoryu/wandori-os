@@ -1,4 +1,4 @@
-/* wandori.us — Mobile Shell
+/* wandori.os — Mobile Shell
  * Presentación móvil del mismo runtime del OS: launcher + vista full-screen.
  * Las apps entregan el mismo MountedView que desktop; este módulo coordina
  * navegación, stack y lifecycle. [297A-12 §2–4] */

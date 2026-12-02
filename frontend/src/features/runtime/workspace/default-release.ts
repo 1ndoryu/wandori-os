@@ -1,4 +1,4 @@
-/* wandori.us — Default Release
+/* wandori.os — Default Release
  * Release estático que representa el layout actual del escritorio.
  * Solo incluye nodos públicos. Los nodos admin se añaden dinámicamente
  * en stores.ts cuando el usuario está autenticado.

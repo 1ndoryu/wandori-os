@@ -1,4 +1,4 @@
-/* wandori.us — Generated API boundary
+/* wandori.os — Generated API boundary
  * [297A-8] Auth vía cookie HttpOnly + CSRF token para mutaciones.
  * [018A-36] El cliente manual se retiró; este módulo conserva solo el mutator
  * compartido y la política de errores para Orval. */

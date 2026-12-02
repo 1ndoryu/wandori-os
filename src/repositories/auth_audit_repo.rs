@@ -2,7 +2,7 @@
 // [por que] sqlx 0.8 sin feature "macros" y sin DB en compile-time (sin
 // .sqlx cache ni DATABASE_URL de build): convertir a query!/query_as!
 // romperia el build. Restriccion documentada en PLAN-corregir-1408.md §5.
-/* wandori.us — Auditoría de autenticación
+/* wandori.os — Auditoría de autenticación
  * Solo conserva tipo, resultado, usuario opcional y hash de IP; nunca email,
  * contraseña, sesión ni token. [297A-13] */
 

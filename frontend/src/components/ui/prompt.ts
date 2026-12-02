@@ -1,4 +1,4 @@
-/* wandori.us — Prompt Dialog
+/* wandori.os — Prompt Dialog
  * [018A-90] Diálogo de entrada de texto B&W, mismo patrón visual que
  * showConfirm (confirm.ts). window.prompt() no está soportado en el navegador
  * integrado y rompe consistencia visual; este diálogo cubre ambos casos.

@@ -1,4 +1,4 @@
-/* wandori.us — Projects Page
+/* wandori.os — Projects Page
  * Lista minimalista de proyectos con links.
  * [Auditoría v4 §1.2] Migrado a createEl(). */
 
@@ -28,7 +28,7 @@ export async function renderProjects(): Promise<HTMLElement> {
     page.innerHTML = '';
 
     const demoProjects = [
-      { title: 'wandori.us', description: 'este sitio. blog/portfolio minimalista construido con rust y vanilla ts.', url: 'https://wandori.us' },
+      { title: 'wandori.os', description: 'este sitio. blog/portfolio minimalista construido con rust y vanilla ts.', url: 'https://wandori.os' },
       { title: 'glory-sentinel', description: 'extension vscode para deteccion de violaciones de diseno en tiempo real.', url: 'https://github.com/1ndoryu/glory-sentinel' },
       { title: 'coolify-manager-rs', description: 'cli en rust para gestionar deploys en coolify via api.', url: 'https://github.com/1ndoryu/coolify-manager-rs' },
     ];

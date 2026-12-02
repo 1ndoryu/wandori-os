@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Types
+/* wandori.os — Workspace Types
  * Data model para el árbol del workspace: release inmutable, draft admin, overlay invitado.
  * Flat-map con parentId para merges eficientes sin deep nesting.
  * [Plan 297A-11 §9.1] Contratos versionados. */

@@ -3,7 +3,7 @@
  * consumidores importan desde aqui) y ademas contiene la logica de
  * mutacion; el split barrel/logica romperia la API publica documentada.
  */
-/* wandori.us — Window Manager
+/* wandori.os — Window Manager
  * Funciones de mutación para ventanas del escritorio.
  * Los tipos, store y getters viven en window-store.ts.
  * [Auditoría v3 §2.2] Split para mantener bajo límite de 300 líneas. */

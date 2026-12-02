@@ -1,4 +1,4 @@
-/* wandori.us — Pointer Drag Manager
+/* wandori.os — Pointer Drag Manager
  * Sistema de drag unificado basado en Pointer Events.
  * Reemplaza HTML5 DnD (Finder) y el reordering por separado (desktop).
  * Usa data-drop-target + data-drop-id como registry de drop zones.

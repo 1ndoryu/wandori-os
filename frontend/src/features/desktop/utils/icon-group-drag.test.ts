@@ -1,4 +1,4 @@
-/* wandori.us — Icon Group Drag Tests
+/* wandori.os — Icon Group Drag Tests
  * [018A-97] El drag de grupo se decide por el GESTO (groupIds capturados en
  * pointerdown), no por la selección en el drop: con selección residual que no
  * incluye al arrastrado se altera solo ese icono. Los miembros del grupo se

@@ -1,4 +1,4 @@
-/* wandori.us — Input Component
+/* wandori.os — Input Component
  * Campo de entrada minimalista. Solo borde inferior 1px. */
 
 import { createEl } from '../../utils/dom';

@@ -1,4 +1,4 @@
-/* wandori.us — Control Panel (Configuración, 297A-29)
+/* wandori.os — Control Panel (Configuración, 297A-29)
  * Panel de control del OS: apariencia (fondo de pantalla, fuente, escala con
  * restauración), ajustes de cuenta (nombre de sesión + foto de perfil) y, para
  * el admin, fijar los valores como default global del sistema.

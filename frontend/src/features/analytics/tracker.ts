@@ -1,4 +1,4 @@
-/* wandori.us — Event Tracker
+/* wandori.os — Event Tracker
  * Mide cada interacción del usuario: pageviews, clicks, copias, descargas.
  * Envía eventos al backend de forma asíncrona sin bloquear la UI. */
 

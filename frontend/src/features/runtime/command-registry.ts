@@ -1,4 +1,4 @@
-/* wandori.us — Command Registry
+/* wandori.os — Command Registry
  * Registro central de comandos del OS.
  * Contrato canónico (plan §2): cada comando declara ID estable, contexto,
  * capacidades, disponibilidad, icono Lucide, atajo, orden, política de undo

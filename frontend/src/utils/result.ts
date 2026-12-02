@@ -1,4 +1,4 @@
-/* wandori.us — Result Type
+/* wandori.os — Result Type
  * Tipo discriminated union para operaciones que pueden fallar.
  * Reemplaza throw para flujos de dominio esperados. */
 

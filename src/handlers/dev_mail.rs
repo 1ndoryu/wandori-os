@@ -1,4 +1,4 @@
-/* wandori.us — Dev Mailbox
+/* wandori.os — Dev Mailbox
  * [297A-13] Buzón de correo en memoria SOLO para desarrollo: cuando no hay
  * proveedor (RESEND_API_KEY ausente), los emails transaccionales se "envían"
  * aquí y a log para poder verificar la cuenta sin depender de un proveedor.

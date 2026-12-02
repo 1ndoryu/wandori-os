@@ -1,4 +1,4 @@
-/* wandori.us — Icon Grid Placement Tests
+/* wandori.os — Icon Grid Placement Tests
  * [297A-20] Colocación, colisiones y reflow tras cambios de viewport.
  */
 

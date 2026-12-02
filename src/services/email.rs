@@ -1,4 +1,4 @@
-/* wandori.us — Email Service
+/* wandori.os — Email Service
  * Envia emails transaccionales via Resend API.
  * Se usa para enviar enlaces de descarga despues de una compra. */
 
@@ -87,7 +87,7 @@ impl EmailService {
   </p>
   <p style="font-size: 13px; color: #555;">si el enlace no funciona, copia y pega esta url en tu navegador:<br>{safe_download_url}</p>
   <hr style="border: none; border-top: 1px solid #000; margin: 24px 0;">
-  <p style="font-size: 12px; color: #999;">wandori.us</p>
+  <p style="font-size: 12px; color: #999;">wandori.os</p>
 </body>
 </html>"#,
         );

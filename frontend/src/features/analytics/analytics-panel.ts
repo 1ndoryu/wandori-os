@@ -1,4 +1,4 @@
-/* wandori.us — Estadísticas como programa del OS
+/* wandori.os — Estadísticas como programa del OS
  * Una sola carga de datos alimenta cinco vistas. La UI no inventa métricas:
  * cuando el backend aún no entrega una dimensión, muestra estado vacío. */
 

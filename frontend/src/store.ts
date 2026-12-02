@@ -1,4 +1,4 @@
-/* wandori.us — Store (State Management)
+/* wandori.os — Store (State Management)
  * Patrón pub/sub simple. Sin dependencias.
  * Cada store es un objeto reactivo que notifica suscriptores al cambiar.
  * [297A-29 F1] Se retiró fontStore (fuentes/tamaños estáticos); solo queda

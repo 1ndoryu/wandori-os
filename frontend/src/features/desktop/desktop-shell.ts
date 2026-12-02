@@ -1,4 +1,4 @@
-/* wandori.us — Desktop Shell
+/* wandori.os — Desktop Shell
  * Shell reactivo del escritorio. Orquesta: menu bar, workspace, ventanas y taskbar.
  * Icon grid y taskbar están extraídos en módulos separados. */
 

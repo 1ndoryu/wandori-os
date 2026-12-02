@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Commands
+/* wandori.os — Workspace Commands
  * Comandos de workspace: trash, restore, reset, publish, clipboard, create-folder.
  * [018A-90] Los comandos de gestión de nodos (abrir/renombrar/eliminar) viven
  * en workspace-node-commands.ts para mantener este archivo bajo el límite de

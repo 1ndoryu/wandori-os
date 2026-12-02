@@ -1,4 +1,4 @@
-/* wandori.us — Article Service
+/* wandori.os — Article Service
  * Capa de servicio para operaciones con artículos.
  * Abstrae el API client para que los consumidores no dependan de transporte HTTP.
  * [Auditoría v4 §4.1] — Rompe acoplamiento directo a api.get/post en 5+ archivos.

@@ -1,4 +1,4 @@
-/* wandori.us — App Registry
+/* wandori.os — App Registry
  * Catálogo central de aplicaciones del OS.
  * Cada app se registra con id, título, icono, capacidades y función de render.
  * El shell consulta el registry para instanciar apps; las apps no crean chrome. */

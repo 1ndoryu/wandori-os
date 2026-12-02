@@ -1,4 +1,4 @@
-/* wandori.us — Entry Point
+/* wandori.os — Entry Point
  * Inicializa el router, estilos, layout y paginas. */
 
 /* Estilos */

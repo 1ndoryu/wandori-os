@@ -1,4 +1,4 @@
-/* wandori.us — Notification Store
+/* wandori.os — Notification Store
  * La API de notificaciones es la fuente canónica; el release activo queda
  * como fallback offline para que una migración o backend temporal no rompa la UI.
  * El estado leído local se conserva como degradación para visitantes. */

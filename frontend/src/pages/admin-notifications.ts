@@ -1,4 +1,4 @@
-/* wandori.us — Admin Notifications
+/* wandori.os — Admin Notifications
  * Listado y alta de novedades para el panel Admin (tab "novedades").
  * [028A-5] El admin de novedades dejó la app notifications (borrada) y vive
  * aquí, con el patrón de listas de admin-articles: WeakMap de cleanups +

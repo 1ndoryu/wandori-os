@@ -1,4 +1,4 @@
-/* wandori.us — Capability Policy
+/* wandori.os — Capability Policy
  * Contrato puro de autorización de presentación/runtime.
  * Mantener este módulo sin imports de UI, stores o infraestructura para que
  * registry, workspace, comandos y adaptadores compartan la misma política.

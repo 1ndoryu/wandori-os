@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Merge
+/* wandori.os — Workspace Merge
  * Algoritmo puro: merge release + overlay → resolved workspace, y merge por
  * campo + LWW del overlay local contra el remoto ([297A-13]). */
 

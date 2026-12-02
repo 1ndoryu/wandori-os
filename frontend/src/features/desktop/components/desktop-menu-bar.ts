@@ -1,4 +1,4 @@
-/* wandori.us — Desktop Menu Bar
+/* wandori.os — Desktop Menu Bar
  * Barra superior del OS con menús desplegables.
  * Archivo: artículos del blog. Aplicaciones: apps del AppRegistry.
  * Configuración: abre la app de settings.

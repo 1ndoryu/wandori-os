@@ -1,4 +1,4 @@
-/* wandori.us — Selection Store
+/* wandori.os — Selection Store
  * Estado de selección de objetos del escritorio y del Finder.
  * [Plan §3] Selección, activación y foco.
  * Clic selecciona; Ctrl alterna; Shift extiende rango.

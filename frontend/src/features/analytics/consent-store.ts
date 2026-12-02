@@ -1,4 +1,4 @@
-/* wandori.us — Analytics consent
+/* wandori.os — Analytics consent
  * La métrica es opcional. El servidor también exige el header de consentimiento;
  * esta guardia evita llenar la cola o iniciar requests antes de la decisión. */
 

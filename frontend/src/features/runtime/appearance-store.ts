@@ -1,4 +1,4 @@
-/* wandori.us — Appearance Store (panel de control 297A-29)
+/* wandori.os — Appearance Store (panel de control 297A-29)
  * Apariencia del OS por usuario: fondo de pantalla, fuente y escala.
  * Los valores efectivos (user ?? default del admin) llegan ya resueltos del
  * backend; este store solo los aplica a los tokens CSS del shell y persiste

@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Stores
+/* wandori.os — Workspace Stores
  * Stores reactivos del workspace separados para romper el ciclo de importación
  * entre workspace-store.ts y overlay-mutations.ts.
  * [Auditoría v2 — fix ciclo de imports] */

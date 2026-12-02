@@ -1,4 +1,4 @@
-/* wandori.us — Formateador de atajos de teclado
+/* wandori.os — Formateador de atajos de teclado
  * [297A-20] Prueba de usuario: los atajos se muestran como glifos de tecla
  * estilo macOS (Meta+Shift+l -> ⌘⇧L) en lugar de texto plano, coherente con
  * la identidad minimalista del OS. Lucide no ofrece iconos para todas las

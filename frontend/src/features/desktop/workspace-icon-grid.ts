@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Icon Grid
+/* wandori.os — Workspace Icon Grid
  * Grid reactivo de iconos del escritorio suscrito a workspaceStore.
  * [Plan 297A-11 §9.4] Extraído de desktop-shell.ts para reducir acoplamiento. */
 

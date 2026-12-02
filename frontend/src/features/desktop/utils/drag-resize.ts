@@ -1,4 +1,4 @@
-/* wandori.us — Drag & Resize
+/* wandori.os — Drag & Resize
  * Patrón estándar: pointerdown inicia, document-level pointermove/pointerup terminan.
  * Lógica de cálculo en resize-edges.ts; detección de cursor en resize-edges.ts. */
 

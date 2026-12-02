@@ -1,4 +1,4 @@
-/* wandori.us — App Instance Policies
+/* wandori.os — App Instance Policies
  * Políticas puras para validar una apertura y resolver deduplicación.
  * No conoce router, stores mutables, DOM ni presentación; el adapter conserva
  * la orquestación y los efectos secundarios. [297A-23 Fase 3]

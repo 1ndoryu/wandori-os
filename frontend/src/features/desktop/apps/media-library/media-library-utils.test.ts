@@ -1,4 +1,4 @@
-/* wandori.us — Media Library Utils Tests
+/* wandori.os — Media Library Utils Tests
  * [297A-14 F4] Helpers puros: validación UX espejo, formato y clasificación. */
 
 import { describe, expect, it } from 'vitest';

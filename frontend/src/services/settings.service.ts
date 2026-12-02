@@ -1,4 +1,4 @@
-/* wandori.us — Settings Service
+/* wandori.os — Settings Service
  * Capa de servicio para configuración del sitio y perfil.
  * [Auditoría v4 §4.1] — Rompe acoplamiento a api.get/post en 5+ archivos.
  * [018A-34] Lecturas/escrituras usan el cliente generado de settings. */

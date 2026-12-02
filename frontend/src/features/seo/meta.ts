@@ -1,4 +1,4 @@
-/* wandori.us — SEO Meta Tags
+/* wandori.os — SEO Meta Tags
  * Actualiza meta tags dinámicamente al navegar entre páginas.
  * Importante para compartir links en redes sociales. */
 
@@ -12,8 +12,8 @@ interface MetaOptions {
   type?: string;
 }
 
-const SITE_NAME = 'wandorius';
-const DEFAULT_DESCRIPTION = 'blog, portfolio y proyectos de wandorius';
+const SITE_NAME = 'Wandori.OS';
+const DEFAULT_DESCRIPTION = 'escritorio, blog, portfolio y proyectos de Wandori.OS';
 const DEFAULT_IMAGE = '/uploads/og-default.jpg';
 
 export function updateMeta(options: MetaOptions): void {
@@ -95,7 +95,7 @@ export function setSiteJsonLd(): void {
     description: DEFAULT_DESCRIPTION,
     author: {
       '@type': 'Person',
-      name: 'wandorius',
+      name: 'Wandori.OS',
       url: window.location.origin,
       sameAs: [
         'https://instagram.com/wandorius',
@@ -126,11 +126,11 @@ export function setArticleJsonLd(article: {
     datePublished: article.published_at || article.created_at,
     author: {
       '@type': 'Person',
-      name: 'wandorius',
+      name: 'Wandori.OS',
     },
     publisher: {
       '@type': 'Person',
-      name: 'wandorius',
+      name: 'Wandori.OS',
     },
     mainEntityOfPage: {
       '@type': 'WebPage',

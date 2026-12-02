@@ -1,4 +1,4 @@
-/* wandori.us — Mobile Launcher
+/* wandori.os — Mobile Launcher
  * Render y gestos del launcher; no coordina rutas ni stack de apps.
  * MobileShell solo conserva la presentación full-screen y el lifecycle global. */
 

@@ -1,4 +1,4 @@
-/* wandori.us — Media Service
+/* wandori.os — Media Service
  * Capa de servicio para operaciones con archivos multimedia.
  * [297A-14] Alineado al contrato real del backend: público GET /api/media
  * (solo clean+public+active); admin bajo /api/admin/media con subida,

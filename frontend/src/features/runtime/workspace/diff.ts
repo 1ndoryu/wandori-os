@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Diff
+/* wandori.os — Workspace Diff
  * Resumen puro de los cambios pendientes en el overlay del workspace.
  * [297A-11] Draft/release/preview — el overlay ES el draft.
  * No accede al DOM ni al store directamente; recibe el overlay como parámetro. */

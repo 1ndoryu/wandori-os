@@ -1,4 +1,4 @@
-/* wandori.us — Window Session Restore Tests
+/* wandori.os — Window Session Restore Tests
  * [317A-5] Restauración fail-closed por catálogo/capacidad, z-order y dispatch
  * por presentación. La captura/persistencia se prueba en window-session.test.ts. */
 

@@ -1,4 +1,4 @@
-/* wandori.us — Verify Email Page
+/* wandori.os — Verify Email Page
  * [297A-13] Destino del enlace de verificación enviado por correo (o por el
  * buzón de desarrollo): consume el token de un solo uso y muestra el estado.
  * No guarda el token en la URL ni en estado persistente. */

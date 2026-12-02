@@ -1,4 +1,4 @@
-/* wandori.us — App Commands
+/* wandori.os — App Commands
  * Comandos para abrir y enfocar aplicaciones. */
 
 import { CommandRegistry, type CommandContext, type CommandResult } from '../command-registry';

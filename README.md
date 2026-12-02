@@ -1,6 +1,6 @@
-# Glory RS / wandori.us
+# Wandori.OS
 
-Template y aplicación web con **Rust (Axum) + PostgreSQL + Vanilla TypeScript/Vite + OpenAPI** en un solo repositorio.
+Escritorio retro minimalista con blog, portfolio y tienda digital: **Rust (Axum) + PostgreSQL + Vanilla TypeScript/Vite + OpenAPI** en un solo repositorio.
 
 Pensado para velocidad de desarrollo, seguridad por defecto y calidad reproducible. Sentinel es el plano universal de coordinación y calidad. Este checkout conserva `scripts/quality` únicamente como adapter/orquestador de transición (capa B); los shims y guards duplicados del repositorio ya fueron retirados y el runtime global de Sentinel es la única fuente de interceptores. VarSense es un analizador especializado invocado por Sentinel. No se deben copiar estos scripts a otros proyectos: los proyectos nuevos usan `sentinel init` y los proyectos legacy pasan por inventario y clasificación.
 

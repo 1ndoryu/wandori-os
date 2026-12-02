@@ -1,4 +1,4 @@
-/* wandori.us — Gallery Page
+/* wandori.os — Gallery Page
  * Muestra todas las imagenes de todos los articulos en un grid.
  * [Auditoría v4 §1.2] Migrado a createEl(). */
 
@@ -13,8 +13,8 @@ import { tryCatch } from '../utils/result';
 
 export async function renderGallery(): Promise<HTMLElement> {
   showProfile.set(true);
-  updateMeta({ title: 'galeria', description: 'todas las imagenes de wandori.us' });
-  setPageJsonLd('galeria', 'todas las imagenes de wandori.us');
+  updateMeta({ title: 'galeria', description: 'todas las imagenes de wandori.os' });
+  setPageJsonLd('galeria', 'todas las imagenes de wandori.os');
 
   /* El h1 "galeria" duplicaba el título de la ventana ("Galería"). Eliminado. */
   /* [317A-2] pagina-contenido llena el area de contenido para centrar los estados vacios. */

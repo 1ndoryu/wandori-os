@@ -1,4 +1,4 @@
-/* wandori.us — Media Library Utils
+/* wandori.os — Media Library Utils
  * Helpers puros de la biblioteca de media. Sin DOM ni I/O.
  * [297A-14 F4] El cliente solo es espejo UX; la autoridad MIME/límites es el backend.
  */

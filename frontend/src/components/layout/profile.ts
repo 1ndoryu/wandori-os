@@ -1,4 +1,4 @@
-/* wandori.us — Profile Component
+/* wandori.os — Profile Component
  * Foto de perfil, nombre y redes sociales.
  * Se renderiza como cabecera de la columna derecha. */
 
@@ -9,7 +9,7 @@ import { reconcileChildren } from '../../utils/reconcile';
 export function createProfile(): HTMLElement {
   const profile = createEl('header', { className: 'profile' });
 
-  const foto = createEl('img', { className: 'profile-foto', alt: 'wandorius' });
+  const foto = createEl('img', { className: 'profile-foto', alt: 'Wandori.OS' });
   const inicial = createEl('div', { className: 'profile-foto profile-foto-fallback', textContent: 'w' });
   inicial.hidden = true;
   let usingBundledFallback = false;
@@ -34,7 +34,7 @@ export function createProfile(): HTMLElement {
     inicial.hidden = true;
   });
 
-  const nombre = createEl('h1', { className: 'profile-nombre', textContent: 'wandorius' });
+  const nombre = createEl('h1', { className: 'profile-nombre', textContent: 'Wandori.OS' });
 
   const redes = createEl('div', { className: 'profile-redes' });
 

@@ -1,4 +1,4 @@
-/* wandori.us — Mobile App Stack
+/* wandori.os — Mobile App Stack
  * Pila de navegación móvil sobre las mismas MountedView del AppRegistry.
  * No contiene lógica de negocio ni componentes MobileFoo: solo instancia,
  * apila y destruye vistas compartidas. [297A-12 §2–4] */

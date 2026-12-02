@@ -1,4 +1,4 @@
-/* wandori.us — Appearance Sync (panel de control 297A-29)
+/* wandori.os — Appearance Sync (panel de control 297A-29)
  * Sincroniza la apariencia del OS (wallpaper/font/scale) con la cuenta.
  * Mismo contrato que preferences-sync: [297A-13] merge por campo + LWW en la
  * colisión real del mismo campo, con aviso no bloqueante al descartar un

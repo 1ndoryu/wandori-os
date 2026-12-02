@@ -1,4 +1,4 @@
-/* wandori.us — Geometry Commands
+/* wandori.os — Geometry Commands
  * Comandos de teclado para mover y redimensionar ventanas. [Plan §4.1] */
 
 import { CommandRegistry, type CommandResult } from '../command-registry';

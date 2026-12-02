@@ -1,4 +1,4 @@
-/* wandori.us — Debounced Autosave (generic)
+/* wandori.os — Debounced Autosave (generic)
  * Mecanismo reutilizable de autosave para editores del OS.
  * [297A-14 F5] Paridad "por tipo de recurso": artículo, proyecto y producto
  * comparten el mismo debounce/teardown; cada editor aporta su `save()` y su

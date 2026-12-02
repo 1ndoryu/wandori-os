@@ -1,4 +1,4 @@
-/* wandori.us — Admin Projects
+/* wandori.os — Admin Projects
  * Listado/orquestador de proyectos; el editor vive en la app lazy `project-editor`.
  * [297A-14] No crea modales ni contiene el formulario editorial. */
 

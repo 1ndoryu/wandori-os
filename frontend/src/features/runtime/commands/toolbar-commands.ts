@@ -1,4 +1,4 @@
-/* wandori.us — Toolbar Commands
+/* wandori.os — Toolbar Commands
  * Comandos referenciados por app toolbars (Papelera, Finder, Projects).
  * [2026-08-18] Se retiraron game:character y game:settings (frente de juego archivado). */
 

@@ -1,4 +1,4 @@
-/* wandori.us — Window Store
+/* wandori.os — Window Store
  * Tipos, store reactivo, workspace bounds y funciones getter para ventanas.
  * Extraído de window-manager.ts para reducir tamaño bajo límite de 300 líneas.
  * [Auditoría v3 §2.2] */

@@ -1,4 +1,4 @@
-/* wandori.us — Mobile Account Control
+/* wandori.os — Mobile Account Control
  * Control de sesión del launcher móvil. Proyecta authStore y delega la apertura
  * a la app Cuenta; no mantiene estado de autenticación paralelo.
  * [297A-13] */

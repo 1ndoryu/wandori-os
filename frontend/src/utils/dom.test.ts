@@ -1,4 +1,4 @@
-/* wandori.us — DOM Helper Tests
+/* wandori.os — DOM Helper Tests
  * [Auditoría v4 §6.1] Tests unitarios para la capa de abstracción DOM. */
 
 import { describe, it, expect } from 'vitest';

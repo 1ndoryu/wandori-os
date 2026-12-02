@@ -1,4 +1,4 @@
-/* wandori.us — Profile Settings Panel
+/* wandori.os — Profile Settings Panel
  * [297A-29 F3] Controles de perfil extraídos del panel legacy: imagen,
  * dimensiones de la foto, borde, entradas en inicio y redes sociales.
  * Se monta DENTRO de la ventana Perfil (no es un modal global) y se abre

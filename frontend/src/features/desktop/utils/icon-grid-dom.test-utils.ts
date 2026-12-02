@@ -1,4 +1,4 @@
-/* wandori.us — Icon Grid DOM test utils
+/* wandori.os — Icon Grid DOM test utils
  * [018A-97] Helpers compartidos de los tests de geometría del snap-grid:
  * simulan el layout CSS grid real (jsdom no calcula CSS grid). Extraídos de
  * icon-grid-dom.test.ts para respetar el limite de lineas por archivo. */

@@ -1,4 +1,4 @@
-/* wandori.us — Upload Helper
+/* wandori.os — Upload Helper
  * Sube archivos al backend via /api/media.
  * Retorna la URL del archivo subido. */
 

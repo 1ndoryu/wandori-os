@@ -1,4 +1,4 @@
-/* wandori.us — Social Links Editor
+/* wandori.os — Social Links Editor
  * Editor de enlaces sociales con guardado debounced.
  * [Auditoría v4 §1.2] Migrado a createEl() — demo de abstracción DOM. */
 

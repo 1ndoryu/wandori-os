@@ -1,4 +1,4 @@
-/* wandori.us — Admin Articles
+/* wandori.os — Admin Articles
  * Listado editorial legacy; el editor vive en la app lazy `article-editor`.
  * [297A-14] El Admin no contiene ventanas ni el editor Tiptap. */
 

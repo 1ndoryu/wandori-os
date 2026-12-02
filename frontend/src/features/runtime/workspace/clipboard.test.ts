@@ -1,4 +1,4 @@
-/* wandori.us — Clipboard Tests
+/* wandori.os — Clipboard Tests
  * [Auditoría v4 §6.1] Tests para lógica pura de wouldCreateCycle. */
 
 import { describe, it, expect } from 'vitest';

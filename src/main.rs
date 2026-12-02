@@ -50,7 +50,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             config.resend_api_key.as_deref(),
             Some(&dev_mailbox),
             &config.email_from,
-            &std::env::var("SITE_URL").unwrap_or_else(|_| "https://wandori.us".to_string()),
+            &std::env::var("SITE_URL").unwrap_or_else(|_| "https://wandori.os".to_string()),
         )
         .await?;
         println!(

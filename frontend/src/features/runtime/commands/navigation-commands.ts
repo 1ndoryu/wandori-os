@@ -1,4 +1,4 @@
-/* wandori.us — Navigation Commands
+/* wandori.os — Navigation Commands
  * Comandos de navegación compartidos por todas las apps del OS.
  * [297A-19] Una sola acción de copiar URL; no se duplica por app.
  */

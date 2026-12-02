@@ -1,4 +1,4 @@
-/* wandori.us — Viewport Abstraction
+/* wandori.os — Viewport Abstraction
  * Centraliza window.innerWidth/Height/location para desacoplar el frontend
  * del navegador. Facilita testing (mock) y futuras adaptaciones (mobile, Electron).
  * [Auditoría v4 §4.2] 21 referencias a window.* — esta capa abstrae las más críticas.

@@ -1,4 +1,4 @@
-/* wandori.us — Dev Mailbox Service
+/* wandori.os — Dev Mailbox Service
  * [297A-13] En desarrollo (sin RESEND_API_KEY) los correos transaccionales se
  * mockean en un buzón en memoria servido por GET /api/dev/mail. Este servicio
  * lo consume la UI de Cuenta para ofrecer "verificar ahora" sin proveedor.

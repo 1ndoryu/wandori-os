@@ -1,4 +1,4 @@
-/* wandori.us — Account Preferences Sync
+/* wandori.os — Account Preferences Sync
  * Adaptador entre Auth/PreferencesService y el themeStore.
  * El tema local sigue siendo la fuente inmediata; la red nunca bloquea el OS.
  * [297A-13] Política aprobada: merge por campo + LWW en la colisión real del

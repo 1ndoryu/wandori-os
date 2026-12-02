@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Overlay Sync
+/* wandori.os — Workspace Overlay Sync
  * Adaptador entre el overlay local y el contrato remoto por cuenta.
  * localStorage/overlayStore sigue siendo la fuente inmediata; la red solo
  * confirma o presenta conflictos. Nunca persiste ResolvedWorkspace ni ventanas.

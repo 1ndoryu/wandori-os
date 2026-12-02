@@ -1,4 +1,4 @@
-/* wandori.us — Profile Commands
+/* wandori.os — Profile Commands
  * [297A-29 F3] Comando 'profile:settings' admin-only que abre/cierra el
  * panel de configuración dentro de la ventana Perfil.
  * El CommandRegistry es singleton global; el panel vive en la instancia del

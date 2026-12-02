@@ -1,4 +1,4 @@
-/* wandori.us — Workspace Node Commands
+/* wandori.os — Workspace Node Commands
  * [018A-90] Comandos de gestión de nodos del workspace (abrir, renombrar,
  * eliminar) visibles en el menú contextual de carpetas ('folder') e iconos
  * ('icon'). Se separaron de workspace-commands.ts al superar el límite de

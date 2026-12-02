@@ -1,4 +1,4 @@
-/* wandori.us — Overlay Mutations
+/* wandori.os — Overlay Mutations
  * Funciones que mutan el overlay del workspace. */
 
 import type { GridPosition, NodeId, WorkspaceNode, ResolvedNode, ResolvedWorkspace } from './types';

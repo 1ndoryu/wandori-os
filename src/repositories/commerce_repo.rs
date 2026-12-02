@@ -2,7 +2,7 @@
 // [por que] sqlx 0.8 sin feature "macros" y sin DB en compile-time (sin
 // .sqlx cache ni DATABASE_URL de build): convertir a query!/query_as!
 // romperia el build. Restriccion documentada en PLAN-corregir-1408.md §5.
-/* wandori.us — Commerce repositories
+/* wandori.os — Commerce repositories
  * Persistencia de idempotencia, eventos de Stripe, entitlements y outbox.
  * La autoridad de acceso permanece en PostgreSQL; ningún token se decide en
  * el navegador. [297A-15] */

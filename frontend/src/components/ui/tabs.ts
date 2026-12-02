@@ -1,4 +1,4 @@
-/* wandori.us — Barra de pestañas (universal)
+/* wandori.os — Barra de pestañas (universal)
  * Componente autocontenido para navegación por tabs en apps (Admin y futuras).
  * [317A-1] El estado activo se resuelve con clase + aria-selected; el consumidor
  * NO añade utilidades externas (flex-fila/gap/mb/border): el componente posee su

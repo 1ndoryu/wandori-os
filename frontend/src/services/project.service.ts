@@ -1,4 +1,4 @@
-/* wandori.us — Project Service
+/* wandori.os — Project Service
  * Capa de servicio para operaciones con proyectos.
  * [Auditoría v4 §4.1] — Rompe acoplamiento a api.get/post en pages/projects.ts y admin-projects.ts.
  * [018A-33] La adaptación de url traduce el parche semántico del contrato OpenAPI. */

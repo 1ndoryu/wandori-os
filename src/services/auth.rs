@@ -131,7 +131,7 @@ impl AuthService {
             ));
         }
         Ok(TotpSetupResponse {
-            otpauth_uri: totp::otpauth_uri(&secret, email, "wandori.us"),
+            otpauth_uri: totp::otpauth_uri(&secret, email, "wandori.os"),
             secret,
         })
     }

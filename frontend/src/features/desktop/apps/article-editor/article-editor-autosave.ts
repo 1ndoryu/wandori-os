@@ -1,4 +1,4 @@
-/* wandori.us — Article Editor Autosave
+/* wandori.os — Article Editor Autosave
  * Adaptador de autosave del editor de artículos.
  * [297A-14 F5] El mecanismo de debounce/teardown vive en utils/autosave.ts
  * (compartido con proyecto y producto); este módulo aporta el payload,

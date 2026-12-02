@@ -1,4 +1,4 @@
-/* wandori.us — Runtime Presentation Boundary
+/* wandori.os — Runtime Presentation Boundary
  * Dueño de la frontera desktop/mobile para el RouteAppAdapter.
  * No decide rutas ni permisos: solo delega la apertura al shell móvil y
  * libera la superficie activa cuando una navegación abandona el runtime.

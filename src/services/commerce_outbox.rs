@@ -1,4 +1,4 @@
-/* wandori.us — Commerce outbox worker
+/* wandori.os — Commerce outbox worker
  * [018A-42] Entrega correos de grants fuera del webhook. El worker es una
  * ejecución única y acotada (`--process-commerce-outbox`), por lo que Coolify
  * o un scheduler puede repetirlo sin dejar un proceso oculto en desarrollo.

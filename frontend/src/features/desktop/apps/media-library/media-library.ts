@@ -1,4 +1,4 @@
-/* wandori.us — Media Library App
+/* wandori.os — Media Library App
  * Biblioteca de media como programa del OS (admin-only).
  * Solo devuelve contenido; el shell crea la ventana y el chrome.
  * [297A-14 F4] Estados de asset visibles, subida validada (backend autoridad),

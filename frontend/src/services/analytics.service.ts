@@ -1,4 +1,4 @@
-/* wandori.us — Analytics Service
+/* wandori.os — Analytics Service
  * Capa de servicio para analytics y estadísticas.
  * [Auditoría v4 §4.1] — Rompe acoplamiento a api.post en tracker.ts.
  * [018A-34] Analytics comparte el contrato generado y mantiene el consentimiento. */

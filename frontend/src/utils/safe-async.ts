@@ -3,7 +3,7 @@
  * consumidores los importan desde aqui); mezclar re-export con la logica
  * del wrapper es intencional y documentado en el header del modulo.
  */
-/* wandori.us — Safe Async
+/* wandori.os — Safe Async
  * Wrapper unificado para funciones async con manejo de errores consistente.
  * [Auditoría v4 §5.1] Reemplaza try/catch dispersos por un patrón centralizado.
  *

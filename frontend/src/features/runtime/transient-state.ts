@@ -1,4 +1,4 @@
-/* wandori.us — Transient Presentation State
+/* wandori.os — Transient Presentation State
  * Conserva estado efímero al desmontar y reinstanciar una vista por cambio de
  * presentación. No usa URL, localStorage ni backend: no es estado de negocio.
  * [297A-12] Excluye secretos y archivos por diseño. */

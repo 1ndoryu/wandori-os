@@ -1,4 +1,4 @@
-/* wandori.us — Product Editor Autosave
+/* wandori.os — Product Editor Autosave
  * Adaptador de autosave del editor de productos.
  * [297A-14 F5] Reutiliza el saver genérico (utils/autosave.ts) con payload y
  * persistencia propios vía ProductService. Autosave solo guarda contenido
