@@ -32,7 +32,14 @@ function scriptRemoto(taller, origen, sha, args) {
     `{ [ "$(git -C tools/${t} rev-parse HEAD 2>/dev/null)" = "$pin" ] || { rm -rf tools/${t} && cp -a ~/.local/share/WANDORIUS/gate-tools/${t} tools/${t}; }; } && ` +
     `rm -f tools/${t}/.quality-pin`
   ));
+  /* [por que el candado] El checkout es uno solo para todos: dos gates en paralelo (dos agentes, o
+   * el autogate de `Arranque gate`) hacían `checkout --detach` a commits distintos sobre el mismo
+   * árbol y el segundo medía el código del primero. `flock` serializa la preparación ENTERA (clone,
+   * fetch, checkout, herramientas, deps, codegen y gate) porque un checkout a mitad de un gate ajeno
+   * cambia los ficheros bajo sus pies. Se espera hasta 900 s: es una cola de gates, no un fallo. */
+  const candado = `exec 9>>$HOME/.local/share/WANDORIUS/repo.lock; flock -w 900 9 || { echo "otro gate tiene el checkout tras 900 s" >&2; exit 2; }`;
   return [
+    candado,
     `[ -d ${REPO_REMOTO}/.git ] || git clone --quiet ${q(origen)} ${REPO_REMOTO}`,
     `cd ${REPO_REMOTO}`,
     `git fetch --quiet origin ${sha} || { echo "el commit ${sha.slice(0, 8)} no está en origin: empuja antes del gate" >&2; exit 2; }`,
@@ -70,27 +77,33 @@ function esperar(hijo) {
   hijo.on('close', code => { process.exitCode = code ?? 2; });
 }
 
+/* El checkout es uno solo para todos: dos gates en paralelo (dos agentes, o el autogate de
+ * `Arranque gate`) hacían `checkout --detach` a commits distintos sobre el mismo árbol y el
+ * segundo medía el código del primero. [por que con `bash -c` y `exec`] El candado tiene que
+ * durar lo que dure el gate hijo; `exec` sobre el fd 9 lo conserva, y el mismo guion corre en
+ * las dos vías (la del portátil, dentro del `scriptRemoto`, y la de la réplica). */
+const CANDADO_REPO = `exec 9>>$HOME/.local/share/WANDORIUS/repo.lock || exit 2; flock -w 900 9 || { echo "otro gate tiene el checkout tras 900 s" >&2; exit 2; }`;
+
 const args = process.argv.slice(2);
 const taller = await cargarTaller();
 if (taller.esVps()) {
   const enCheckout = path.resolve(RAIZ) === CHECKOUT_LOCAL;
   if (!enCheckout && existsSync(path.join(CHECKOUT_LOCAL, '.git'))) {
     /* Al día con origin: la réplica no dice en qué commit está, así que se valida
-     * `origin/main`, la rama a la que el protocolo integra todo. */
-    const preparar = spawn('git', ['-C', CHECKOUT_LOCAL, 'fetch', '--quiet', 'origin'], { stdio: 'inherit' });
-    preparar.on('close', code => {
-      if (code !== 0) { process.exitCode = 2; return; }
-      const checkout = spawn('git', ['-C', CHECKOUT_LOCAL, 'checkout', '--quiet', '-f', '--detach', 'origin/main'], { stdio: 'inherit' });
-      checkout.on('close', code2 => {
-        if (code2 !== 0) { process.exitCode = 2; return; }
-        const sha = execFileSync('git', ['-C', CHECKOUT_LOCAL, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
-        process.stderr.write(`[gate] réplica sin .git: se valida ${CHECKOUT_LOCAL} en ${sha} (origin/main)\n`);
-        esperar(spawn(process.execPath, ['scripts/quality/gate-remoto.mjs', ...args], { cwd: CHECKOUT_LOCAL, stdio: 'inherit' }));
-      });
-    });
+     * `origin/main`, la rama a la que el protocolo integra todo. La preparación y el gate van bajo
+     * el candado: un `checkout` a mitad de un gate ajeno le cambia los ficheros bajo los pies. */
+    const dentro = [
+      'git -C "$0" fetch --quiet origin || exit 2',
+      'git -C "$0" checkout --quiet -f --detach origin/main || exit 2',
+      'sha=$(git -C "$0" rev-parse --short HEAD) || exit 2',
+      'echo "[gate] réplica sin .git: se valida $0 en $sha (origin/main)" >&2',
+      'cd "$0" || exit 2',
+      'exec "$1" scripts/quality/gate-check.mjs "${@:2}"',
+    ].join('; ');
+    esperar(spawn('bash', ['-c', `${CANDADO_REPO}; ${dentro}`, CHECKOUT_LOCAL, process.execPath, ...args], { cwd: RAIZ, stdio: 'inherit' }));
   } else {
     // Dentro de la 89 el gate es local: el checkout ya es el de la 89.
-    esperar(spawn(process.execPath, ['scripts/quality/gate-check.mjs', ...args], { cwd: RAIZ, stdio: 'inherit' }));
+    esperar(spawn('bash', ['-c', `${CANDADO_REPO}; exec "$0" scripts/quality/gate-check.mjs "$@"`, process.execPath, ...args], { cwd: RAIZ, stdio: 'inherit' }));
   }
 } else {
   process.exitCode = await gateEnVps(taller, args);
