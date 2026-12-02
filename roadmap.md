@@ -7,7 +7,7 @@ Escritorio retro minimalista con blog, portfolio y tienda digital (Rust/Axum + P
 Nada en cola.
 
 > **Renombrado 2026-12-02:** este proyecto pasa a llamarse **Wandori.OS** (antes ocupaba el nombre
-> «Wandorius»); la web de plugins es ahora **Wandori.US**. Solo cambia la marca visible: el dominio
+> «Wandorius»); la web de plugins es ahora **Wandorius**. Solo cambia la marca visible: el dominio
 > `wandori.os` no existe todavía, el repositorio sigue siendo `github.com/1ndoryu/wandori-os` y la
 > clave de `localStorage` `wandorius:tema` se conserva para no perder preferencias.
 
