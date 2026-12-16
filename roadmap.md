@@ -15,6 +15,8 @@ Nada en cola.
 
 - [ ] `ANLT-2026-11-22` — **Arreglar el 422 de `/api/analytics/events`.** El dispatcher manda `target_id` con el slug de la app (`store`, `reader`) y la columna es `uuid`: el lote entero se rechaza y se reintenta en bucle. Decidir el contrato (quitar `target_id` y llevar el slug a `metadata`, o un `target_key` de texto en BD y API) y actualizar `dispatcher.ts`, su test y `analytics_repo.rs`. Hecho cuando la consola no muestre 422 y el panel de analítica siga listando eventos.
 
+- [ ] `16CA-1` — **Bajar a cero los 256 hallazgos de `sentinela check --all`.** Plan: `../Agente/planes/plan-hallazgos-productos-2026-12-16.md` (ola 4). Bloques en orden: seguridad (29), async/red/BD (37), estructura (84), CSS (102), front (4). Hecho cuando `sentinela check --all` da 0, la compilación o el type-check pasan y las pruebas de lo tocado están en verde. · prioridad: media · urgencia: normal
+
 ## Bloqueos
 
 - Bloqueo `297A-15` — **comercio con credenciales reales.** Checkout/refund contra Stripe live y webhook firmado en staging requieren intervención humana (credenciales de Stripe y prueba del webhook en staging); la migración de `/uploads` legacy a storage privado queda fuera de alcance. Se desbloquea con esas credenciales. (El mock fail-closed y el E2E ya se cerraron el 18-ago; ver histórico.)
@@ -39,3 +41,5 @@ Nada en cola.
 - `Agente/planes/plan-persistencia-sesion-ventanas-2026-08-01.md` — `317A-5` — persistencia de sesión de ventanas del OS.
 - `Agente/planes/plan-programas-editoriales-2026-07-31.md` — `297A-14` — programas editoriales.
 - `Agente/planes/plan-reordenamiento-arrastre-grid-2026-07-31.md` — `plan-reordenamiento-arrastre-grid-2026-07-31` — reordenamiento de iconos por arrastre con grid.
+
+- `../Agente/planes/plan-hallazgos-productos-2026-12-16.md` — `16CA-1` — bajar a cero los hallazgos del gate; ola 4.
