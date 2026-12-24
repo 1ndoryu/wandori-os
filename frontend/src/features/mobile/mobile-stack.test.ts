@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { AppRegistry } from '../runtime/app-registry';
-import { createPathDeepLink } from '../runtime/deep-links';
+import { AppRegistry } from '../runtime/apps/app-registry';
+import { createPathDeepLink } from '../runtime/session/deep-links';
 import { getCurrentPath, isInternalHistoryEntry, replacePath } from '../../router';
 import type { StoreSource } from '../../store';
 import {

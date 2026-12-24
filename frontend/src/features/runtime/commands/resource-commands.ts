@@ -16,9 +16,9 @@ import type { WorkspaceResourceKind } from '../workspace/types';
 import { getResourceActions, type ResourceKind, type ResourceAction } from '../resource-type-registry';
 import { ArticleService, ProjectService, ProductService } from '../../../services';
 import { showToast } from '../../../components/ui/toast';
-import { publishArticleEditorSaved } from '../article-editor-events';
-import { publishProjectEditorSaved } from '../project-editor-events';
-import { publishProductEditorSaved } from '../product-editor-events';
+import { publishArticleEditorSaved } from '../events/article-editor-events';
+import { publishProjectEditorSaved } from '../events/project-editor-events';
+import { publishProductEditorSaved } from '../events/product-editor-events';
 import { dispatchEvent } from '../../analytics/dispatcher';
 
 /** Recurso resuelto desde el workspace. */
@@ -70,7 +70,7 @@ CommandRegistry.register(adminOnly({
     const target = resolveResourceTarget(ctx?.targets?.[0]?.id);
     const editor = target ? EDITOR_BY_KIND[target.kind] : undefined;
     if (!target || !editor) return { status: 'failure', reason: 'recurso no editable' };
-    const { openAppWindow } = await import('../route-app-adapter');
+    const { openAppWindow } = await import('../session/route-app-adapter');
     await openAppWindow(editor.appId, { [editor.param]: target.refId });
     return { status: 'success' };
   },
@@ -95,7 +95,7 @@ CommandRegistry.register({
   execute: async (ctx?: CommandContext): Promise<CommandResult> => {
     const target = resolveResourceTarget(ctx?.targets?.[0]?.id);
     if (!target) return { status: 'failure', reason: 'recurso no encontrado' };
-    const { openAppWindow } = await import('../route-app-adapter');
+    const { openAppWindow } = await import('../session/route-app-adapter');
     await openAppWindow('properties', { nodeId: target.nodeId });
     return { status: 'success' };
   },
@@ -151,6 +151,23 @@ CommandRegistry.register(adminOnly({
  * es responsabilidad del backend, no del comando: el comando solo voltea el
  * estado editorial/visibilidad y el backend es la autoridad. Si rechaza,
  * el catch devuelve failure y el estado no cambia. */
+async function toggleArticlePublished(refId: string, published: boolean): Promise<void> {
+  const article = await ArticleService.update(refId, {
+    status: published ? 'published' : 'draft',
+  });
+  publishArticleEditorSaved({ articleId: article.id, operation: 'updated' });
+}
+
+async function toggleProjectPublished(refId: string, published: boolean): Promise<void> {
+  const project = await ProjectService.update(refId, { is_visible: published });
+  publishProjectEditorSaved({ projectId: project.id, operation: 'updated' });
+}
+
+async function toggleProductPublished(refId: string, published: boolean): Promise<void> {
+  const product = await ProductService.update(refId, { is_active: published });
+  publishProductEditorSaved({ productId: product.id, operation: 'updated' });
+}
+
 async function setResourcePublished(
   target: ResolvedResource,
   published: boolean,
@@ -158,27 +175,15 @@ async function setResourcePublished(
   try {
     switch (target.kind) {
       case 'article':
-      case 'about': {
-        const article = await ArticleService.update(target.refId, {
-          status: published ? 'published' : 'draft',
-        });
-        publishArticleEditorSaved({ articleId: article.id, operation: 'updated' });
+      case 'about':
+        await toggleArticlePublished(target.refId, published);
         break;
-      }
-      case 'project': {
-        const project = await ProjectService.update(target.refId, {
-          is_visible: published,
-        });
-        publishProjectEditorSaved({ projectId: project.id, operation: 'updated' });
+      case 'project':
+        await toggleProjectPublished(target.refId, published);
         break;
-      }
-      case 'product': {
-        const product = await ProductService.update(target.refId, {
-          is_active: published,
-        });
-        publishProductEditorSaved({ productId: product.id, operation: 'updated' });
+      case 'product':
+        await toggleProductPublished(target.refId, published);
         break;
-      }
       default:
         return { status: 'failure', reason: 'tipo sin publicación' };
     }

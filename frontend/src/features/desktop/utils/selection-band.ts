@@ -32,9 +32,138 @@ export interface SelectionBandOptions {
   itemFeedbackClass?: string;
 }
 
+interface BandState {
+  container: HTMLElement;
+  getItems: () => readonly BandItem[];
+  onApply: (ids: readonly string[], additive: boolean) => void;
+  bandClass: string;
+  itemFeedbackClass?: string;
+  bandEl: HTMLElement | null;
+  startX: number;
+  startY: number;
+  additive: boolean;
+  moved: boolean;
+  active: boolean;
+  currentHits: Set<HTMLElement>;
+  removeWindowListeners: (() => void) | null;
+}
+
 /** Distancia mínima (px) de arrastre para considerar que hubo banda y no un
  * clic simple sobre el fondo. */
 const MOVE_THRESHOLD_PX = 4;
+
+function applyBandFeedback(state: BandState, els: readonly HTMLElement[]): void {
+  if (!state.itemFeedbackClass) return;
+  const next = new Set(els);
+  for (const el of state.currentHits) {
+    if (!next.has(el)) el.classList.remove(state.itemFeedbackClass);
+  }
+  for (const el of next) {
+    if (!state.currentHits.has(el)) el.classList.add(state.itemFeedbackClass);
+  }
+  state.currentHits = next;
+}
+
+function clearBandFeedback(state: BandState): void {
+  if (!state.itemFeedbackClass) return;
+  for (const el of state.currentHits) el.classList.remove(state.itemFeedbackClass);
+  state.currentHits = new Set();
+}
+
+function updateBandGeometry(state: BandState, clientX: number, clientY: number): void {
+  if (!state.bandEl) return;
+  const containerRect = state.container.getBoundingClientRect();
+  /* [058A-4 fix] La banda se recorta al área del contenedor. Sin recorte, al
+   * arrastrar más allá de los bordes creaba scrollable overflow en el scroll
+   * container del Finder (.desktop-window__body con overflow:auto), lo que
+   * activaba las barras de scroll vertical y horizontal del explorador. En
+   * Windows la banda también se recorta a la ventana. clientWidth/Height =
+   * tamaño del padding box (el área visible del grid). */
+  const maxX = state.container.clientWidth;
+  const maxY = state.container.clientHeight;
+  const x1 = Math.max(0, Math.min(state.startX, clientX) - containerRect.left);
+  const y1 = Math.max(0, Math.min(state.startY, clientY) - containerRect.top);
+  const x2 = Math.min(maxX, Math.max(state.startX, clientX) - containerRect.left);
+  const y2 = Math.min(maxY, Math.max(state.startY, clientY) - containerRect.top);
+  state.bandEl.style.setProperty('--band-x', `${x1}px`);
+  state.bandEl.style.setProperty('--band-y', `${y1}px`);
+  state.bandEl.style.setProperty('--band-w', `${Math.max(0, x2 - x1)}px`);
+  state.bandEl.style.setProperty('--band-h', `${Math.max(0, y2 - y1)}px`);
+  const band = rectFromClientRect(state.bandEl.getBoundingClientRect());
+  const hits = state.getItems()
+    .filter(i => intersectRects(band, rectFromClientRect(i.el.getBoundingClientRect())))
+    .map(i => i.el);
+  applyBandFeedback(state, hits);
+}
+
+function handleBandPointerMove(state: BandState, e: PointerEvent): void {
+  if (!state.active) return;
+  /* [058A-4 fix] Suprime el gesto nativo de scroll mientras se arrastra la
+   * banda (la pulsación prolongada sobre el fondo no debe desplazar el
+   * scroll container del Finder). */
+  e.preventDefault();
+  if (!state.moved && Math.hypot(e.clientX - state.startX, e.clientY - state.startY) < MOVE_THRESHOLD_PX) {
+    return;
+  }
+  state.moved = true;
+  updateBandGeometry(state, e.clientX, e.clientY);
+}
+
+function computeFinalBandHits(state: BandState): string[] {
+  if (!state.bandEl) return [];
+  const band = rectFromClientRect(state.bandEl.getBoundingClientRect());
+  const items = state.getItems();
+  const hitIds = computeBandHits(
+    band,
+    items.map(i => ({ id: i.id, rect: rectFromClientRect(i.el.getBoundingClientRect()) })),
+  );
+  state.bandEl.remove();
+  state.bandEl = null;
+  return hitIds;
+}
+
+function finishBandGesture(state: BandState): void {
+  if (!state.active) return;
+  state.active = false;
+  state.removeWindowListeners?.();
+  state.removeWindowListeners = null;
+  if (!state.moved) {
+    /* Clic simple sobre el fondo: sin banda, se limpia la selección. */
+    clearBandFeedback(state);
+    state.bandEl?.remove();
+    state.bandEl = null;
+    state.onApply([], false);
+    return;
+  }
+  /* Calcular hits ANTES de remover la banda (necesitamos su rect final). */
+  const hitIds = computeFinalBandHits(state);
+  clearBandFeedback(state);
+  state.onApply(hitIds, state.additive);
+}
+
+function beginBandGesture(state: BandState, e: PointerEvent): void {
+  /* Solo el fondo del contenedor inicia la banda; los ítems gestionan su
+   * propio mousedown/pointerdown y son hijos, así que target !== container. */
+  if (e.button !== 0 || e.target !== state.container) return;
+  e.preventDefault();
+  state.active = true;
+  state.moved = false;
+  state.startX = e.clientX;
+  state.startY = e.clientY;
+  state.additive = e.ctrlKey || e.metaKey;
+  state.bandEl = createEl('div', { className: state.bandClass });
+  state.container.appendChild(state.bandEl);
+  const onMove = (ev: PointerEvent): void => { handleBandPointerMove(state, ev); };
+  const onUp = (): void => { finishBandGesture(state); };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+  state.removeWindowListeners = () => {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+  };
+}
 
 export function enableSelectionBand(options: SelectionBandOptions): () => void {
   const {
@@ -44,141 +173,32 @@ export function enableSelectionBand(options: SelectionBandOptions): () => void {
     bandClass = 'desktop-selection-band',
     itemFeedbackClass,
   } = options;
-
-  let bandEl: HTMLElement | null = null;
-  let startX = 0;
-  let startY = 0;
-  let additive = false;
-  let moved = false;
-  let active = false;
-  let currentHits = new Set<HTMLElement>();
-  let removeWindowListeners: (() => void) | null = null;
-
-  const applyFeedback = (els: readonly HTMLElement[]): void => {
-    if (!itemFeedbackClass) return;
-    const next = new Set(els);
-    for (const el of currentHits) {
-      if (!next.has(el)) el.classList.remove(itemFeedbackClass);
-    }
-    for (const el of next) {
-      if (!currentHits.has(el)) el.classList.add(itemFeedbackClass);
-    }
-    currentHits = next;
+  const state: BandState = {
+    container,
+    getItems,
+    onApply,
+    bandClass,
+    itemFeedbackClass,
+    bandEl: null,
+    startX: 0,
+    startY: 0,
+    additive: false,
+    moved: false,
+    active: false,
+    currentHits: new Set<HTMLElement>(),
+    removeWindowListeners: null,
   };
-
-  const clearFeedback = (): void => {
-    if (!itemFeedbackClass) return;
-    for (const el of currentHits) el.classList.remove(itemFeedbackClass);
-    currentHits = new Set();
-  };
-
-  const updateBand = (clientX: number, clientY: number): void => {
-    if (!bandEl) return;
-    const containerRect = container.getBoundingClientRect();
-    /* [058A-4 fix] La banda se recorta al área del contenedor. Sin recorte, al
-     * arrastrar más allá de los bordes creaba scrollable overflow en el scroll
-     * container del Finder (.desktop-window__body con overflow:auto), lo que
-     * activaba las barras de scroll vertical y horizontal del explorador. En
-     * Windows la banda también se recorta a la ventana. clientWidth/Height =
-     * tamaño del padding box (el área visible del grid). */
-    const maxX = container.clientWidth;
-    const maxY = container.clientHeight;
-    const x1 = Math.max(0, Math.min(startX, clientX) - containerRect.left);
-    const y1 = Math.max(0, Math.min(startY, clientY) - containerRect.top);
-    const x2 = Math.min(maxX, Math.max(startX, clientX) - containerRect.left);
-    const y2 = Math.min(maxY, Math.max(startY, clientY) - containerRect.top);
-    bandEl.style.setProperty('--band-x', `${x1}px`);
-    bandEl.style.setProperty('--band-y', `${y1}px`);
-    bandEl.style.setProperty('--band-w', `${Math.max(0, x2 - x1)}px`);
-    bandEl.style.setProperty('--band-h', `${Math.max(0, y2 - y1)}px`);
-
-    const band = rectFromClientRect(bandEl.getBoundingClientRect());
-    const hits = getItems()
-      .filter(i => intersectRects(band, rectFromClientRect(i.el.getBoundingClientRect())))
-      .map(i => i.el);
-    applyFeedback(hits);
-  };
-
-  const onPointerMove = (e: PointerEvent): void => {
-    if (!active) return;
-    /* [058A-4 fix] Suprime el gesto nativo de scroll mientras se arrastra la
-     * banda (la pulsación prolongada sobre el fondo no debe desplazar el
-     * scroll container del Finder). */
-    e.preventDefault();
-    if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) < MOVE_THRESHOLD_PX) {
-      return;
-    }
-    moved = true;
-    updateBand(e.clientX, e.clientY);
-  };
-
-  const onPointerUp = (): void => {
-    if (!active) return;
-    active = false;
-    removeWindowListeners?.();
-    removeWindowListeners = null;
-
-    if (!moved) {
-      /* Clic simple sobre el fondo: sin banda, se limpia la selección. */
-      clearFeedback();
-      bandEl?.remove();
-      bandEl = null;
-      onApply([], false);
-      return;
-    }
-
-    /* Calcular hits ANTES de remover la banda (necesitamos su rect final). */
-    let hitIds: string[] = [];
-    if (bandEl) {
-      const band = rectFromClientRect(bandEl.getBoundingClientRect());
-      const items = getItems();
-      hitIds = computeBandHits(
-        band,
-        items.map(i => ({ id: i.id, rect: rectFromClientRect(i.el.getBoundingClientRect()) })),
-      );
-      bandEl.remove();
-      bandEl = null;
-    }
-    clearFeedback();
-    onApply(hitIds, additive);
-  };
-
-  const onPointerDown = (e: PointerEvent): void => {
-    /* Solo el fondo del contenedor inicia la banda; los ítems gestionan su
-     * propio mousedown/pointerdown y son hijos, así que target !== container. */
-    if (e.button !== 0 || e.target !== container) return;
-    e.preventDefault();
-    active = true;
-    moved = false;
-    startX = e.clientX;
-    startY = e.clientY;
-    additive = e.ctrlKey || e.metaKey;
-    bandEl = createEl('div', { className: bandClass });
-    container.appendChild(bandEl);
-
-    const onMove = (ev: PointerEvent): void => onPointerMove(ev);
-    const onUp = (): void => onPointerUp();
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-    removeWindowListeners = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-    };
-  };
-
+  const onPointerDown = (e: PointerEvent): void => { beginBandGesture(state, e); };
   container.addEventListener('pointerdown', onPointerDown);
-
   return () => {
     container.removeEventListener('pointerdown', onPointerDown);
-    if (active) {
-      active = false;
-      removeWindowListeners?.();
-      removeWindowListeners = null;
+    if (state.active) {
+      state.active = false;
+      state.removeWindowListeners?.();
+      state.removeWindowListeners = null;
     }
-    clearFeedback();
-    bandEl?.remove();
-    bandEl = null;
+    clearBandFeedback(state);
+    state.bandEl?.remove();
+    state.bandEl = null;
   };
 }

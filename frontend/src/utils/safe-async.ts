@@ -14,7 +14,7 @@
  */
 
 import { showToast } from '../components/ui/toast';
-import { logger } from '../services/logger';
+import { logger } from '../services/support/logger';
 import { tryCatch, type Result } from './result';
 
 export type { Result } from './result';
@@ -78,6 +78,6 @@ export function safeHandler<E extends Event>(
   errorMessage?: string,
 ): (e: E) => void {
   return (e: E) => {
-    safeRun(fn(e), errorMessage).catch(() => {});
+    safeRun(fn(e), errorMessage).catch((err: unknown) => { logger.warn('[safeHandler] error no crítico:', err); });
   };
 }

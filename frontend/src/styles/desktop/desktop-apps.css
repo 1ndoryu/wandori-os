@@ -6,34 +6,15 @@
 /* [297A-2] Contenido visual de Finder y Reader para evaluación previa.
  * El chrome pertenece siempre a desktop-window.css. */
 
-.desktop-finder-window {
-  top: var(--espacio-2xl);
-  left: var(--espacio-2xl);
-  z-index: calc(var(--z-sistema-ventana) + 2);
-  width: min(var(--sistema-finder-ancho), calc(100% - var(--espacio-3xl)));
-  height: min(var(--sistema-finder-alto), calc(100% - var(--espacio-3xl)));
-}
-
-.desktop-reader-window {
-  top: var(--espacio-xl);
-  left: clamp(var(--espacio-xl), 12%, var(--espacio-3xl));
-  z-index: calc(var(--z-sistema-ventana) + 4);
-  width: min(var(--sistema-reader-ancho), calc(100% - var(--espacio-3xl)));
-  height: calc(100% - var(--espacio-3xl));
-}
-
-.desktop-finder-window .desktop-window__body,
-.desktop-reader-window .desktop-window__body {
-  height: calc(100% - var(--sistema-titulo-alto));
-  overflow: auto;
-}
-
 .desktop-finder__path {
   display: flex;
   align-items: center;
   gap: var(--espacio-xs);
-  padding: var(--espacio-sm) var(--espacio-md);
+  /* Barra compacta: 4px verticales y texto al tamaño de las etiquetas. */
+  padding: var(--espacio-xs) var(--espacio-md);
   border-bottom: var(--sistema-borde);
+  font-size: var(--sistema-menu-contexto-texto-tamano);
+  line-height: var(--linea-altura);
 }
 
 /* [018A-91] Botón 'volver' a la carpeta anterior: mismo patrón de botón de
@@ -44,8 +25,8 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: var(--sistema-titulo-alto);
-  height: var(--sistema-titulo-alto);
+  width: var(--sistema-tema-boton-tamano);
+  height: var(--sistema-tema-boton-tamano);
   margin-right: var(--espacio-sm);
   padding: 0;
   border: none;
@@ -182,13 +163,6 @@
   filter: grayscale(1) contrast(1.08);
 }
 
-.desktop-reader__quote {
-  margin: var(--espacio-lg) 0;
-  padding-left: var(--espacio-md);
-  border-left: var(--sistema-borde);
-  font-style: italic;
-}
-
 /* [018A-75] Tipografía del contenido renderizado (ProseMirror → HTML).
  * El reset global elimina los marcadores de lista; se restauran con tokens
  * del sistema. La tipografía base (p, h1-h3, blockquote, hr, code) ya la
@@ -253,11 +227,48 @@
 }
 
 @media (max-width: 768px) {
-  .desktop-finder-window,
-  .desktop-reader-window {
-    top: var(--espacio-md);
-    left: var(--espacio-md);
-    width: calc(100% - var(--espacio-xl));
-    height: calc(100% - var(--espacio-xl));
-  }
+  
+}
+
+/* [VSTREP F3] Host de VST embebidos: el iframe llena la ventana (full-bleed)
+ * y el aviso de carga/error flota sobre la superficie propia del VST. */
+.vst-host {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 100%;
+  height: 100%;
+}
+.vst-host__iframe {
+  flex: 1;
+  width: 100%;
+  min-height: 100%;
+  border: 0;
+  background: var(--sistema-superficie, transparent);
+}
+.vst-host__aviso {
+  position: absolute;
+  inset: auto 0 0 0;
+  margin: 0;
+  padding: var(--espacio-xs) var(--espacio-md);
+  text-align: center;
+  font-size: var(--sistema-menu-contexto-texto-tamano);
+  color: var(--sistema-texto);
+  pointer-events: none;
+}
+/* Tiradores de resize (task): franjas invisibles sobre los bordes del
+ * iframe, que se queda el puntero dentro y no deja llegar el resize clasico. */
+.vst-host__agarre { position: absolute; z-index: 6; touch-action: none; }
+.vst-host__agarre--n { top: 0; left: 0; right: 0; height: 8px; cursor: ns-resize; }
+.vst-host__agarre--s { bottom: 0; left: 0; right: 0; height: 8px; cursor: ns-resize; }
+.vst-host__agarre--e { right: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+.vst-host__agarre--o { left: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
+.vst-host__agarre--ne { top: 0; right: 0; width: 16px; height: 16px; cursor: nesw-resize; }
+.vst-host__agarre--no { top: 0; left: 0; width: 16px; height: 16px; cursor: nwse-resize; }
+.vst-host__agarre--se { bottom: 0; right: 0; width: 16px; height: 16px; cursor: nwse-resize; }
+.vst-host__agarre--so { bottom: 0; left: 0; width: 16px; height: 16px; cursor: nesw-resize; }
+.vst-host__error {
+  margin: auto;
+  padding: var(--espacio-md);
+  color: var(--sistema-texto);
 }

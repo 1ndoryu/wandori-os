@@ -4,12 +4,13 @@
  * [297A-14 F4] Estados de asset visibles, subida validada (backend autoridad),
  * selección, papelera (soft delete) y restauración; object URLs siempre revocadas. */
 
-import { createElement, RotateCcw, Trash2, Link, Upload, Image as ImageIcon, FileText } from 'lucide';
+import { RotateCcw, Trash2, Link, Upload, Image as ImageIcon, FileText } from 'lucide';
+import { crearIcono as createElement } from '../../../../components/ui/icons/crear-icono';
 import { createEl } from '../../../../utils/dom';
 import { createVacio } from '../../../../components/ui/empty-state';
 import { MediaService } from '../../../../services';
 import { setMediaViewHandler, type MediaFilter } from '../../../runtime/commands/media-commands';
-import { publishMediaChanged, type MediaChangedFileType } from '../../../runtime/media-events';
+import { publishMediaChanged, type MediaChangedFileType } from '../../../runtime/events/media-events';
 import { tryCatch } from '../../../../utils/result';
 import { safeClick, safeRun } from '../../../../utils/safe-async';
 import { showToast } from '../../../../components/ui/toast';
@@ -73,6 +74,83 @@ function createThumbnail(item: MediaAdmin): HTMLElement {
   return wrapper;
 }
 
+async function copyMediaUrl(url: string): Promise<void> {
+  const ok = await copyToClipboard(url);
+  showToast(ok ? 'URL copiada' : 'no se pudo copiar la URL');
+}
+
+async function restoreMediaItem(item: MediaAdmin, name: string, onAction: () => void): Promise<void> {
+  const result = await safeRun(MediaService.restore(item.id), 'error al restaurar');
+  if (!result.ok) return;
+  /* [018A-87] Al restaurar, el icono vuelve a su subcarpeta de Documentos. */
+  publishMediaChanged({
+    mediaId: item.id,
+    operation: 'restored',
+    fileType: item.file_type as MediaChangedFileType,
+    label: name,
+  });
+  showToast('media restaurado');
+  onAction();
+}
+
+async function deleteMediaItem(item: MediaAdmin, name: string, onAction: () => void): Promise<void> {
+  const confirmed = await showConfirm(`mover "${name}" a la papelera?`);
+  if (!confirmed) return;
+  const result = await safeRun(MediaService.delete(item.id), 'error al eliminar');
+  if (!result.ok) return;
+  /* [018A-87] Al mover a la papelera, el icono se retira del escritorio. */
+  publishMediaChanged({
+    mediaId: item.id,
+    operation: 'deleted',
+    fileType: item.file_type as MediaChangedFileType,
+    label: name,
+  });
+  showToast('media movido a la papelera');
+  onAction();
+}
+
+async function uploadMediaFile(
+  file: File,
+  getFilter: () => MediaFilter,
+  isActive: () => boolean,
+  render: () => Promise<void>,
+  pendingObjectUrls: Set<string>,
+): Promise<void> {
+  if (!isActive()) return;
+  const check = isAllowedUpload(file);
+  if (!check.ok) {
+    showToast(check.reason || 'archivo no válido');
+    return;
+  }
+  const ext = getFileExtension(file.name);
+  if (getFilter() !== 'all' && classifyClientType(ext) !== getFilter()) {
+    showToast('el archivo no coincide con el filtro actual');
+    return;
+  }
+  /* Vista previa con object URL; se revoca al terminar o al desmontar. */
+  let previewUrl = '';
+  if (classifyClientType(ext) === 'image') {
+    previewUrl = URL.createObjectURL(file);
+    pendingObjectUrls.add(previewUrl);
+  }
+  const result = await safeRun(MediaService.upload(file), 'error al subir');
+  if (previewUrl) {
+    URL.revokeObjectURL(previewUrl);
+    pendingObjectUrls.delete(previewUrl);
+  }
+  if (!result.ok) return;
+  /* [018A-87] El archivo subido aterriza como nodo en su subcarpeta de
+   * Documentos (media-gallery-sync); el admin lo propaga con "Publicar". */
+  publishMediaChanged({
+    mediaId: result.value.id,
+    operation: 'uploaded',
+    fileType: result.value.file_type as MediaChangedFileType,
+    label: result.value.alt_text || result.value.file_name,
+  });
+  showToast('archivo subido');
+  await render();
+}
+
 function createItemCard(
   item: MediaAdmin,
   isTrashView: boolean,
@@ -95,51 +173,20 @@ function createItemCard(
    * sin dimensionar. */
   const copyBtn = createEl('button', { type: 'button', className: 'boton-icono', ariaLabel: 'Copiar URL' },
     createElement(Link));
-  copyBtn.addEventListener('click', safeClick(async () => {
-    const ok = await copyToClipboard(item.url);
-    showToast(ok ? 'URL copiada' : 'no se pudo copiar la URL');
-  }));
+  copyBtn.addEventListener('click', safeClick(() => copyMediaUrl(item.url)));
   actions.appendChild(copyBtn);
 
   if (isTrashView) {
     const restoreBtn = createEl('button', {
       type: 'button', className: 'boton-icono', ariaLabel: `Restaurar ${name}`,
     }, createElement(RotateCcw));
-    restoreBtn.addEventListener('click', safeClick(async () => {
-      const result = await safeRun(MediaService.restore(item.id), 'error al restaurar');
-      if (result.ok) {
-        /* [018A-87] Al restaurar, el icono vuelve a su subcarpeta de Documentos. */
-        publishMediaChanged({
-          mediaId: item.id,
-          operation: 'restored',
-          fileType: item.file_type as MediaChangedFileType,
-          label: item.alt_text || item.file_name,
-        });
-        showToast('media restaurado');
-        onAction();
-      }
-    }));
+    restoreBtn.addEventListener('click', safeClick(() => restoreMediaItem(item, name, onAction)));
     actions.appendChild(restoreBtn);
   } else {
     const deleteBtn = createEl('button', {
       type: 'button', className: 'boton-icono', ariaLabel: `Eliminar ${name}`,
     }, createElement(Trash2));
-    deleteBtn.addEventListener('click', safeClick(async () => {
-      const confirmed = await showConfirm(`mover "${name}" a la papelera?`);
-      if (!confirmed) return;
-      const result = await safeRun(MediaService.delete(item.id), 'error al eliminar');
-      if (result.ok) {
-        /* [018A-87] Al mover a la papelera, el icono se retira del escritorio. */
-        publishMediaChanged({
-          mediaId: item.id,
-          operation: 'deleted',
-          fileType: item.file_type as MediaChangedFileType,
-          label: item.alt_text || item.file_name,
-        });
-        showToast('media movido a la papelera');
-        onAction();
-      }
-    }));
+    deleteBtn.addEventListener('click', safeClick(() => deleteMediaItem(item, name, onAction)));
     actions.appendChild(deleteBtn);
   }
 
@@ -179,45 +226,11 @@ export function createMediaLibraryPreview(options: MediaLibraryOptions): MediaLi
   const uploadBtn = createEl('button', { type: 'button', className: 'boton boton-con-icono' },
     createElement(Upload), createEl('span', { textContent: 'subir archivo' }));
   const fileInput = createEl('input', { type: 'file', accept: 'image/*,audio/*,video/*', className: 'oculto' });
-  fileInput.addEventListener('change', safeClick(async () => {
+  fileInput.addEventListener('change', () => {
     const file = fileInput.files?.[0];
     fileInput.value = '';
-    if (!file || !isActive()) return;
-    const check = isAllowedUpload(file);
-    if (!check.ok) {
-      showToast(check.reason || 'archivo no válido');
-      return;
-    }
-    const ext = getFileExtension(file.name);
-    if (filter !== 'all' && classifyClientType(ext) !== filter) {
-      showToast('el archivo no coincide con el filtro actual');
-      return;
-    }
-
-    /* Vista previa con object URL; se revoca al terminar o al desmontar. */
-    let previewUrl = '';
-    if (classifyClientType(ext) === 'image') {
-      previewUrl = URL.createObjectURL(file);
-      pendingObjectUrls.add(previewUrl);
-    }
-
-    const result = await safeRun(MediaService.upload(file), 'error al subir');
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-      pendingObjectUrls.delete(previewUrl);
-    }
-    if (!result.ok) return;
-    /* [018A-87] El archivo subido aterriza como nodo en su subcarpeta de
-     * Documentos (media-gallery-sync); el admin lo propaga con "Publicar". */
-    publishMediaChanged({
-      mediaId: result.value.id,
-      operation: 'uploaded',
-      fileType: result.value.file_type as MediaChangedFileType,
-      label: result.value.alt_text || result.value.file_name,
-    });
-    showToast('archivo subido');
-    await render();
-  }));
+    if (file) void uploadMediaFile(file, () => filter, isActive, render, pendingObjectUrls);
+  });
   uploadBtn.addEventListener('click', () => fileInput.click());
 
   /* [018A-1 F3] La acción primaria de creación (subir archivo) vive en la

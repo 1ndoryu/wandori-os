@@ -2,7 +2,7 @@
  * Algoritmo puro: merge release + overlay → resolved workspace, y merge por
  * campo + LWW del overlay local contra el remoto ([297A-13]). */
 
-import { hasCapability, type Capability } from '../capability';
+import { hasCapability, type Capability } from '../apps/capability';
 import { ADMIN_NODES } from './default-release';
 import type {
   NodeId,

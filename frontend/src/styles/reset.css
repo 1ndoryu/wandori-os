@@ -79,9 +79,11 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: var(--peso-normal);
 }
 
-/* Scrollbar minimalista */
+/* Scrollbar minimalista: thumb separado 1px del borde (track de 6px,
+ * borde transparente de 1px con background-clip) y semitransparente. */
 ::-webkit-scrollbar {
-  width: 4px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -89,7 +91,9 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-borde);
+  background: color-mix(in srgb, var(--color-borde) 65%, transparent);
+  border: 1px solid transparent;
+  background-clip: padding-box;
 }
 
 } /* @layer base */

@@ -9,12 +9,13 @@ import { updateMeta, setPageJsonLd } from '../features/seo/meta';
 import { showProfile } from '../store';
 import { createEl } from '../utils/dom';
 import { createVacio } from '../components/ui/empty-state';
+import { siteName } from '../features/site';
 import { tryCatch } from '../utils/result';
 
 export async function renderGallery(): Promise<HTMLElement> {
   showProfile.set(true);
-  updateMeta({ title: 'galeria', description: 'todas las imagenes de wandori.os' });
-  setPageJsonLd('galeria', 'todas las imagenes de wandori.os');
+  updateMeta({ title: 'galeria', description: `todas las imagenes de ${siteName()}` });
+  setPageJsonLd('galeria', `todas las imagenes de ${siteName()}`);
 
   /* El h1 "galeria" duplicaba el título de la ventana ("Galería"). Eliminado. */
   /* [317A-2] pagina-contenido llena el area de contenido para centrar los estados vacios. */
@@ -25,8 +26,12 @@ export async function renderGallery(): Promise<HTMLElement> {
 
   const mediaResult = await tryCatch(MediaService.list());
   if (!mediaResult.ok) {
-    /* API no disponible — mostrar imagenes de ejemplo */
+    /* API no disponible: fuera de desarrollo no se fingen datos de ejemplo. */
     page.innerHTML = '';
+    if (!import.meta.env.DEV) {
+      page.appendChild(createVacio('no hay imagenes todavia'));
+      return page;
+    }
 
     const grid = createEl('div', { className: 'galeria-grid' });
     const demoImages = [

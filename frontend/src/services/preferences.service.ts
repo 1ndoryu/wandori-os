@@ -36,14 +36,30 @@ export interface UpdateUserPreferencesRequest {
   readonly expected_revision: number;
 }
 
+/* Un solo GET compartido: me() dispara preferencias y apariencia en paralelo
+ * contra el mismo endpoint; sin deduplicar eran dos requests por login. */
+let enCurso: Promise<UserPreferences> | null = null;
+let cache: { valor: UserPreferences; hasta: number } | null = null;
+
 export const PreferencesService = {
   async get(): Promise<UserPreferences> {
-    const response = await getPreferences();
-    return unwrapGeneratedResponse<UserPreferences>(response, [200]);
+    if (cache && Date.now() < cache.hasta) return cache.valor;
+    if (enCurso) return enCurso;
+    enCurso = (async () => {
+      const response = await getPreferences();
+      const valor = unwrapGeneratedResponse<UserPreferences>(response, [200]);
+      cache = { valor, hasta: Date.now() + 2000 };
+      return valor;
+    })().finally(() => {
+      enCurso = null;
+    });
+    return enCurso;
   },
 
   async update(request: UpdateUserPreferencesRequest): Promise<UserPreferences> {
     const response = await updatePreferences(request);
-    return unwrapGeneratedResponse<UserPreferences>(response, [200]);
+    const valor = unwrapGeneratedResponse<UserPreferences>(response, [200]);
+    cache = { valor, hasta: Date.now() + 2000 };
+    return valor;
   },
 };

@@ -3,13 +3,13 @@
  * Reemplaza el antiguo command-registration.ts monolítico. */
 
 import './window-commands';
-import './geometry-commands';
+import './workspace/geometry-commands';
 import './app-commands';
-import './workspace-commands';
-import './workspace-node-commands';
-import './workspace-reorder-commands';
+import './workspace/workspace-commands';
+import './workspace/workspace-node-commands';
+import './workspace/workspace-reorder-commands';
 import './toolbar-commands';
-import './finder-commands';
+import './workspace/finder-commands';
 import './navigation-commands';
 import './theme-commands';
 import './profile-commands';

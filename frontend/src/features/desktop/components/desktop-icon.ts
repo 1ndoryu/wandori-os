@@ -1,4 +1,5 @@
-import { createElement, type IconNode } from 'lucide';
+import { type IconNode } from 'lucide';
+import { crearIcono as createElement } from '../../../components/ui/icons/crear-icono';
 import { createEl } from '../../../utils/dom';
 
 export type DesktopIconType = 'folder' | 'document' | 'application';
@@ -31,7 +32,9 @@ export function createDesktopIcon(options: DesktopIconOptions): HTMLElement {
   const pictogram = createEl('span', {
     className: `desktop-icon__pictogram desktop-icon__pictogram--${options.type} desktop-icon__pictogram--lucide`,
     ariaHidden: 'true',
-  }, createElement(options.lucideIcon));
+    /* Pictograma de escritorio a 32px: tamaño 32 para que el conjunto
+     * Mac 1-Bit use su variante v24 (trazo fino) y no la v16 estirada. */
+  }, createElement(options.lucideIcon, 32));
 
   const label = createEl('span', { className: 'desktop-icon__label', textContent: options.label });
 

@@ -3,31 +3,50 @@
  * Envía eventos al backend de forma asíncrona sin bloquear la UI. */
 
 import { tryCatch } from '../../utils/result';
-import { logger } from '../../services/logger';
-import { AnalyticsService } from '../../services';
+import { logger } from '../../services/support/logger';
+import { AnalyticsService } from '../../services/analytics.service';
 import type { AnalyticsEvent } from '../../api/types';
 import { canTrackAnalytics } from './consent-store';
 
 const BATCH_SIZE = 10;
 const FLUSH_INTERVAL = 5000; /* 5 segundos */
+/* Tope de cola y reintentos acotados con backoff (sin crecimiento infinito). */
+const MAX_COLA = 200;
+const MAX_REINTENTOS = 3;
+let reintentos = 0;
 
 let eventQueue: AnalyticsEvent[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let flushInFlight: Promise<void> | null = null;
 
+/* [ANLT-2026-11-22] target_id en BD/API es UUID: un valor no-UUID (slug de
+ * app, path...) hace 422 y el lote se reencola para siempre. Defensa central:
+ * cualquier target_id que no sea UUID se degrada a metadata.targetKey. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function sanitizarTargetId(event: AnalyticsEvent): AnalyticsEvent {
+  if (!event.target_id || UUID_RE.test(event.target_id)) return event;
+  const { target_id, ...resto } = event;
+  return { ...resto, metadata: { ...event.metadata, targetKey: target_id } };
+}
+
 /* Registrar un evento */
 export function track(event: AnalyticsEvent): void {
   if (!canTrackAnalytics()) return;
 
+  const limpio = sanitizarTargetId(event);
   eventQueue.push({
-    ...event,
+    ...limpio,
     event_id: crypto.randomUUID(),
     metadata: {
-      ...event.metadata,
+      ...limpio.metadata,
       timestamp: Date.now(),
       path: window.location.pathname,
     },
   });
+  if (eventQueue.length > MAX_COLA) {
+    eventQueue.splice(0, eventQueue.length - MAX_COLA);
+  }
 
   /* Flush si acumula suficientes eventos */
   if (eventQueue.length >= BATCH_SIZE) {
@@ -63,12 +82,22 @@ async function flushBatch(): Promise<void> {
   eventQueue = [];
 
   const result = await tryCatch(AnalyticsService.trackEvents(events));
-    if (!result.ok) {
-      /* Analytics nunca bloquea la UI, pero el fallo queda observable y el
-       * lote vuelve a la cola para un reintento acotado. */
-      logger.warn('[analytics] batch failed', result.error);
-      eventQueue = [...events, ...eventQueue];
+  if (!result.ok) {
+    /* Analytics nunca bloquea la UI: reintentos acotados con backoff+jitter
+     * y descarte tras N intentos (la cola nunca crece sin límite). */
+    logger.warn('[analytics] batch failed', result.error);
+    reintentos += 1;
+    if (reintentos <= MAX_REINTENTOS) {
+      eventQueue = [...events, ...eventQueue].slice(-MAX_COLA);
+      const espera = 1000 * 2 ** reintentos + Math.floor(Math.random() * 500);
+      flushTimer = setTimeout(() => { void flush(); }, espera);
+    } else {
+      logger.warn('[analytics] batch descartado tras reintentos');
+      reintentos = 0;
     }
+  } else {
+    reintentos = 0;
+  }
 }
 
 /* === Helpers de tracking === */
@@ -123,13 +152,22 @@ export function initTracking(): () => void {
       trackLinkClick(anchor.href);
     }
   }
-  function onBeforeUnload(): void { flush(); }
+  function onBeforeUnload(): void { void flush(); }
+  /* sendBeacon en pagehide: la peticion sobrevive a la salida de pagina. */
+  function onPageHide(): void {
+    if (eventQueue.length === 0) return;
+    const blob = new Blob([JSON.stringify({ events: [...eventQueue] })], { type: 'application/json' });
+    if (navigator.sendBeacon('/api/analytics/events?via=beacon', blob)) {
+      eventQueue = [];
+    }
+  }
 
   document.addEventListener('copy', onCopy);
   document.addEventListener('click', onExternalClick);
   window.addEventListener('error', onGlobalError);
   window.addEventListener('unhandledrejection', onUnhandledRejection);
   window.addEventListener('beforeunload', onBeforeUnload);
+  window.addEventListener('pagehide', onPageHide);
 
   return () => {
     document.removeEventListener('copy', onCopy);
@@ -137,5 +175,6 @@ export function initTracking(): () => void {
     window.removeEventListener('error', onGlobalError);
     window.removeEventListener('unhandledrejection', onUnhandledRejection);
     window.removeEventListener('beforeunload', onBeforeUnload);
+    window.removeEventListener('pagehide', onPageHide);
   };
 }

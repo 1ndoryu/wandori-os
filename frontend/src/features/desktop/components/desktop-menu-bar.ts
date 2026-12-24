@@ -4,12 +4,13 @@
  * Configuración: abre la app de settings.
  * [Plan §2.3] Los menús proyectan CommandRegistry/AppRegistry. */
 
-import { createElement, Bell, FileUser, Folder, UserRound, type IconNode } from 'lucide';
+import { Bell, FileUser, Folder, Star, UserRound, type IconNode } from 'lucide';
+import { crearIcono as createElement } from '../../../components/ui/icons/crear-icono';
 import { createEl } from '../../../utils/dom';
 import { formatShortcut } from '../../../utils/format-shortcut';
-import { AppRegistry } from '../../runtime/app-registry';
-import type { Capability } from '../../runtime/capability';
-import { hasCapability } from '../../runtime/capability';
+import { AppRegistry } from '../../runtime/apps/app-registry';
+import type { Capability } from '../../runtime/apps/capability';
+import { hasCapability } from '../../runtime/apps/capability';
 import { authStore, authAccountName } from '../../../store';
 import { ArticleService } from '../../../services';
 import { createThemeToggleButton } from '../../../components/ui/theme-toggle-button';
@@ -119,6 +120,17 @@ function createMenuItem(
   return item;
 }
 
+function openArticleBySlug(slug: string): void {
+  void import('../../../router').then(router => router.navigate(`/article/${slug}`)).catch((error: unknown) => { console.error('[menú] no se pudo abrir el artículo', error); });
+}
+
+function createArticleMenuItem(article: { title: string; slug: string }, closeMenu: () => void): HTMLElement {
+  return createMenuItem(article.title, closeMenu, {
+    icon: FileUser,
+    onClick: () => openArticleBySlug(article.slug),
+  });
+}
+
 function createArchiveMenu(isAlive: () => boolean, closeMenu: () => void): HTMLElement {
   const menu = createEl('div', { className: 'desktop-context-menu', role: 'menu', ariaLabel: 'Archivo' });
   menu.hidden = true;
@@ -134,12 +146,7 @@ function createArchiveMenu(isAlive: () => boolean, closeMenu: () => void): HTMLE
         return;
       }
       for (const article of items) {
-        menu.appendChild(createMenuItem(article.title, closeMenu, {
-          icon: FileUser,
-          onClick: () => {
-            void import('../../../router').then(router => router.navigate(`/article/${article.slug}`));
-          },
-        }));
+        menu.appendChild(createArticleMenuItem(article, closeMenu));
       }
     })
     .catch(() => {
@@ -150,6 +157,93 @@ function createArchiveMenu(isAlive: () => boolean, closeMenu: () => void): HTMLE
   return menu;
 }
 
+function openAppWindow(appId: string, params?: Record<string, string>): Promise<void> {
+  return import('../../runtime/session/route-app-adapter')
+    .then(adapter => adapter.openAppWindow(appId, params))
+    .catch((error: unknown) => { console.error('[menú] no se pudo abrir la aplicación', error); });
+}
+
+interface LauncherNode {
+  id: string;
+  label: string;
+  type: string;
+  refId?: string | null;
+}
+
+function buildApplicationMenuItem(
+  node: LauncherNode,
+  capability: Capability,
+  closeMenu: () => void,
+): HTMLElement | null {
+  const app = node.type === 'app' && node.refId ? AppRegistry.get(node.refId) : undefined;
+  if (app && !hasCapability(capability, app.requires)) return null;
+  const appId = app?.id ?? 'finder';
+  const params = node.type === 'folder' ? { folderId: node.id } : undefined;
+  return createMenuItem(node.label, closeMenu, {
+    icon: app?.icon ?? Folder,
+    onClick: () => { void openAppWindow(appId, params); },
+  });
+}
+
+function fillApplicationsMenu(
+  menu: HTMLElement,
+  launcherItems: readonly LauncherNode[],
+  capability: Capability,
+  closeMenu: () => void,
+  appsConNodo: ReadonlySet<string> = new Set(),
+): void {
+  /* Una app con nodo en cualquier carpeta (p. ej. Réplica dentro de VST) no se
+   * repite suelta abajo: su entrada es la carpeta. */
+  const conNodo = new Set<string>(appsConNodo);
+  for (const node of launcherItems) {
+    if (node.type === 'app' && node.refId) conNodo.add(node.refId);
+    const item = buildApplicationMenuItem(node, capability, closeMenu);
+    if (item) menu.appendChild(item);
+  }
+  /* Apps registradas sin nodo en ninguna carpeta: el menu Aplicaciones es su
+   * unica entrada (localizadas aquí para que sigan siendo alcanzables). */
+  for (const app of AppRegistry.getAll()) {
+    if (!app.enMenuAplicaciones || conNodo.has(app.id)) continue;
+    if (!hasCapability(capability, app.requires)) continue;
+    menu.appendChild(createMenuItem(app.title, closeMenu, {
+      icon: app.icon,
+      onClick: () => { void openAppWindow(app.id); },
+    }));
+  }
+  if (menu.childElementCount === 0) {
+    menu.appendChild(createMenuItem('sin aplicaciones', closeMenu, { disabled: true }));
+  }
+}
+
+async function refreshApplicationsMenu(
+  menu: HTMLElement,
+  isAlive: () => boolean,
+  generation: number,
+  getGeneration: () => number,
+  closeMenu: () => void,
+): Promise<void> {
+  menu.innerHTML = '';
+  try {
+    const { workspaceStore } = await import('../../runtime/workspace/workspace-store');
+    if (!isAlive() || generation !== getGeneration()) return;
+    const ws = workspaceStore.get();
+    const capability: Capability = authStore.get().capability;
+    const launcherItems = Object.values(ws.nodes)
+      .filter(node => node.parentId === 'desktop' && (node.type === 'app' || node.type === 'folder'))
+      .sort((a, b) => (a.mobileOrder ?? 0) - (b.mobileOrder ?? 0));
+    const appsConNodo = new Set(
+      Object.values(ws.nodes)
+        .filter(node => node.type === 'app' && node.refId)
+        .map(node => node.refId as string),
+    );
+    fillApplicationsMenu(menu, launcherItems, capability, closeMenu, appsConNodo);
+  } catch {
+    if (!isAlive() || generation !== getGeneration()) return;
+    menu.innerHTML = '';
+    menu.appendChild(createMenuItem('error al cargar', closeMenu, { disabled: true }));
+  }
+}
+
 function createApplicationsMenu(
   isAlive: () => boolean,
   closeMenu: () => void,
@@ -158,41 +252,10 @@ function createApplicationsMenu(
   const menu = createEl('div', { className: 'desktop-context-menu', role: 'menu', ariaLabel: 'Aplicaciones' });
   menu.hidden = true;
   let refreshGeneration = 0;
-
   function refresh(): void {
     const generation = ++refreshGeneration;
-    menu.innerHTML = '';
-    void import('../../runtime/workspace/workspace-store').then(({ workspaceStore }) => {
-      if (!isAlive() || generation !== refreshGeneration) return;
-      const ws = workspaceStore.get();
-      const capability: Capability = authStore.get().capability;
-      const launcherItems = Object.values(ws.nodes)
-        .filter(node => node.parentId === 'desktop' && (node.type === 'app' || node.type === 'folder'))
-        .sort((a, b) => (a.mobileOrder ?? 0) - (b.mobileOrder ?? 0));
-
-      for (const node of launcherItems) {
-        const app = node.type === 'app' && node.refId ? AppRegistry.get(node.refId) : undefined;
-        if (app && !hasCapability(capability, app.requires)) continue;
-        const icon = app?.icon ?? Folder;
-        menu.appendChild(createMenuItem(node.label, closeMenu, {
-          icon,
-          onClick: () => {
-            const appId = app?.id ?? 'finder';
-            const params = node.type === 'folder' ? { folderId: node.id } : undefined;
-            void import('../../runtime/route-app-adapter').then(adapter => adapter.openAppWindow(appId, params));
-          },
-        }));
-      }
-      if (launcherItems.length === 0) {
-        menu.appendChild(createMenuItem('sin aplicaciones', closeMenu, { disabled: true }));
-      }
-    }).catch(() => {
-      if (!isAlive() || generation !== refreshGeneration) return;
-      menu.innerHTML = '';
-      menu.appendChild(createMenuItem('error al cargar', closeMenu, { disabled: true }));
-    });
+    void refreshApplicationsMenu(menu, isAlive, generation, () => refreshGeneration, closeMenu);
   }
-
   refresh();
   controller.registerOpenCallback(menu, refresh);
   return menu;
@@ -213,25 +276,16 @@ export interface DesktopMenuBar {
   readonly destroy: () => void;
 }
 
-export function createDesktopMenuBar(): DesktopMenuBar {
-  let destroyed = false;
-  const isAlive = (): boolean => !destroyed;
-  const controller = createMenuController();
-  const archiveMenu = createArchiveMenu(isAlive, controller.close);
-  const applicationsMenu = createApplicationsMenu(isAlive, controller.close, controller);
-
-  const brand = createEl('span', { className: 'desktop-menu-bar__brand', ariaLabel: 'Menú del sistema' });
-  const archiveEntry = createMenuEntry('Archivo', archiveMenu, controller);
-  const applicationsEntry = createMenuEntry('Aplicaciones', applicationsMenu, controller);
+function createSettingsEntry(controller: MenuController): HTMLElement {
   const settingsButton = createMenuLabel('Configuración');
   settingsButton.addEventListener('click', () => {
     controller.close();
-    void import('../../runtime/route-app-adapter').then(adapter => adapter.openAppWindow('settings'));
+    void openAppWindow('settings');
   });
-  const settingsEntry = createEl('div', { className: 'desktop-menu-bar__entry' }, settingsButton);
-  /* [297A-18] Botón único de tema del OS; comparte el comando con el launcher móvil.
-   * Se ubica junto a la hora en el extremo derecho de la barra. */
-  const themeToggle = createThemeToggleButton('desktop-menu-bar__item desktop-menu-bar__tema');
+  return createEl('div', { className: 'desktop-menu-bar__entry' }, settingsButton);
+}
+
+function setupNotifications(controller: MenuController): { button: HTMLElement; destroy: () => void } {
   const notificationsButton = createEl('button', {
     type: 'button',
     className: 'desktop-menu-bar__item desktop-menu-bar__notificaciones',
@@ -251,6 +305,16 @@ export function createDesktopMenuBar(): DesktopMenuBar {
     controller.close();
     notificationsPopover.toggle();
   });
+  return {
+    button: notificationsButton,
+    destroy: () => {
+      stopNotifications();
+      notificationsPopover.destroy();
+    },
+  };
+}
+
+function setupAccountButton(controller: MenuController): { button: HTMLElement; destroy: () => void } {
   const accountButton = createEl('button', {
     type: 'button',
     className: 'desktop-menu-bar__item desktop-menu-bar__account',
@@ -261,15 +325,33 @@ export function createDesktopMenuBar(): DesktopMenuBar {
     if (!accountLabel) return;
     /* [028A-7] Solo el nombre del usuario (parte local del email), sin el
      * prefijo redundante "Cuenta ·". Fallback admin/cuenta si no hay email. */
-    accountLabel.textContent = state.isAuthenticated
-      ? authAccountName(state)
-      : 'Entrar';
+    accountLabel.textContent = state.isAuthenticated ? authAccountName(state) : 'Entrar';
     accountButton.setAttribute('aria-label', state.isAuthenticated ? 'Abrir Cuenta' : 'Iniciar sesión');
   });
   accountButton.addEventListener('click', () => {
     controller.close();
-    void import('../../runtime/route-app-adapter').then(adapter => adapter.openAppWindow('account'));
+    void openAppWindow('account');
   });
+  return { button: accountButton, destroy: stopAuth };
+}
+
+export function createDesktopMenuBar(): DesktopMenuBar {
+  let destroyed = false;
+  const isAlive = (): boolean => !destroyed;
+  const controller = createMenuController();
+  const archiveMenu = createArchiveMenu(isAlive, controller.close);
+  const applicationsMenu = createApplicationsMenu(isAlive, controller.close, controller);
+  /* Marca del sistema: estrella del conjunto de iconos activo (Mac 1-Bit
+   * por defecto; en Lucide, su estrella), no un círculo CSS. */
+  const brand = createEl('span', { className: 'desktop-menu-bar__brand', ariaLabel: 'Menú del sistema' }, createElement(Star));
+  const archiveEntry = createMenuEntry('Archivo', archiveMenu, controller);
+  const applicationsEntry = createMenuEntry('Aplicaciones', applicationsMenu, controller);
+  const settingsEntry = createSettingsEntry(controller);
+  /* [297A-18] Botón único de tema del OS; comparte el comando con el launcher móvil.
+   * Se ubica junto a la hora en el extremo derecho de la barra. */
+  const themeToggle = createThemeToggleButton('desktop-menu-bar__item desktop-menu-bar__tema');
+  const notifications = setupNotifications(controller);
+  const account = setupAccountButton(controller);
   const menus = createEl('div', { className: 'desktop-menu-bar__menus' },
     brand, archiveEntry, applicationsEntry, settingsEntry,
   );
@@ -277,9 +359,8 @@ export function createDesktopMenuBar(): DesktopMenuBar {
   /* [297A-18] La hora queda al final, a la extrema derecha; el botón de tema
    * va inmediatamente a su izquierda. */
   const barraDerecha = createEl('div', { className: 'desktop-menu-bar__derecha' },
-    accountButton, notificationsButton, themeToggle.element, clock,
+    account.button, notifications.button, themeToggle.element, clock,
   );
-
   function updateClock(): void {
     if (destroyed) return;
     const now = new Date();
@@ -288,7 +369,6 @@ export function createDesktopMenuBar(): DesktopMenuBar {
   updateClock();
   const clockInterval = window.setInterval(updateClock, 30_000);
   const element = createEl('header', { className: 'desktop-menu-bar' }, menus, barraDerecha);
-
   return {
     element,
     destroy: () => {
@@ -296,9 +376,8 @@ export function createDesktopMenuBar(): DesktopMenuBar {
       destroyed = true;
       window.clearInterval(clockInterval);
       controller.close();
-      stopAuth();
-      stopNotifications();
-      notificationsPopover.destroy();
+      account.destroy();
+      notifications.destroy();
       themeToggle.destroy();
       element.remove();
     },

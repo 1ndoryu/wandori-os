@@ -61,11 +61,7 @@
     height: calc(100% - var(--espacio-xl));
   }
 
-  .desktop-settings-window {
-    top: var(--espacio-md);
-    width: calc(100% - var(--espacio-xl));
-    max-height: calc(100% - var(--espacio-xl));
-  }
+  
 }
 
 @media (max-width: 480px) {
@@ -73,11 +69,7 @@
     display: none;
   }
 
-  .desktop-context-menu--nested {
-    top: 100%;
-    left: 0;
-    width: min(var(--sistema-menu-contexto-submenu-ancho), calc(100vw - var(--espacio-xl)));
-  }
+  
 
   .desktop-profile-window .profile {
     grid-template-columns: 1fr;

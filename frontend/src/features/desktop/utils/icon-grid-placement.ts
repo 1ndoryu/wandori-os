@@ -39,6 +39,23 @@ export function planPlacement(
  * Clampa posiciones fuera de rango y resuelve colisiones tras una reducción.
  * Devuelve SOLO los movimientos que cambian; sin re-render si no hace falta.
  * Eficiencia: se invoca únicamente cuando las métricas del grid cambian. */
+function firstAvailableCell(
+  taken: Set<string>,
+  metrics: GridMetrics,
+  col: number,
+  row: number,
+): GridPosition | null {
+  for (let r = row; r < metrics.rows; r++) {
+    for (let c = col; c >= 0; c--) {
+      const key = cellKey({ col: c, row: r });
+      if (taken.has(key)) continue;
+      taken.add(key);
+      return { col: c, row: r };
+    }
+  }
+  return null;
+}
+
 export function reflowPositions(
   nodes: readonly WorkspaceNode[],
   metrics: GridMetrics,
@@ -46,32 +63,17 @@ export function reflowPositions(
   const positioned = nodes
     .filter((n) => n.position)
     .sort((a, b) => (a.position!.row - b.position!.row) || (a.position!.col - b.position!.col));
-
   const taken = new Set<string>();
   const moves: Array<{ nodeId: NodeId; position: GridPosition }> = [];
-
   for (const node of positioned) {
     const orig = node.position!;
     const col = Math.min(orig.col, metrics.columns - 1);
     const row = Math.min(orig.row, metrics.rows - 1);
-
-    /* Primera celda libre: misma fila, empezando en la col clampada y yendo
-     * hacia la derecha (c decreciente). Así el icono se mantiene lo más cerca
-     * de su posición; si la fila está llena, baja a la siguiente fila. */
-    let placed = false;
-    for (let r = row; r < metrics.rows && !placed; r++) {
-      for (let c = col; c >= 0; c--) {
-        const key = cellKey({ col: c, row: r });
-        if (taken.has(key)) continue;
-        taken.add(key);
-        if (c !== orig.col || r !== orig.row) {
-          moves.push({ nodeId: node.id, position: { col: c, row: r } });
-        }
-        placed = true;
-        break;
-      }
+    const pos = firstAvailableCell(taken, metrics, col, row);
+    if (!pos) continue;
+    if (pos.col !== orig.col || pos.row !== orig.row) {
+      moves.push({ nodeId: node.id, position: pos });
     }
   }
-
   return { moves: [...moves] };
 }

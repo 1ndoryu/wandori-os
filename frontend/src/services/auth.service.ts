@@ -26,8 +26,8 @@ import {
 } from '../api/generated/auth-totp/auth-totp';
 import { authStore, type AuthCapability } from '../store';
 import { showToast } from '../components/ui/toast';
-import { clearPreferencesSync, syncPreferencesForUser } from '../features/runtime/preferences-sync';
-import { clearAppearanceSync, syncAppearanceForUser } from '../features/runtime/appearance-sync';
+import { clearPreferencesSync, syncPreferencesForUser } from '../features/runtime/sync/preferences-sync';
+import { clearAppearanceSync, syncAppearanceForUser } from '../features/runtime/sync/appearance-sync';
 import { clearClipboard } from '../features/runtime/workspace/workspace-store';
 
 export interface MeResult {

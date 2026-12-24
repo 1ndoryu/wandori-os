@@ -3,7 +3,7 @@
  * Flat-map con parentId para merges eficientes sin deep nesting.
  * [Plan 297A-11 §9.1] Contratos versionados. */
 
-import type { Capability } from '../capability';
+import type { Capability } from '../apps/capability';
 
 export type NodeId = string;
 

@@ -9,7 +9,7 @@ import { safeRun } from '../../../../utils/safe-async';
 import { showToast } from '../../../../components/ui/toast';
 import { ProjectService } from '../../../../services';
 import { createDebouncedSaver } from '../../../../utils/autosave';
-import { publishProjectEditorSaved } from '../../../runtime/project-editor-events';
+import { publishProjectEditorSaved } from '../../../runtime/events/project-editor-events';
 import type { CreateProjectRequest, UpdateProjectRequest } from '../../../../api/types';
 
 /** Payload del borrador de proyecto (sin visibilidad editorial). */

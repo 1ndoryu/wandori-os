@@ -22,7 +22,8 @@ import { safeRun } from '../../../../utils/safe-async';
 import type { EditorInstance } from './article-editor-types';
 /* [317A-3] La toolbar usa iconos Lucide de 1px (receta .boton-icono) con
  * nombre accesible por aria-label, en lugar de texto. */
-import { createElement, Bold, Italic, Code, Heading2, Heading3, List, ListOrdered, Quote, SeparatorHorizontal, Image, AudioLines, Video, type IconNode } from 'lucide';
+import { Bold, Italic, Code, Heading2, Heading3, List, ListOrdered, Quote, SeparatorHorizontal, Image, AudioLines, Video, type IconNode } from 'lucide';
+import { crearIcono as createElement } from '../../../../components/ui/icons/crear-icono';
 
 /** [249A-2] Valida una URL de media antes de interpolarla en HTML para
  * insertContent: solo http/https y sin caracteres que rompan el atributo
@@ -32,6 +33,29 @@ export function urlSeguraParaMedia(url: string): string | null {
   if (!/^(https?:\/\/)/i.test(url)) return null;
   if (/["<>'`\\\s]/.test(url)) return null;
   return url;
+}
+
+function uploadMediaForEditor(
+  editor: EditorInstance,
+  getArticleId: () => string | undefined,
+  isActive: () => boolean,
+  kind: 'image' | 'audio' | 'video',
+): void {
+  if (kind === 'image') {
+    void safeRun(pickAndUpload('image/*', getArticleId()), 'error al subir imagen').then(result => {
+      if (isActive() && result.ok && result.value) {
+        editor.chain().focus().setImage({ src: result.value.url }).run();
+      }
+    }).catch((error: unknown) => { console.error('[editor] no se pudo insertar la imagen', error); });
+    return;
+  }
+  const mime = kind === 'audio' ? 'audio/*' : 'video/*';
+  const extra = kind === 'video' ? ' style="width:100%"' : '';
+  void safeRun(pickAndUpload(mime, getArticleId()), `error al subir ${kind}`).then(result => {
+    if (!isActive() || !result.ok || !result.value) return;
+    const src = urlSeguraParaMedia(result.value.url);
+    if (src) editor.chain().focus().insertContent(`<${kind} controls src="${src}"${extra}></${kind}>`).run();
+  }).catch((error: unknown) => { console.error(`[editor] no se pudo insertar el ${kind}`, error); });
 }
 
 /** Barra de formato del editor (negrita, listas, media, etc.). */
@@ -59,41 +83,9 @@ export function createToolbar(
     { label: 'lista ordenada', icon: ListOrdered, action: () => { editor.chain().focus().toggleOrderedList().run(); } },
     { label: 'cita', icon: Quote, action: () => { editor.chain().focus().toggleBlockquote().run(); } },
     { label: 'linea', icon: SeparatorHorizontal, action: () => { editor.chain().focus().setHorizontalRule().run(); } },
-    {
-      label: 'imagen',
-      icon: Image,
-      action: () => {
-        void safeRun(pickAndUpload('image/*', getArticleId()), 'error al subir imagen').then(result => {
-          if (isActive() && result.ok && result.value) {
-            editor.chain().focus().setImage({ src: result.value.url }).run();
-          }
-        });
-      },
-    },
-    {
-      label: 'audio',
-      icon: AudioLines,
-      action: () => {
-        void safeRun(pickAndUpload('audio/*', getArticleId()), 'error al subir audio').then(result => {
-          if (isActive() && result.ok && result.value) {
-            const src = urlSeguraParaMedia(result.value.url);
-            if (src) editor.chain().focus().insertContent(`<audio controls src="${src}"></audio>`).run();
-          }
-        });
-      },
-    },
-    {
-      label: 'video',
-      icon: Video,
-      action: () => {
-        void safeRun(pickAndUpload('video/*', getArticleId()), 'error al subir video').then(result => {
-          if (isActive() && result.ok && result.value) {
-            const src = urlSeguraParaMedia(result.value.url);
-            if (src) editor.chain().focus().insertContent(`<video controls src="${src}" style="width:100%"></video>`).run();
-          }
-        });
-      },
-    },
+    { label: 'imagen', icon: Image, action: () => { uploadMediaForEditor(editor, getArticleId, isActive, 'image'); } },
+    { label: 'audio', icon: AudioLines, action: () => { uploadMediaForEditor(editor, getArticleId, isActive, 'audio'); } },
+    { label: 'video', icon: Video, action: () => { uploadMediaForEditor(editor, getArticleId, isActive, 'video'); } },
   ];
 
   for (const button of buttons) {

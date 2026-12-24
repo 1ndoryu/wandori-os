@@ -1,64 +1,51 @@
 /* wandori.os — Default Release
- * Release estático que representa el layout actual del escritorio.
+ * Release estático que representa el estado inicial del escritorio.
+ * Por decisión del 2026-12-23 el escritorio empieza de cero: sin nodos
+ * públicos. Cada icono se añadirá aquí al definir el estado inicial
+ * (y después se publicará como release activo del backend).
  * Solo incluye nodos públicos. Los nodos admin se añaden dinámicamente
  * en stores.ts cuando el usuario está autenticado.
  * [Auditoría v4 §5.4] Nodos admin separados del bundle público. */
 
 import type { WorkspaceNode, WorkspaceTree } from './types';
 
-/** Release v1 — solo nodos públicos. */
+/** Release v1 — estado inicial vacío (escritorio de cero). */
 export const DEFAULT_RELEASE: WorkspaceTree = {
   version: 1,
-  nodes: {
-    /* [018A-87] La carpeta "Galería" vacía se sustituye por "Documentos" con
-     * subcarpetas por tipo: las subidas de media aterrizan aquí vía
-     * media-gallery-sync (igual que Notas para artículos). Las subcarpetas
-     * viven dentro de la carpeta (no ocupan grid del escritorio ni el
-     * launcher móvil, que solo muestran el nivel raíz). */
-    documentos: {
-      id: 'documentos', parentId: 'desktop', type: 'folder', label: 'Documentos',
-      position: { col: 0, row: 0 }, mobilePosition: { col: 0, row: 0 }, mobileOrder: 0, requires: 'public',
-    },
-    'documentos-imagenes': {
-      id: 'documentos-imagenes', parentId: 'documentos', type: 'folder', label: 'Imágenes', requires: 'public',
-    },
-    'documentos-audio': {
-      id: 'documentos-audio', parentId: 'documentos', type: 'folder', label: 'Audio', requires: 'public',
-    },
-    'documentos-video': {
-      id: 'documentos-video', parentId: 'documentos', type: 'folder', label: 'Vídeo', requires: 'public',
-    },
-    'documentos-documentos': {
-      id: 'documentos-documentos', parentId: 'documentos', type: 'folder', label: 'Documentos', requires: 'public',
-    },
-    projects: {
-      id: 'projects', parentId: 'desktop', type: 'app', label: 'Proyectos', refId: 'projects',
-      position: { col: 0, row: 1 }, mobilePosition: { col: 1, row: 0 }, mobileOrder: 1, requires: 'public',
-    },
-    profile: {
-      id: 'profile', parentId: 'desktop', type: 'shortcut', label: 'Perfil', refId: 'shell-profile',
-      position: { col: 0, row: 2 }, mobilePosition: { col: 2, row: 0 }, mobileOrder: 2, requires: 'public',
-    },
-    about: {
-      id: 'about', parentId: 'desktop', type: 'app', label: 'About', refId: 'about',
-      position: { col: 0, row: 3 }, mobilePosition: { col: 0, row: 1 }, mobileOrder: 3, requires: 'public',
-    },
-    trash: {
-      id: 'trash', parentId: 'desktop', type: 'app', label: 'Papelera', refId: 'trash',
-      position: { col: 1, row: 0 }, mobilePosition: { col: 1, row: 1 }, mobileOrder: 6, requires: 'public',
-    },
-    store: {
-      id: 'store', parentId: 'desktop', type: 'app', label: 'Tienda', refId: 'store',
-      position: { col: 1, row: 3 }, mobilePosition: { col: 1, row: 3 }, mobileOrder: 9, requires: 'public',
-    },
-    orders: {
-      id: 'orders', parentId: 'desktop', type: 'app', label: 'Pedidos', refId: 'orders',
-      position: { col: 1, row: 4 }, mobilePosition: { col: 2, row: 3 }, mobileOrder: 10, requires: 'public',
-    },
-    downloads: {
-      id: 'downloads', parentId: 'desktop', type: 'app', label: 'Descargas', refId: 'downloads',
-      position: { col: 1, row: 5 }, mobilePosition: { col: 0, row: 4 }, mobileOrder: 11, requires: 'public',
-    },
+  nodes: {},
+};
+
+/** Carpeta VST del escritorio con Réplica dentro: es estructura del catálogo de
+ *  programas embebidos, no contenido editorial, por eso se inyecta siempre en
+ *  stores.ts (como los nodos admin) y no depende de la release activa del backend:
+ *  publicar una release nueva no la borra ni la duplica (mismos ids). */
+export const VST_NODES: Record<string, WorkspaceNode> = {
+  /* La clave del registro ES el id en el merge: sin esto el Finder titulaba la carpeta por su id. */
+  'carpeta-vst': {
+    id: 'carpeta-vst', parentId: 'desktop', type: 'folder', label: 'VST',
+    position: { col: 0, row: 0 }, mobilePosition: { col: 0, row: 0 }, mobileOrder: 0, requires: 'public',
+  },
+  'vst-replica': {
+    id: 'vst-replica', parentId: 'carpeta-vst', type: 'app', label: 'Réplica', refId: 'replica',
+    position: { col: 0, row: 0 }, mobilePosition: { col: 0, row: 0 }, mobileOrder: 0, requires: 'public',
+  },
+  'vst-gramo': {
+    id: 'vst-gramo', parentId: 'carpeta-vst', type: 'app', label: 'Gramo', refId: 'gramo',
+    position: { col: 0, row: 1 }, mobilePosition: { col: 0, row: 1 }, mobileOrder: 1, requires: 'public',
+  },
+  'vst-separador': {
+    id: 'vst-separador', parentId: 'carpeta-vst', type: 'app', label: 'Separador', refId: 'separador',
+    position: { col: 0, row: 2 }, mobilePosition: { col: 0, row: 2 }, mobileOrder: 2, requires: 'public',
+  },
+};
+
+/** Icono de task en el escritorio: programa externo embebido (no vive en la
+ * carpeta VST). Se inyecta siempre como VST_NODES porque es catálogo de
+ * programas, no contenido editorial dependiente de la release activa. */
+export const TASK_NODES: Record<string, WorkspaceNode> = {
+  'prog-task': {
+    id: 'prog-task', parentId: 'desktop', type: 'app', label: 'task', refId: 'task',
+    position: { col: 1, row: 0 }, mobilePosition: { col: 1, row: 0 }, mobileOrder: 3, requires: 'public',
   },
 };
 

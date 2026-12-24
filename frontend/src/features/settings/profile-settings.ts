@@ -43,7 +43,7 @@ export function createProfileSettingsPanel(): HTMLElement {
       profileImage.set(result.value.url);
       imgPreview.src = result.value.url;
       imgPreview.classList.remove('oculto');
-      SettingsService.save({ profile_image: result.value.url }).catch(() => { /* fire-and-forget save */ });
+      SettingsService.save({ profile_image: result.value.url }).catch((error: unknown) => { console.warn('[perfil] no se pudo guardar la imagen', error); });
       showToast('imagen actualizada');
     }
   }));
@@ -52,7 +52,7 @@ export function createProfileSettingsPanel(): HTMLElement {
   entradasCheck.checked = siteConfig.get().showEntriesOnHome;
   entradasCheck.addEventListener('change', () => {
     siteConfig.update(s => ({ ...s, showEntriesOnHome: entradasCheck.checked }));
-    SettingsService.save({ show_entries_on_home: String(entradasCheck.checked) }).catch(() => { /* fire-and-forget save */ });
+    SettingsService.save({ show_entries_on_home: String(entradasCheck.checked) }).catch((error: unknown) => { console.warn('[perfil] no se pudo guardar el ajuste', error); });
   });
   const entradasLabel = createEl('label', { className: 'checkbox-personalizado' }, entradasCheck, 'mostrar entradas en inicio');
 

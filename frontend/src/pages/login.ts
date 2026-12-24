@@ -3,7 +3,7 @@
  * consumidores legacy del router y delega en la misma vista, sin duplicar UI ni
  * autenticación. */
 
-import { createAccountView } from '../features/runtime/account-view';
+import { createAccountView } from '../features/runtime/apps/account-view';
 import type { RenderContext } from '../core/lifecycle';
 
 export function renderLogin(ctx: RenderContext): HTMLElement {

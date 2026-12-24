@@ -8,7 +8,7 @@
  * para romper el ciclo de importación con overlay-mutations.
  * [Plan 297A-11 §9.1–9.4] [Auditoría v2] */
 
-import { WorkspaceService } from '../../../services';
+import { WorkspaceService } from '../../../services/workspace.service';
 import { showToast } from '../../../components/ui/toast';
 import { rebaseOverlay } from './merge';
 import { withLocalPrototypeNodes } from './local-development-release';
@@ -26,26 +26,29 @@ import { releaseStore, overlayStore, workspaceStore, EMPTY_OVERLAY } from './sto
 
 /* === API === */
 
+function rebaseOverlayIfReleaseChanged(
+  release: ReturnType<typeof withLocalPrototypeNodes>,
+  currentRelease: ReturnType<typeof releaseStore.get>,
+): void {
+  const releaseNodeIds = Object.keys(release.nodes);
+  const currentNodeIds = Object.keys(currentRelease.nodes);
+  const nodeSetChanged = releaseNodeIds.length !== currentNodeIds.length
+    || releaseNodeIds.some((id) => !currentRelease.nodes[id]);
+  /* Un release antiguo puede conservar la misma versión pero no conocer
+   * los nodos del prototipo. En ese caso también hay que rebasar el
+   * overlay para que sus posiciones/tombstones no se pierdan. */
+  if (release.version === currentRelease.version && !nodeSetChanged) return;
+  const currentOverlay = overlayStore.get();
+  const rebased = rebaseOverlay(release, currentOverlay);
+  if (rebased !== currentOverlay) overlayStore.set(rebased);
+}
+
 export async function fetchWorkspaceRelease(): Promise<void> {
   try {
     const data = await WorkspaceService.getActiveRelease();
     if (data?.tree?.nodes) {
       const release = withLocalPrototypeNodes(data.tree);
-      const currentRelease = releaseStore.get();
-      const releaseNodeIds = Object.keys(release.nodes);
-      const currentNodeIds = Object.keys(currentRelease.nodes);
-      const nodeSetChanged = releaseNodeIds.length !== currentNodeIds.length
-        || releaseNodeIds.some((id) => !currentRelease.nodes[id]);
-      /* Un release antiguo puede conservar la misma versión pero no conocer
-       * los nodos del prototipo. En ese caso también hay que rebasar el
-       * overlay para que sus posiciones/tombstones no se pierdan. */
-      if (release.version !== currentRelease.version || nodeSetChanged) {
-        const currentOverlay = overlayStore.get();
-        const rebased = rebaseOverlay(release, currentOverlay);
-        if (rebased !== currentOverlay) {
-          overlayStore.set(rebased);
-        }
-      }
+      rebaseOverlayIfReleaseChanged(release, releaseStore.get());
       releaseStore.set(release);
     }
   } catch {
@@ -116,6 +119,6 @@ export async function rollbackWorkspace(targetVersion: number): Promise<boolean>
 }
 
 /* Re-export submodules for backward compatibility */
-export { moveNodePosition, moveNodesPosition, moveMobileNodesPosition, moveNodeToParent, addOverlayNode, tombstoneNode, tombstoneSubtree, renameNode, restoreNode, resetOverlay, reorderDesktopNodes, reorderWorkspaceNodes, createFolder, getTombstonedNodes, getChildren, isSystemNode, SYSTEM_NODE_IDS } from './overlay-mutations';
+export { moveNodePosition, moveNodesPosition, moveMobileNodesPosition, moveNodeToParent, addOverlayNode, tombstoneNode, tombstoneSubtree, renameNode, restoreNode, resetOverlay, reorderDesktopNodes, reorderWorkspaceNodes, createFolder, getTombstonedNodes, getChildren, isSystemNode, SYSTEM_NODE_IDS } from './sync/overlay-mutations';
 export { getClipboard, setClipboard, clearClipboard, pasteFromClipboard } from './clipboard';
 export type { ClipboardMode, ClipboardEntry } from './clipboard';

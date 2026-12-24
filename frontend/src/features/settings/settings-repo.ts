@@ -8,7 +8,7 @@
 import { safeRun } from '../../utils/safe-async';
 import { profileStore, profileImage, siteConfig, socialLinksStore, redesLayoutStore } from '../../store';
 import { SettingsService } from '../../services';
-import { initAppearanceFromSettings } from '../runtime/appearance-sync';
+import { initAppearanceFromSettings } from '../runtime/sync/appearance-sync';
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -49,7 +49,7 @@ export async function loadProfileSettings(): Promise<void> {
       try {
         const links = JSON.parse(settings.social_links) as Array<{ nombre: string; url: string }>;
         if (Array.isArray(links)) socialLinksStore.set(links);
-      } catch { /* JSON invalido */ }
+      } catch (error) { console.warn('[ajustes] social_links con JSON inválido', error); }
     }
     if (settings.redes_layout === 'stacked' || settings.redes_layout === 'inline') {
       redesLayoutStore.set(settings.redes_layout as 'inline' | 'stacked');
@@ -58,7 +58,7 @@ export async function loadProfileSettings(): Promise<void> {
      * hay sesión, syncAppearanceForUser los sobreescribe con los valores
      * efectivos de la cuenta. */
     initAppearanceFromSettings(settings);
-  } catch { /* Backend no disponible */ }
+  } catch (error) { console.warn('[ajustes] backend no disponible', error); }
 
   profileStore.set(config);
 }

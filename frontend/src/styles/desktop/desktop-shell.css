@@ -282,18 +282,6 @@
   font-family: var(--fuente-sistema);
 }
 
-.desktop-taskbar__task--active {
-  color: var(--sistema-inverso-texto);
-  background: var(--sistema-inverso-fondo);
-}
-
-.desktop-taskbar__task--minimized {
-  background-image: var(--sistema-trama-minimizada);
-  background-position: bottom;
-  background-repeat: repeat-x;
-  background-size: var(--espacio-sm) var(--espacio-sm);
-}
-
 .desktop-taskbar__icon {
   flex: 0 0 auto;
   width: var(--espacio-md);

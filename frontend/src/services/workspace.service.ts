@@ -67,23 +67,23 @@ export interface UpdateWorkspaceOverlayRequest {
 
 function toReleaseInfo(data: {
   version: number;
-  tree: Record<string, unknown>;
+  tree: unknown;
   published_at: string;
 }): ReleaseInfo {
   return {
     version: data.version,
     published_at: data.published_at,
-    tree: data.tree as unknown as WorkspaceTree,
+    tree: data.tree as WorkspaceTree,
   };
 }
 
 function toOverlayResponse(data: {
-  overlay: Record<string, unknown>;
+  overlay: unknown;
   revision: number;
   updated_at: string;
 }): WorkspaceOverlayResponse {
   return {
-    overlay: data.overlay as unknown as WorkspaceOverlay,
+    overlay: data.overlay as WorkspaceOverlay,
     revision: data.revision,
     updated_at: data.updated_at,
   };
@@ -189,7 +189,7 @@ export const WorkspaceService = {
 
   /** Publicar un nuevo release (admin). */
   async publish(tree: WorkspaceTree): Promise<ReleaseInfo> {
-    const response = await publishRelease({ tree: tree as unknown as Record<string, unknown> });
+    const response = await publishRelease({ tree: { version: tree.version, nodes: tree.nodes } });
     return toReleaseInfo(unwrapGeneratedResponse(response, [201]));
   },
 

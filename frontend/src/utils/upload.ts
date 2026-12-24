@@ -2,10 +2,10 @@
  * Sube archivos al backend via /api/media.
  * Retorna la URL del archivo subido. */
 
-import { createEl } from '../utils/dom';
+import { createEl } from './dom';
 import { MediaService } from '../services';
-import { tryCatch } from '../utils/result';
-import { publishMediaChanged, type MediaChangedFileType } from '../features/runtime/media-events';
+import { tryCatch } from './result';
+import { publishMediaChanged, type MediaChangedFileType } from '../features/runtime/events/media-events';
 import type { MediaUpload } from '../api/types';
 
 export interface UploadResult {

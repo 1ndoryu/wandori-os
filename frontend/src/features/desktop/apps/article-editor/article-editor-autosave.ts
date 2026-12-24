@@ -12,7 +12,7 @@ import { safeRun } from '../../../../utils/safe-async';
 import { showToast } from '../../../../components/ui/toast';
 import { ArticleService } from '../../../../services';
 import { createDebouncedSaver } from '../../../../utils/autosave';
-import { publishArticleEditorSaved } from '../../../runtime/article-editor-events';
+import { publishArticleEditorSaved } from '../../../runtime/events/article-editor-events';
 import type { CreateArticleRequest, UpdateArticleRequest } from '../../../../api/types';
 
 /** Payload editorial del borrador (título, extracto, contenido, portada). */

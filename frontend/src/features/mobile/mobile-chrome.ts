@@ -3,7 +3,8 @@
  * MobileShell coordina estado; este módulo solo construye controles visuales.
  * [297A-12] */
 
-import { ArrowLeft, Circle, createElement } from 'lucide';
+import { ArrowLeft, Circle} from 'lucide';
+import { crearIcono as createElement } from '../../components/ui/icons/crear-icono';
 import { createEl } from '../../utils/dom';
 
 export function createAppHeader(title: string): HTMLElement {

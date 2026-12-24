@@ -20,7 +20,8 @@ function safeUrl(value: string, attribute: string): string | null {
       ? new Set(['http:', 'https:', 'mailto:'])
       : new Set(['http:', 'https:']);
     return allowedProtocols.has(parsed.protocol) ? trimmed : null;
-  } catch {
+  } catch (error) {
+    console.warn('[sanitize] URL inválida descartada', error);
     return null;
   }
 }

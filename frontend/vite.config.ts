@@ -5,6 +5,11 @@ import { defineConfig } from 'vite';
  * servia /api/img desde otro servicio (404). Fuera de Arranque, 3000 como antes. */
 const API_PROXY_TARGET = process.env.VITE_API_URL || 'http://localhost:3000';
 
+function manualChunks(id: string): string | undefined {
+  if (/node_modules[\\/]@tiptap[\\/](core|starter-kit)[\\/]/.test(id)) return 'tiptap';
+  return undefined;
+}
+
 export default defineConfig({
   /* Sin plugins de framework — vanilla TS puro */
   server: {
@@ -23,6 +28,10 @@ export default defineConfig({
         target: API_PROXY_TARGET,
         changeOrigin: true,
       },
+      '/vst': {
+        target: API_PROXY_TARGET,
+        changeOrigin: true,
+      },
       '/api-docs': {
         target: API_PROXY_TARGET,
         changeOrigin: true,
@@ -33,12 +42,8 @@ export default defineConfig({
     target: 'es2022',
     minify: 'terser',
     rollupOptions: {
-      output: {
-        // Vite 8 (rolldown) exige función; el objeto de Vite 7 da "manualChunks is not a function".
-        manualChunks(id) {
-          if (/node_modules[\\/]@tiptap[\\/](core|starter-kit)[\\/]/.test(id)) return 'tiptap';
-        },
-      },
+      // Vite 8 (rolldown) exige función; el objeto de Vite 7 da "manualChunks is not a function".
+      output: { manualChunks },
     },
   },
 });

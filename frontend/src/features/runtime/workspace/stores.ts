@@ -4,9 +4,9 @@
  * [Auditoría v2 — fix ciclo de imports] */
 
 import { createStore, authStore } from '../../../store';
-import { DEFAULT_RELEASE, ADMIN_NODES } from './default-release';
+import { DEFAULT_RELEASE, ADMIN_NODES, VST_NODES, TASK_NODES } from './default-release';
 import { mergeWorkspace } from './merge';
-import type { Capability } from '../capability';
+import type { Capability } from '../apps/capability';
 import type {
   NodeId, WorkspaceNode, WorkspaceTree,
   WorkspaceOverlay,
@@ -73,20 +73,17 @@ function scheduleRecompute(): void {
     const auth = authStore.get();
     const capability: Capability = auth.capability;
 
-    /* [Auditoría v4 §5.4] Inyectar nodos admin dinámicamente */
+    /* [Auditoría v4 §5.4] Inyectar nodos admin dinámicamente. La carpeta VST
+     * (con Réplica dentro) es estructural y pública: entra siempre, haya la
+     * release que haya publicada en el backend. */
+    const nodeMap: Record<NodeId, WorkspaceNode> = { ...release.nodes, ...VST_NODES, ...TASK_NODES };
     if (capability === 'admin') {
-      const adminNodeMap: Record<NodeId, WorkspaceNode> = {};
       for (const [id, node] of Object.entries(ADMIN_NODES)) {
-        adminNodeMap[id] = { ...node, requires: 'admin' as const };
+        nodeMap[id] = { ...node, requires: 'admin' as const };
       }
-      const augmentedRelease: WorkspaceTree = {
-        version: release.version,
-        nodes: { ...release.nodes, ...adminNodeMap },
-      };
-      workspaceStore.set(mergeWorkspace(augmentedRelease, overlay, capability));
-    } else {
-      workspaceStore.set(mergeWorkspace(release, overlay, capability));
     }
+    const augmentedRelease: WorkspaceTree = { version: release.version, nodes: nodeMap };
+    workspaceStore.set(mergeWorkspace(augmentedRelease, overlay, capability));
   });
 }
 

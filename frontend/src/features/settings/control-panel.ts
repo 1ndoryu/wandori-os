@@ -11,11 +11,18 @@ import { authStore, authAccountName } from '../../store';
 import { MediaService, SettingsService } from '../../services';
 import { showToast } from '../../components/ui/toast';
 import { createSizeSlider } from '../../components/ui/slider';
-import { appearanceStore, setAppearanceField, DEFAULT_APPEARANCE, type OsFont } from '../runtime/appearance-store';
+import { appearanceStore, setAppearanceField, DEFAULT_APPEARANCE, type OsFont } from '../runtime/sync/appearance-store';
+import {
+  conjuntosIconos,
+  conjuntoIconosStore,
+  getConjuntoIconos,
+  setConjuntoIconos,
+  type ConjuntoIconosId,
+} from '../../components/ui/icons/icon-set-store';
 import { createProfileSettingsPanel } from './profile-settings';
 
 const FONT_OPTIONS: ReadonlyArray<{ value: OsFont; label: string }> = [
-  { value: 'system', label: 'sistema (mono)' },
+  { value: 'system', label: 'sistema (Dosage Grotesk)' },
   { value: 'mono', label: 'mono' },
   { value: 'sans', label: 'sans' },
 ];
@@ -43,6 +50,25 @@ function buildFontSelector(current: OsFont, disabled: boolean): HTMLElement {
     });
     if (disabled) button.disabled = true;
     button.addEventListener('click', () => setAppearanceField('font', option.value));
+    options.append(button);
+  }
+  return createEl('div', { className: 'preferences-panel__selector' }, label, options);
+}
+
+/** Selector de conjunto de iconos (Lucide / Mac 1-Bit; futuros conjuntos entran en el registro). */
+function buildIconSetSelector(current: ConjuntoIconosId, disabled: boolean): HTMLElement {
+  const label = createEl('span', { className: 'preferences-panel__etiqueta', textContent: 'iconos' });
+  const options = createEl('div', { className: 'preferences-panel__temas', role: 'group', 'aria-label': 'Seleccionar conjunto de iconos' });
+  for (const option of conjuntosIconos) {
+    const button = createEl('button', {
+      className: 'boton preferences-panel__tema',
+      type: 'button',
+      textContent: option.etiqueta,
+      'aria-pressed': String(option.id === current),
+      'aria-label': 'iconos ' + option.etiqueta,
+    });
+    if (disabled) button.disabled = true;
+    button.addEventListener('click', () => setConjuntoIconos(option.id));
     options.append(button);
   }
   return createEl('div', { className: 'preferences-panel__selector' }, label, options);
@@ -132,8 +158,9 @@ export function createControlPanel(): { element: HTMLElement; destroy: () => voi
     const title = createEl('h1', { className: 'account-app__title', textContent: 'configuración' });
     const apariencia = section(
       'apariencia',
-      hint('fondo de pantalla, fuente y escala se aplican al instante; cada campo tiene restauración.'),
+      hint('fondo de pantalla, fuente, iconos y escala se aplican al instante; cada campo tiene restauración.'),
       buildFontSelector(a.font, false),
+      buildIconSetSelector(getConjuntoIconos(), false),
       buildWallpaperControl(a.wallpaper),
       buildScaleControl(a.scale),
     );
@@ -146,11 +173,13 @@ export function createControlPanel(): { element: HTMLElement; destroy: () => voi
 
   const stopAppearance = appearanceStore.subscribeSimple(render);
   const stopAuth = authStore.subscribeSimple(() => render());
+  const stopIconos = conjuntoIconosStore.subscribeSimple(render);
   const destroy = (): void => {
     if (stopped) return;
     stopped = true;
     stopAppearance();
     stopAuth();
+    stopIconos();
   };
   render();
   return { element, destroy };

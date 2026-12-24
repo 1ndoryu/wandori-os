@@ -6,7 +6,7 @@
 import { Link, PanelLeft } from 'lucide';
 import { showToast } from '../../../components/ui/toast';
 import { dispatchEvent } from '../../analytics/dispatcher';
-import { resolveFocusedCanonicalTarget } from '../window-url-sync';
+import { resolveFocusedCanonicalTarget } from '../session/window-url-sync';
 import { CommandRegistry, type CommandResult } from '../command-registry';
 import { showSidebar } from '../../../store';
 

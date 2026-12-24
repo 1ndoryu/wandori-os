@@ -2,7 +2,8 @@
  * Una sola carga de datos alimenta cinco vistas. La UI no inventa métricas:
  * cuando el backend aún no entrega una dimensión, muestra estado vacío. */
 
-import { Download, createElement } from 'lucide';
+import { Download} from 'lucide';
+import { crearIcono as createElement } from '../../components/ui/icons/crear-icono';
 import { AnalyticsService } from '../../services';
 import type { AnalyticsStats } from '../../api/types';
 import { createTabs } from '../../components/ui/tabs';

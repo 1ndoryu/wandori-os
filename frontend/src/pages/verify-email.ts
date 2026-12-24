@@ -51,7 +51,7 @@ export function renderVerifyEmail(ctx: RenderContext): HTMLElement {
         feedback.textContent = 'el enlace es inválido o ya fue usado; solicita uno nuevo.';
         feedback.hidden = false;
       }
-    });
+    }).catch((error: unknown) => { console.error('[verificación] no se pudo verificar el correo', error); });
   };
   verify();
 

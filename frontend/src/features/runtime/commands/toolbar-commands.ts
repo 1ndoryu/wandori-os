@@ -61,7 +61,7 @@ CommandRegistry.register(adminOnly({
    * /admin. adminOnly mantiene el comando fuera de toolbars públicas. */
   isAvailable: () => ({ state: 'enabled' }),
   execute: async (): Promise<CommandResult> => {
-    const { openAppWindow } = await import('../route-app-adapter');
+    const { openAppWindow } = await import('../session/route-app-adapter');
     await openAppWindow('project-editor');
     return { status: 'success' };
   },

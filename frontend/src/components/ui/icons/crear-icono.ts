@@ -1,0 +1,72 @@
+/* wandori.os — Creador único de iconos SVG (conjunto conmutable)
+ * Toda la app crea iconos con crearIcono(nodoLucide[, tamano]); el conjunto
+ * activo decide el dibujo: 'lucide' lo renderiza tal cual y 'mac1bit'
+ * traduce el nodo a su equivalente del catálogo propio (rectángulos 1-bit,
+ * v16 para <=24px y v24 para >24px, currentColor + fondo de superficie).
+ * Si un icono no existe en Mac 1-Bit, cae a Lucide. Para un conjunto
+ * futuro: añade su rama aquí, su id/etiqueta en icon-set-store y sus datos. */
+
+import { createElement, icons, type IconNode } from 'lucide';
+import { getConjuntoIconos } from './icon-set-store';
+import { iconosMac1Bit, type VarianteMac1Bit } from './mac1bit-data';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/* Los conjuntos (registros) guardan IconNode de Lucide; el nombre Lucide se
+ * recupera por identidad de referencia desde el registro oficial. Respaldo
+ * por contenido (firma JSON): la identidad falla si el nodo llega de otra
+ * instancia del módulo (p. ej. PanelLeft se renderizaba como Lucide). */
+/* Alias de Lucide: el export obsoleto PanelLeft resuelve en el registro como
+ * LayoutPanelLeft, pero los datos Mac 1-Bit lo guardan como PanelLeft. */
+const aliasDeDatos: Readonly<Record<string, string>> = { LayoutPanelLeft: 'PanelLeft' };
+
+const nombrePorNodo = new Map<IconNode, string>();
+const nombrePorFirma = new Map<string, string>();
+for (const [nombre, nodo] of Object.entries(icons)) {
+  nombrePorNodo.set(nodo as IconNode, nombre);
+  nombrePorFirma.set(JSON.stringify(nodo), nombre);
+}
+
+function rect(x: number, y: number, ancho: number, alto: number, fill: string): SVGRectElement {
+  const el = document.createElementNS(SVG_NS, 'rect');
+  el.setAttribute('x', String(x));
+  el.setAttribute('y', String(y));
+  el.setAttribute('width', String(ancho));
+  el.setAttribute('height', String(alto));
+  el.setAttribute('fill', fill);
+  return el;
+}
+
+function svgMac1Bit(variante: VarianteMac1Bit, tamano: number): SVGElement {
+  const lado = tamano > 24 ? 24 : 16;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + lado + ' ' + lado);
+  svg.setAttribute('width', String(tamano));
+  svg.setAttribute('height', String(tamano));
+  svg.setAttribute('shape-rendering', 'geometricPrecision');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [x, y, ancho, alto] of variante.fondo) {
+    svg.appendChild(rect(x, y, ancho, alto, 'var(--sistema-superficie, #ffffff)'));
+  }
+  for (const [x, y, ancho, alto] of variante.tinta) {
+    svg.appendChild(rect(x, y, ancho, alto, 'currentColor'));
+  }
+  return svg;
+}
+
+export function crearIcono(icono: IconNode, tamano = 24): SVGElement {
+  if (getConjuntoIconos() === 'mac1bit') {
+    const nombre = nombrePorNodo.get(icono) ?? nombrePorFirma.get(JSON.stringify(icono));
+    const alias = nombre ? aliasDeDatos[nombre] : undefined;
+    const datos = (nombre ? iconosMac1Bit[nombre] : undefined) ?? (alias ? iconosMac1Bit[alias] : undefined);
+    if (datos) return svgMac1Bit(tamano > 24 ? datos.v24 : datos.v16, tamano);
+    /* Sin datos Mac 1-Bit (los iconos propios de app): cae a Lucide, pero el
+     * trazo del sistema (1 unidad sobre 24) se ve fino junto al píxel del
+     * conjunto (1 unidad sobre 16); en los tamaños v16 se iguala el peso a
+     * 1.5 para que carpeta e iconos de app pesen igual en pantalla. */
+    const respaldo = createElement(icono, tamano === 24 ? undefined : { width: tamano, height: tamano });
+    if (tamano <= 24) respaldo.style.strokeWidth = '1.5';
+    return respaldo;
+  }
+  return createElement(icono, tamano === 24 ? undefined : { width: tamano, height: tamano });
+}

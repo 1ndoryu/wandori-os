@@ -7,7 +7,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createArticleAutosave, AUTOSAVE_DELAY_MS, type ArticleDraftPayload } from './article-editor-autosave';
-import { subscribeArticleEditorSaved } from '../../../runtime/article-editor-events';
+import { subscribeArticleEditorSaved } from '../../../runtime/events/article-editor-events';
 import { ArticleService } from '../../../../services';
 
 vi.mock('../../../../services', () => ({

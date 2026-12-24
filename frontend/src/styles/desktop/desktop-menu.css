@@ -33,11 +33,18 @@
 }
 
 .desktop-menu-bar__brand {
+  display: grid;
+  align-self: center;
+  place-items: center;
+  /* Estrella 2px sobre el token de logo, centrada en la barra. */
+  width: calc(var(--sistema-logo-tamano) + 2px);
+  height: calc(var(--sistema-logo-tamano) + 2px);
+}
+
+.desktop-menu-bar__brand svg {
   display: block;
-  width: var(--sistema-logo-tamano);
-  height: var(--sistema-logo-tamano);
-  border-radius: 50%;
-  background: var(--sistema-texto);
+  width: 100%;
+  height: 100%;
 }
 
 .desktop-menu-bar__item {
@@ -178,10 +185,6 @@
   z-index: 9999;
 }
 
-.desktop-context-menu__branch {
-  position: relative;
-}
-
 .desktop-context-menu__item {
   display: flex;
   align-items: center;
@@ -198,15 +201,3 @@
   color: var(--sistema-inverso-texto);
 }
 
-.desktop-context-menu__chevron {
-  flex: 0 0 auto;
-  width: var(--espacio-md);
-  height: var(--espacio-md);
-  stroke-width: var(--sistema-icono-trazo);
-}
-
-.desktop-context-menu--nested {
-  top: -1px;
-  left: 100%;
-  width: var(--sistema-menu-contexto-submenu-ancho);
-}

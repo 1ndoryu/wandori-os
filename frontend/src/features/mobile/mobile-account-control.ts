@@ -3,7 +3,8 @@
  * a la app Cuenta; no mantiene estado de autenticación paralelo.
  * [297A-13] */
 
-import { UserRound, createElement } from 'lucide';
+import { UserRound} from 'lucide';
+import { crearIcono as createElement } from '../../components/ui/icons/crear-icono';
 import { createEl } from '../../utils/dom';
 import { authStore, authAccountName } from '../../store';
 

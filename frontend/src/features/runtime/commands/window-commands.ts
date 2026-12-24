@@ -12,7 +12,7 @@ import {
   getWindows,
   toggleMaximizeWindow,
   reframeAllWindows,
-} from '../window-manager';
+} from '../session/window-manager';
 import { dispatchEvent } from '../../analytics/dispatcher';
 
 function resolveWindow(ctx?: CommandContext) {

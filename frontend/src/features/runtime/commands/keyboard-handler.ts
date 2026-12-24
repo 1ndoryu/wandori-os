@@ -2,7 +2,7 @@
  * Handler global de atajos de teclado del OS. [Plan §2.1] */
 
 import { CommandRegistry, type CommandContext } from '../command-registry';
-import { windowStore } from '../window-manager';
+import { windowStore } from '../session/window-manager';
 
 /* [018A-90] Ctrl+V pega dentro de la carpeta abierta del Finder enfocado
  * (antes CommandRegistry.execute se llamaba sin ctx y pegaba siempre en el

@@ -5,8 +5,8 @@
 
 import { createEl } from '../../utils/dom';
 import { getCurrentPathname } from '../../utils/viewport';
-import { getCanonicalAppPath, type AppOpenHistory } from '../runtime/deep-links';
-import { AppRegistry } from '../runtime/app-registry';
+import { getCanonicalAppPath, type AppOpenHistory } from '../runtime/session/deep-links';
+import { AppRegistry } from '../runtime/apps/app-registry';
 import { createAppHeader, createNavigation } from './mobile-chrome';
 import { isInternalPushHistoryEntry, navigate, replacePath } from '../../router';
 import type { MountedView } from '../../core/lifecycle';
@@ -33,6 +33,133 @@ export interface MobileShell {
   readonly goBack: () => void;
 }
 
+interface MobileShellState {
+  viewport: HTMLElement;
+  routerOutlet: HTMLElement;
+  profile: HTMLElement;
+  onToggleExternalNav: () => void;
+  currentView: HTMLElement | null;
+  launcher: MobileLauncher | null;
+  legacyContentVisible: boolean;
+  destroyed: boolean;
+  pendingControllers: Set<AbortController>;
+}
+
+async function openMobileShellApp(
+  state: MobileShellState,
+  appId: string,
+  params?: Readonly<Record<string, string>>,
+  historyOptions: { history?: AppOpenHistory } = {},
+): Promise<void> {
+  if (state.destroyed) return;
+  await openMobileApp(appId, params, historyOptions);
+}
+
+async function openMobileShellProfile(state: MobileShellState): Promise<void> {
+  if (state.destroyed) return;
+  const controller = new AbortController();
+  state.pendingControllers.add(controller);
+  const view: MountedView = { element: state.profile };
+  try {
+    await openMobileView('profile', 'Perfil', view, undefined, true, 'full-bleed', controller);
+  } finally {
+    state.pendingControllers.delete(controller);
+  }
+}
+
+function clearLauncherResources(state: MobileShellState): void {
+  state.launcher?.destroy();
+  state.launcher = null;
+}
+
+function renderMobileLauncher(state: MobileShellState): HTMLElement {
+  clearLauncherResources(state);
+  state.launcher = createMobileLauncher({
+    openApp: (appId, params) => openMobileShellApp(state, appId, params),
+    openProfile: () => openMobileShellProfile(state),
+    onToggleExternalNav: state.onToggleExternalNav,
+  });
+  return state.launcher.element;
+}
+
+function renderCurrentEntry(state: MobileShellState, entry: MobileStackEntry | undefined): void {
+  if (entry || state.legacyContentVisible) clearLauncherResources(state);
+  if (state.currentView) state.currentView.remove();
+  if (entry) {
+    state.routerOutlet.classList.add('oculto');
+    const contentClass = entry.layout === 'full-bleed'
+      ? 'movilApp__contenido movilApp__contenido--fullBleed'
+      : 'movilApp__contenido';
+    const app = createEl('div', { className: 'movilApp' },
+      createAppHeader(entry.title),
+      createEl('div', { className: contentClass }, entry.view.element),
+    );
+    /* [018A-1 F1] La franja de acciones es el mismo slot que desktop: la
+     * app la aporta en MountedView.actions y ambas presentaciones la
+     * colocan como barra inferior fija (fuera del scroll del contenido),
+     * sin duplicar lógica por plataforma. Si la app no aporta actions,
+     * no hay tercera fila. */
+    if (entry.view.actions) app.appendChild(entry.view.actions);
+    state.currentView = app;
+    state.viewport.prepend(app);
+  } else if (state.legacyContentVisible) {
+    state.routerOutlet.classList.remove('oculto');
+    state.currentView = state.routerOutlet;
+    state.viewport.prepend(state.routerOutlet);
+  } else {
+    state.routerOutlet.classList.add('oculto');
+    state.currentView = renderMobileLauncher(state);
+    state.viewport.prepend(state.currentView);
+  }
+  const navigation = state.viewport.querySelector('.movilNavegacion');
+  navigation?.remove();
+  state.viewport.appendChild(createNavigation(
+    Boolean(entry),
+    () => { goBackInShell(state); },
+    () => { goHomeInShell(state); },
+  ));
+  state.routerOutlet.setAttribute('aria-hidden', entry || !state.legacyContentVisible ? 'true' : 'false');
+}
+
+function syncPathToTopMobileApp(): void {
+  const top = getTopMobileApp();
+  const app = top ? AppRegistry.get(top.appId) : undefined;
+  const targetPath = app ? getCanonicalAppPath(app, top?.params) ?? '/' : '/';
+  if (getCurrentPathname() !== targetPath) replacePath(targetPath);
+}
+
+function goBackInShell(state: MobileShellState): void {
+  if (state.destroyed) return;
+  const entry = getTopMobileApp();
+  if (!entry) return;
+  const app = AppRegistry.get(entry.appId);
+  const canonicalPath = app ? getCanonicalAppPath(app, entry.params) : null;
+  const ownsCurrentHistoryEntry = Boolean(
+    canonicalPath
+    && canonicalPath === getCurrentPathname()
+    && isInternalPushHistoryEntry(),
+  );
+  if (ownsCurrentHistoryEntry) {
+    popMobileApp({ preserveHistoryUrl: true });
+    history.back();
+  } else {
+    popMobileApp();
+    syncPathToTopMobileApp();
+  }
+}
+
+function goHomeInShell(state: MobileShellState): void {
+  if (state.destroyed) return;
+  clearMobileStack();
+  if (getCurrentPathname() !== '/') navigate('/');
+}
+
+function setLegacyContentVisibleInShell(state: MobileShellState, visible: boolean): void {
+  if (state.destroyed) return;
+  state.legacyContentVisible = visible;
+  if (!getTopMobileApp()) renderCurrentEntry(state, undefined);
+}
+
 export function createMobileShell(
   profile: HTMLElement,
   onToggleExternalNav: () => void,
@@ -43,138 +170,51 @@ export function createMobileShell(
     className: 'movilOs__routerOutlet',
     ariaHidden: 'true',
   });
-  let currentView: HTMLElement | null = null;
-  let launcher: MobileLauncher | null = null;
-  let legacyContentVisible = false;
-  let destroyed = false;
-  const pendingControllers = new Set<AbortController>();
+  const state: MobileShellState = {
+    viewport,
+    routerOutlet,
+    profile,
+    onToggleExternalNav,
+    currentView: null,
+    launcher: null,
+    legacyContentVisible: false,
+    destroyed: false,
+    pendingControllers: new Set<AbortController>(),
+  };
+  const stopStack = mobileStackStore.subscribe((stack) => renderCurrentEntry(state, stack.at(-1)));
+  const stopWorkspace = workspaceStore.subscribe(() => {
+    if (!getTopMobileApp() && !state.legacyContentVisible) renderCurrentEntry(state, undefined);
+  });
 
-  const openApp = async (
+  async function openApp(
     appId: string,
     params?: Readonly<Record<string, string>>,
     options: { history?: AppOpenHistory } = {},
-  ): Promise<void> => {
-    if (destroyed) return;
-    await openMobileApp(appId, params, options);
-  };
-
-  const openProfile = async (): Promise<void> => {
-    if (destroyed) return;
-    const controller = new AbortController();
-    pendingControllers.add(controller);
-    const view: MountedView = { element: profile };
-    try {
-      await openMobileView('profile', 'Perfil', view, undefined, true, 'full-bleed', controller);
-    } finally {
-      pendingControllers.delete(controller);
-    }
-  };
-
-  const clearLauncherResources = (): void => {
-    launcher?.destroy();
-    launcher = null;
-  };
-
-  const renderLauncher = (): HTMLElement => {
-    clearLauncherResources();
-    launcher = createMobileLauncher({
-      openApp: (appId, params) => openApp(appId, params),
-      openProfile,
-      onToggleExternalNav,
-    });
-    return launcher.element;
-  };
-
-  const renderCurrent = (entry: MobileStackEntry | undefined): void => {
-    if (entry || legacyContentVisible) clearLauncherResources();
-    if (currentView) currentView.remove();
-    if (entry) {
-      routerOutlet.classList.add('oculto');
-      const contentClass = entry.layout === 'full-bleed'
-        ? 'movilApp__contenido movilApp__contenido--fullBleed'
-        : 'movilApp__contenido';
-      const app = createEl('div', { className: 'movilApp' },
-        createAppHeader(entry.title),
-        createEl('div', { className: contentClass }, entry.view.element),
-      );
-      /* [018A-1 F1] La franja de acciones es el mismo slot que desktop: la
-       * app la aporta en MountedView.actions y ambas presentaciones la
-       * colocan como barra inferior fija (fuera del scroll del contenido),
-       * sin duplicar lógica por plataforma. Si la app no aporta actions,
-       * no hay tercera fila. */
-      if (entry.view.actions) app.appendChild(entry.view.actions);
-      currentView = app;
-      viewport.prepend(app);
-    } else if (legacyContentVisible) {
-      routerOutlet.classList.remove('oculto');
-      currentView = routerOutlet;
-      viewport.prepend(routerOutlet);
-    } else {
-      routerOutlet.classList.add('oculto');
-      currentView = renderLauncher();
-      viewport.prepend(currentView);
-    }
-    const navigation = viewport.querySelector('.movilNavegacion');
-    navigation?.remove();
-    viewport.appendChild(createNavigation(Boolean(entry), goBack, goHome));
-    routerOutlet.setAttribute('aria-hidden', entry || !legacyContentVisible ? 'true' : 'false');
-  };
-
-  function syncPathToTopMobileApp(): void {
-    const top = getTopMobileApp();
-    const app = top ? AppRegistry.get(top.appId) : undefined;
-    const targetPath = app ? getCanonicalAppPath(app, top?.params) ?? '/' : '/';
-    if (getCurrentPathname() !== targetPath) replacePath(targetPath);
+  ): Promise<void> {
+    await openMobileShellApp(state, appId, params, options);
   }
 
-  function goBack(): void {
-    if (destroyed) return;
-    const entry = getTopMobileApp();
-    if (!entry) return;
-    const app = AppRegistry.get(entry.appId);
-    const canonicalPath = app ? getCanonicalAppPath(app, entry.params) : null;
-    const ownsCurrentHistoryEntry = Boolean(
-      canonicalPath
-      && canonicalPath === getCurrentPathname()
-      && isInternalPushHistoryEntry(),
-    );
-    if (ownsCurrentHistoryEntry) {
-      popMobileApp({ preserveHistoryUrl: true });
-      history.back();
-    } else {
-      popMobileApp();
-      syncPathToTopMobileApp();
-    }
+  async function openProfile(): Promise<void> {
+    await openMobileShellProfile(state);
   }
 
-  function goHome(): void {
-    if (destroyed) return;
-    clearMobileStack();
-    if (getCurrentPathname() !== '/') navigate('/');
-  }
-
-  const stopStack = mobileStackStore.subscribe((stack) => renderCurrent(stack.at(-1)));
-  const stopWorkspace = workspaceStore.subscribe(() => {
-    if (!getTopMobileApp() && !legacyContentVisible) renderCurrent(undefined);
-  });
-
+  function goHome(): void { goHomeInShell(state); }
+  function goBack(): void { goBackInShell(state); }
   function setLegacyContentVisible(visible: boolean): void {
-    if (destroyed) return;
-    legacyContentVisible = visible;
-    if (!getTopMobileApp()) renderCurrent(undefined);
+    setLegacyContentVisibleInShell(state, visible);
   }
 
   function destroy(): void {
-    if (destroyed) return;
-    destroyed = true;
+    if (state.destroyed) return;
+    state.destroyed = true;
     stopStack();
     stopWorkspace();
-    clearLauncherResources();
-    for (const controller of pendingControllers) controller.abort();
-    pendingControllers.clear();
+    clearLauncherResources(state);
+    for (const controller of state.pendingControllers) controller.abort();
+    state.pendingControllers.clear();
     clearMobileStack();
-    currentView?.remove();
-    currentView = null;
+    state.currentView?.remove();
+    state.currentView = null;
   }
 
   shell.append(viewport);

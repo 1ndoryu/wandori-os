@@ -14,7 +14,7 @@ function saveSocialLinks(): void {
   SettingsService.save({
       social_links: JSON.stringify(links),
       redes_layout: redesLayoutStore.get(),
-  }).catch(() => { /* fire-and-forget — safeRun en callers muestra toast */ });
+  }).catch((error: unknown) => { console.warn('[redes] no se pudieron guardar los enlaces', error); });
 }
 
 function debouncedSaveSocial(): void {
@@ -25,6 +25,15 @@ function debouncedSaveSocial(): void {
 type SizeUpdateFn = (key: string, value: number) => void;
 
 /* Renderiza la sección de enlaces sociales completa */
+function updateSocialLinkField(index: number, field: 'nombre' | 'url', value: string): void {
+  socialLinksStore.update(arr => {
+    const copy = [...arr];
+    copy[index] = { ...copy[index], [field]: value };
+    return copy;
+  });
+  debouncedSaveSocial();
+}
+
 export function renderSocialLinksSection(
   cfg: { redesSize: number; redesGap: number },
   updateSize: SizeUpdateFn,
@@ -57,12 +66,7 @@ export function renderSocialLinksSection(
       });
       nombreInput.value = links[i].nombre;
       nombreInput.addEventListener('input', () => {
-        socialLinksStore.update(arr => {
-          const copy = [...arr];
-          copy[i] = { ...copy[i], nombre: nombreInput.value };
-          return copy;
-        });
-        debouncedSaveSocial();
+        updateSocialLinkField(i, 'nombre', nombreInput.value);
       });
 
       const urlInput = createEl('input', {
@@ -71,12 +75,7 @@ export function renderSocialLinksSection(
       });
       urlInput.value = links[i].url;
       urlInput.addEventListener('input', () => {
-        socialLinksStore.update(arr => {
-          const copy = [...arr];
-          copy[i] = { ...copy[i], url: urlInput.value };
-          return copy;
-        });
-        debouncedSaveSocial();
+        updateSocialLinkField(i, 'url', urlInput.value);
       });
 
       const btnQuitar = createEl('button', { className: 'boton enlace-quitar', title: 'quitar enlace', textContent: '×' });

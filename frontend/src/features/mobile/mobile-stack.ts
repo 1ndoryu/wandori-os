@@ -5,9 +5,9 @@
 
 import { createVacio } from '../../components/ui/empty-state';
 import type { MountedView } from '../../core/lifecycle';
-import { AppRegistry } from '../runtime/app-registry';
+import { AppRegistry } from '../runtime/apps/app-registry';
 import { getCurrentPath, pushPath } from '../../router';
-import { getCanonicalAppPath, stableParamsKey, type AppOpenHistory } from '../runtime/deep-links';
+import { getCanonicalAppPath, stableParamsKey, type AppOpenHistory } from '../runtime/session/deep-links';
 import { createStore, type Store, type StoreSource } from '../../store';
 
 export interface MobileStackEntry {

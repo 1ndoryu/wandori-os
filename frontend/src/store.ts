@@ -4,7 +4,7 @@
  * [297A-29 F1] Se retiró fontStore (fuentes/tamaños estáticos); solo queda
  * profileStore para la configuración de perfil y redes. */
 
-import type { Capability } from './features/runtime/capability';
+import type { Capability } from './features/runtime/apps/capability';
 
 export type AuthCapability = Capability;
 
@@ -90,7 +90,7 @@ export function authAccountName(state: AuthState): string {
 }
 
 /* [297A-29 F1] Configuración de perfil y redes.
- * Las fuentes y tamaños son ahora estáticos (JetBrains Mono + tokens fijos
+ * Las fuentes y tamaños son ahora estáticos (MEK Sans + tokens fijos
  * en variables.css). El único estado configurable que se conserva es el del
  * perfil: dimensiones de la foto, borde, y tamaño/separación de las redes. */
 export interface ProfileConfig {

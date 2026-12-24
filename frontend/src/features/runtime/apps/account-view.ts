@@ -1,0 +1,435 @@
+/* wandori.os — Account App View
+ * Vista reactiva de Cuenta para el runtime del OS.
+ * AuthService es la única frontera HTTP; authStore es la única fuente de
+ * verdad de sesión. La vista no crea router ni estado paralelo.
+ * [297A-13] Incluye login en dos pasos (TOTP), registro verificado con
+ * verificación "dev" (buzón mockeado) y el panel de seguridad de MFA. */
+
+import { ArrowLeft, KeyRound, LogIn, LogOut, Mail, ShieldCheck, UserPlus, UserRound, type IconNode } from 'lucide';
+import { crearIcono as createElement } from '../../../components/ui/icons/crear-icono';
+import { AuthService, DevMailService } from '../../../services';
+import { authStore, type AuthState } from '../../../store';
+import { createInput } from '../../../components/ui/input';
+import { showToast } from '../../../components/ui/toast';
+import { safeClick, safeRun } from '../../../utils/safe-async';
+import { createEl } from '../../../utils/dom';
+import { createPreferencesPanel } from '../sync/preferences-panel';
+import { createSecurityPanel } from './security-panel';
+import { createLicensingPanel } from './licensing-panel';
+import type { MountedView, RenderContext } from '../../../core/lifecycle';
+
+function icon(iconNode: IconNode): HTMLElement {
+  return createEl('span', { className: 'account-app__icon' }, createElement(iconNode));
+}
+
+function createActionButton(
+  label: string,
+  iconNode: IconNode,
+  onClick: () => void,
+  ariaLabel: string,
+): HTMLButtonElement {
+  const button = createEl('button', {
+    type: 'button',
+    // [018A-65] boton-con-icono: receta compartida que centra icono+texto en
+    // botones OS (la superficie .desktop-window .boton rompería el flex).
+    className: 'boton boton-con-icono account-app__action',
+    ariaLabel,
+  }, icon(iconNode), createEl('span', { textContent: label }));
+  button.addEventListener('click', () => onClick());
+  return button;
+}
+
+type GuestMode = 'login' | 'register' | 'recover' | 'totp';
+
+interface GuestState {
+  mode: GuestMode;
+  mfaChallenge: string | null;
+  stopped: boolean;
+}
+
+interface GuestCopy {
+  title: string;
+  message: string;
+  submit: string;
+  aria: string;
+  icon: IconNode;
+}
+
+interface GuestFields {
+  elements: HTMLElement[];
+  emailInput: HTMLInputElement | null;
+  passwordInput: HTMLInputElement | null;
+  confirmationInput: HTMLInputElement | null;
+  codeInput: HTMLInputElement | null;
+}
+
+interface GuestValues {
+  email: string;
+  password: string;
+  confirmation: string;
+  code: string;
+}
+
+interface GuestContext {
+  container: HTMLElement;
+  state: GuestState;
+  renderMode: () => void;
+}
+
+const GUEST_COPY: Record<GuestMode, GuestCopy> = {
+  login: {
+    title: 'cuenta',
+    message: 'inicia sesión para sincronizar tu organización y preferencias.',
+    submit: 'entrar',
+    aria: 'Iniciar sesión',
+    icon: LogIn,
+  },
+  register: {
+    title: 'crear cuenta',
+    message: 'solicita una cuenta. el acceso se activa después de verificar el correo.',
+    submit: 'registrar',
+    aria: 'Crear cuenta',
+    icon: UserPlus,
+  },
+  recover: {
+    title: 'recuperar acceso',
+    message: 'recibe instrucciones si existe una cuenta con ese correo.',
+    submit: 'solicitar recuperación',
+    aria: 'Solicitar recuperación',
+    icon: Mail,
+  },
+  totp: {
+    title: 'código de verificación',
+    message: 'esta cuenta usa segundo factor. introduce el código de 6 dígitos de tu app autenticadora.',
+    submit: 'verificar',
+    aria: 'Verificar código de segundo factor',
+    icon: KeyRound,
+  },
+};
+
+/** [297A-13] En desarrollo el enlace de verificación llega al buzón mockeado
+ *  (GET /api/dev/mail); en producción solo existe el correo real. */
+async function devVerificationFor(email: string): Promise<string | null> {
+  const link = await DevMailService.latestVerificationLink(email);
+  if (!link) return null;
+  try {
+    return new URL(link).searchParams.get('token');
+  } catch (error) {
+    console.warn('[cuenta] enlace de verificación inválido', error);
+    return null;
+  }
+}
+
+function buildGuestFields(mode: GuestMode): GuestFields {
+  const emailField = createInput({ label: 'email', type: 'email', placeholder: 'email', required: true });
+  const emailInput = emailField.querySelector<HTMLInputElement>('input');
+  const fields: HTMLElement[] = mode === 'totp' ? [] : [emailField];
+  let passwordInput: HTMLInputElement | null = null;
+  let confirmationInput: HTMLInputElement | null = null;
+  let codeInput: HTMLInputElement | null = null;
+  if (mode === 'totp') {
+    const codeField = createInput({ label: 'código', type: 'text', placeholder: '000000', required: true });
+    codeInput = codeField.querySelector<HTMLInputElement>('input');
+    fields.push(codeField);
+  }
+  if (mode === 'login' || mode === 'register') {
+    const passwordField = createInput({ label: 'password', type: 'password', placeholder: 'password', required: true });
+    passwordInput = passwordField.querySelector<HTMLInputElement>('input');
+    fields.push(passwordField);
+  }
+  if (mode === 'register') {
+    const confirmationField = createInput({ label: 'confirmar password', type: 'password', placeholder: 'confirmar password', required: true });
+    confirmationInput = confirmationField.querySelector<HTMLInputElement>('input');
+    fields.push(confirmationField);
+  }
+  return { elements: fields, emailInput, passwordInput, confirmationInput, codeInput };
+}
+
+function readGuestValues(fields: GuestFields): GuestValues {
+  return {
+    email: fields.emailInput?.value.trim() ?? '',
+    password: fields.passwordInput?.value ?? '',
+    confirmation: fields.confirmationInput?.value ?? '',
+    code: fields.codeInput?.value.trim() ?? '',
+  };
+}
+
+function showGuestFeedback(feedback: HTMLElement, text: string): void {
+  feedback.textContent = text;
+  feedback.hidden = false;
+}
+
+function validateGuestValues(state: GuestState, values: GuestValues, feedback: HTMLElement): boolean {
+  if (state.mode === 'totp') {
+    if (values.code.length === 6) return true;
+    showGuestFeedback(feedback, 'el código tiene 6 dígitos');
+    return false;
+  }
+  if (!values.email || (state.mode !== 'recover' && !values.password)
+    || (state.mode === 'register' && !values.confirmation)) {
+    showGuestFeedback(feedback, 'completa todos los campos');
+    return false;
+  }
+  if (state.mode === 'register' && values.password !== values.confirmation) {
+    showGuestFeedback(feedback, 'las contraseñas no coinciden');
+    return false;
+  }
+  return true;
+}
+
+function setSubmitReady(submit: HTMLButtonElement, labelText: string): void {
+  submit.disabled = false;
+  const label = submit.querySelector('span:last-child');
+  if (label) label.textContent = labelText;
+}
+
+function beginSubmitBusy(submit: HTMLButtonElement): void {
+  submit.disabled = true;
+  const label = submit.querySelector('span:last-child');
+  if (label) label.textContent = 'procesando…';
+}
+
+async function completeTotpSubmit(
+  ctx: GuestContext,
+  values: GuestValues,
+  feedback: HTMLElement,
+  submit: HTMLButtonElement,
+  copy: GuestCopy,
+): Promise<void> {
+  const result = ctx.state.mfaChallenge
+    ? await safeRun(AuthService.verifyMfa(ctx.state.mfaChallenge, values.code), 'código inválido')
+    : { ok: false as const, error: new Error('reto de sesión expirado') };
+  setSubmitReady(submit, copy.submit);
+  if (!result.ok) {
+    showGuestFeedback(feedback, 'código inválido o reto expirado; vuelve a entrar');
+    ctx.state.mfaChallenge = null;
+    return;
+  }
+  showGuestFeedback(feedback, 'sesión iniciada');
+  showToast('sesión iniciada');
+}
+
+function completeLoginSubmit(ctx: GuestContext, value: unknown, feedback: HTMLElement): void {
+  /* [297A-13] Segundo factor: el login no emite sesión; pasamos al paso
+   * de código con el reto devuelto por el backend. */
+  const loginResult = value as { mfaRequired: boolean; challenge: string | null };
+  if (loginResult.mfaRequired && loginResult.challenge) {
+    ctx.state.mfaChallenge = loginResult.challenge;
+    ctx.state.mode = 'totp';
+    ctx.renderMode();
+    return;
+  }
+  showGuestFeedback(feedback, 'sesión iniciada');
+  showToast('sesión iniciada');
+}
+
+async function completeRegisterSubmit(ctx: GuestContext, email: string, feedback: HTMLElement): Promise<void> {
+  showGuestFeedback(feedback, 'solicitud recibida; revisa tu correo para activar la cuenta');
+  /* [297A-13] En desarrollo, la verificación se puede completar desde el
+   * buzón mockeado sin depender de un proveedor real. */
+  const token = await devVerificationFor(email);
+  if (ctx.state.stopped || !token) return;
+  const verify = await safeRun(AuthService.verifyEmail(token), 'no se pudo verificar el correo');
+  if (!ctx.state.stopped && verify.ok) {
+    showGuestFeedback(feedback, 'cuenta verificada en modo desarrollo; ya puedes entrar');
+  }
+}
+
+async function handleGuestSubmit(
+  ctx: GuestContext,
+  fields: GuestFields,
+  feedback: HTMLElement,
+  submit: HTMLButtonElement,
+  copy: GuestCopy,
+): Promise<void> {
+  const mode = ctx.state.mode;
+  const values = readGuestValues(fields);
+  feedback.hidden = true;
+  if (!validateGuestValues(ctx.state, values, feedback)) return;
+  beginSubmitBusy(submit);
+  if (mode === 'totp') {
+    await completeTotpSubmit(ctx, values, feedback, submit, copy);
+    return;
+  }
+  const result = mode === 'login'
+    ? await safeRun(AuthService.login(values.email, values.password), 'credenciales incorrectas')
+    : mode === 'register'
+      ? await safeRun(AuthService.register(values.email, values.password), 'no se pudo solicitar el registro')
+      : await safeRun(AuthService.requestPasswordReset(values.email), 'no se pudo solicitar la recuperación');
+  setSubmitReady(submit, copy.submit);
+  if (!result.ok) {
+    showGuestFeedback(feedback, mode === 'login' ? 'no se pudo iniciar sesión' : 'la solicitud no pudo completarse');
+    return;
+  }
+  if (mode === 'login') {
+    completeLoginSubmit(ctx, result.value, feedback);
+    return;
+  }
+  if (mode === 'register') {
+    await completeRegisterSubmit(ctx, values.email, feedback);
+    return;
+  }
+  showGuestFeedback(feedback, 'si el correo existe, recibirás instrucciones');
+}
+
+function createGuestActions(ctx: GuestContext): HTMLElement {
+  const actions = createEl('div', { className: 'account-app__actions' });
+  const mode = ctx.state.mode;
+  if (mode === 'totp') {
+    actions.appendChild(createActionButton('volver a entrar', ArrowLeft, () => {
+      ctx.state.mode = 'login';
+      ctx.state.mfaChallenge = null;
+      ctx.renderMode();
+    }, 'Volver a iniciar sesión'));
+  } else if (mode !== 'login') {
+    actions.appendChild(createActionButton('volver a entrar', ArrowLeft, () => {
+      ctx.state.mode = 'login';
+      ctx.renderMode();
+    }, 'Volver a iniciar sesión'));
+  } else {
+    actions.append(
+      createActionButton('crear cuenta', UserPlus, () => { ctx.state.mode = 'register'; ctx.renderMode(); }, 'Crear cuenta'),
+      createActionButton('recuperar acceso', KeyRound, () => { ctx.state.mode = 'recover'; ctx.renderMode(); }, 'Recuperar acceso'),
+    );
+  }
+  return actions;
+}
+
+function renderGuestMode(ctx: GuestContext): void {
+  const { state, container } = ctx;
+  container.replaceChildren();
+  const copy = GUEST_COPY[state.mode];
+  const title = createEl('h1', { className: 'account-app__title', textContent: copy.title });
+  const message = createEl('p', { className: 'account-app__message', textContent: copy.message });
+  const fields = buildGuestFields(state.mode);
+  const feedback = createEl('p', {
+    className: 'account-app__feedback',
+    role: 'status',
+    textContent: '',
+  });
+  feedback.hidden = true;
+  const submit = createEl('button', {
+    type: 'button',
+    className: 'boton boton-con-icono account-app__submit',
+    ariaLabel: copy.aria,
+  }, icon(copy.icon), createEl('span', { textContent: copy.submit }));
+  submit.addEventListener('click', safeClick(async () => {
+    await handleGuestSubmit(ctx, fields, feedback, submit, copy);
+  }));
+  const form = createEl('div', {
+    className: 'account-app__form',
+    role: 'form',
+    ariaLabel: copy.aria,
+  }, ...fields.elements, feedback, submit);
+  form.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') submit.click();
+  });
+  container.append(title, message, form, createGuestActions(ctx));
+}
+
+function renderGuest(container: HTMLElement): void {
+  const state: GuestState = { mode: 'login', mfaChallenge: null, stopped: false };
+  const ctx: GuestContext = {
+    container,
+    state,
+    renderMode: () => { renderGuestMode(ctx); },
+  };
+  renderGuestMode(ctx);
+}
+
+function renderAuthenticated(container: HTMLElement, state: AuthState): void {
+  const title = createEl('h1', {
+    className: 'account-app__title',
+    textContent: 'cuenta',
+  });
+  const status = createEl('p', {
+    className: 'account-app__status',
+    role: 'status',
+  }, icon(state.capability === 'admin' ? ShieldCheck : UserRound), createEl('span', {
+    textContent: state.capability === 'admin' ? 'sesión activa · admin' : 'sesión activa',
+  }));
+  const message = createEl('p', {
+    className: 'account-app__message',
+    textContent: 'tus preferencias y organización se sincronizan con esta cuenta.',
+  });
+  const actions = createEl('div', { className: 'account-app__actions' });
+  actions.appendChild(createActionButton('cerrar sesión', LogOut, () => {
+    void safeRun(AuthService.logout(), 'no se pudo cerrar sesión');
+  }, 'Cerrar sesión'));
+  container.append(title, status, message, actions);
+}
+
+function renderView(container: HTMLElement, state: AuthState): void {
+  container.replaceChildren();
+  if (state.isAuthenticated) renderAuthenticated(container, state);
+  else renderGuest(container);
+}
+
+interface AccountMount {
+  readonly element: HTMLElement;
+  readonly destroy: () => void;
+}
+
+interface Panel {
+  readonly element: HTMLElement;
+  readonly destroy: () => void;
+}
+
+function mount(ctx: RenderContext): AccountMount {
+  const container = createEl('section', {
+    className: 'account-app',
+    ariaLabel: 'Cuenta',
+  });
+  let stopped = false;
+  let preferencesPanel: Panel | null = null;
+  let securityPanel: Panel | null = null;
+  let licensingPanel: Panel | null = null;
+  const render = (state: AuthState): void => {
+    if (stopped) return;
+    preferencesPanel?.destroy();
+    securityPanel?.destroy();
+    licensingPanel?.destroy();
+    preferencesPanel = null;
+    securityPanel = null;
+    licensingPanel = null;
+    renderView(container, state);
+    /* [297A-26] Las preferencias (tema + resolución de conflicto) viven dentro
+     * de la ventana Cuenta como panel embebido, no como modal global del
+     * sistema. El panel siempre muestra la preferencia; si el conflicto sigue
+     * pendiente al reabrir la ventana, reaparece. */
+    if (state.isAuthenticated) {
+      preferencesPanel = createPreferencesPanel();
+      container.append(preferencesPanel.element);
+      /* [297A-13] MFA TOTP: alta/verificación desde la propia app Cuenta. */
+      securityPanel = createSecurityPanel();
+      container.append(securityPanel.element);
+      /* [UNIF-2026-12-24] Suscripcion/dispositivos/descargas VST en Cuenta. */
+      licensingPanel = createLicensingPanel();
+      container.append(licensingPanel.element);
+    }
+  };
+  const stop = authStore.subscribe(render);
+  const cleanup = (): void => {
+    if (stopped) return;
+    stopped = true;
+    stop();
+    preferencesPanel?.destroy();
+    securityPanel?.destroy();
+    licensingPanel?.destroy();
+    preferencesPanel = null;
+    securityPanel = null;
+    licensingPanel = null;
+  };
+  ctx.signal.addEventListener('abort', cleanup, { once: true });
+  return { element: container, destroy: cleanup };
+}
+
+/** Crear el elemento para el fallback de ruta legacy `/login`. */
+export function createAccountView(ctx: RenderContext): HTMLElement {
+  return mount(ctx).element;
+}
+
+/** Contrato MountedView usado por AppRegistry. */
+export function mountAccountView(ctx: RenderContext): MountedView {
+  return mount(ctx);
+}

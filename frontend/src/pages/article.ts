@@ -6,67 +6,24 @@
  * via sancionada por la propia regla. No interpolar input sin sanitizar
  * aqui: cualquier cambio de consumo debe mantener el sanitizador.
  */
-/* wandori.os — Article Page
+/* wandori.os O�� Article Page
  * Renderiza un articulo individual a partir de su slug.
  * [Auditoría v4 §1.2] Migrado a createEl(). */
 
 import { safeRun, safeClick } from '../utils/safe-async';
 import { ArticleService, ProductService } from '../services';
 import { trackImageDownload } from '../features/analytics/tracker';
-import { updateArticleMeta, setArticleJsonLd, resetMeta } from '../features/seo/meta';
+import { updateArticleMeta, setArticleJsonLd, resetMeta, updateMeta } from '../features/seo/meta';
 import { showProfile } from '../store';
 import { appendSanitizedHtml } from '../utils/sanitize-html';
 import { createEl } from '../utils/dom';
+import { tiptapToHtml } from '../utils/tiptap-html';
 import type { Product } from '../api/types';
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
   const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   return `${d.getDate()} ${meses[d.getMonth()]} ${d.getFullYear()}`;
-}
-
-function tiptapToHtml(content: Record<string, unknown>): string {
-  if (!content || typeof content !== 'object') return '';
-  const doc = content as { type?: string; content?: Array<Record<string, unknown>> };
-  if (!doc.content) return '';
-
-  function renderNode(node: Record<string, unknown>): string {
-    const type = node.type as string;
-    const attrs = (node.attrs || {}) as Record<string, string>;
-    const children = (node.content || []) as Array<Record<string, unknown>>;
-    const marks = (node.marks || []) as Array<Record<string, unknown>>;
-    const text = node.text as string | undefined;
-
-    if (type === 'text' && text !== undefined) {
-      let html = text;
-      for (const mark of marks) {
-        if (mark.type === 'bold') html = `<strong>${html}</strong>`;
-        if (mark.type === 'italic') html = `<em>${html}</em>`;
-        if (mark.type === 'code') html = `<code>${html}</code>`;
-        if (mark.type === 'link') {
-          const href = (mark.attrs as Record<string, string>)?.href || '#';
-          html = `<a href="${href}" target="_blank" rel="noopener noreferrer">${html}</a>`;
-        }
-      }
-      return html;
-    }
-
-    const inner = children.map(renderNode).join('');
-    switch (type) {
-      case 'paragraph': return `<p>${inner}</p>`;
-      case 'heading': return `<h${attrs.level || '2'}>${inner}</h${attrs.level || '2'}>`;
-      case 'bulletList': return `<ul>${inner}</ul>`;
-      case 'orderedList': return `<ol>${inner}</ol>`;
-      case 'listItem': return `<li>${inner}</li>`;
-      case 'blockquote': return `<blockquote>${inner}</blockquote>`;
-      case 'codeBlock': return `<pre><code>${inner}</code></pre>`;
-      case 'horizontalRule': return '<hr>';
-      case 'hardBreak': return '<br>';
-      case 'image': return `<img src="${attrs.src}" alt="${attrs.alt || ''}" loading="lazy" />`;
-      default: return inner;
-    }
-  }
-  return doc.content.map(renderNode).join('');
 }
 
 export async function renderArticle(params: Record<string, string>): Promise<HTMLElement> {
@@ -95,20 +52,19 @@ export async function renderArticle(params: Record<string, string>): Promise<HTM
     try {
       const product = await ProductService.getByArticleId(article.id);
       if (product && product.is_active) {
-        const btnCompra = createEl('button', { className: 'articulo-boton-compra boton', textContent: `comprar — $${(product.price_cents / 100).toFixed(2)} ${product.currency}` });
+        const btnCompra = createEl('button', { className: 'articulo-boton-compra boton', textContent: `comprar O�� $${(product.price_cents / 100).toFixed(2)} ${product.currency}` });
         btnCompra.addEventListener('click', () => openCheckoutModal(product));
         page.appendChild(btnCompra);
       }
-    } catch { /* No hay productos */ }
+    } catch (error) { console.warn('[artículo] sin productos asociados', error); }
   } catch {
+    /* Sin articulo demo: un slug inexistente es un 404 de verdad (noindex). */
     page.innerHTML = '';
-    const demoTitle = slug.replace(/-/g, ' ');
-    updateArticleMeta({ title: demoTitle, slug });
-    const titulo = createEl('h1', { className: 'articulo-titulo', textContent: demoTitle });
-    const fecha = createEl('time', { className: 'articulo-fecha', textContent: '15 jul 2026' });
-    const contenido = createEl('div', { className: 'articulo-contenido' });
-    contenido.innerHTML = '<p>hay algo en el ruido blanco de los servidores que me recuerda al mar. no el mar turistico de postal, sino el otro, el que nadie ve de madrugada cuando la ciudad duerme y solo quedan las luces del puerto.</p><p>escribi este texto pensando en eso. en como las maquinas tienen su propio silencio, y como ese silencio a veces dice mas que cualquier palabra.</p>';
-    page.append(titulo, fecha, contenido);
+    updateMeta({ title: 'pagina no encontrada', robots: 'noindex, follow' });
+    const titulo = createEl('h1', { className: 'articulo-titulo', textContent: 'pagina no encontrada' });
+    const contenido = createEl('div', { className: 'articulo-contenido' },
+      createEl('p', { textContent: 'este articulo no existe o ya no esta disponible.' }));
+    page.append(titulo, contenido);
   }
 
   return page;

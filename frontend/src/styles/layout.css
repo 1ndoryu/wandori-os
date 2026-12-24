@@ -18,22 +18,119 @@
   grid-template-columns: 1fr;
 }
 
-/* === SIDEBAR — Solo menu de navegacion === */
+/* === SIDEBAR — Árbol estilo mektxt: bio y categorías jerárquicas ===
+ * Fondo blanco con texto negro (tokens --color-sidebar-*). Los títulos de
+ * categoría se leen en gris muted, al mismo tamaño que los ítems. Banda
+ * superior fija (.sidebar-cabecera, 34px como la barra del escritorio) con
+ * el nombre de la página, fuera del scroll; un separador vertical
+ * (border-right) despega todo el aside —banda incluida— del escritorio.
+ * Bio y árbol en .sidebar-scroll. El reproductor y el toggle de idioma
+ * viven fuera del aside (corrección de pliego). */
 .sidebar {
   align-self: start;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  align-items: flex-start;
-  /* [por que] Relleno simétrico: con 60px a la derecha el ancho efectivo del
-   * menú no cabía en una barra estrecha y el texto quedaba cortado. */
-  padding: var(--espacio-2xl) var(--espacio-md) 0 var(--espacio-lg);
+  align-items: stretch;
+  padding: 0;
   position: sticky;
   top: 0;
   height: 100vh;
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--color-sidebar-fondo);
   color: var(--color-sidebar-texto);
+  border-right: 1px solid var(--color-borde);
+  /* Fuente del aside: 2px mayor que el texto del OS, solo dentro del aside. */
+  --tamano-aside: calc(var(--tamano-texto) + 1px);
+}
+
+.sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  /* Relleno uniforme y reducido: el mismo valor en los cuatro lados. */
+  padding: var(--espacio-md);
+}
+
+/* Separador superior fijo: misma altura y borde que la barra del escritorio. */
+.sidebar-cabecera {
+  flex: none;
+  height: var(--sistema-barra-alto);
+  border-bottom: 1px solid var(--color-borde);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--espacio-md);
+}
+
+.sidebar-marca {
+  font-family: var(--fuente-titulo);
+  font-size: var(--tamano-aside);
+  text-decoration: none;
+  text-transform: lowercase;
+  color: var(--color-sidebar-texto);
+  line-height: var(--menu-line-height);
+}
+
+.sidebar-bio {
+  font-family: var(--fuente-menu);
+  font-size: var(--tamano-aside);
+  line-height: 1.5;
+  color: var(--color-texto-secundario);
+  margin: 0 0 var(--espacio-sm);
+}
+
+/* Herramientas bajo la bio: contraer/expandir categorías y buscar. */
+.sidebar-herramientas {
+  display: flex;
+  gap: var(--espacio-xs);
+  margin: 0 0 var(--espacio-sm);
+}
+
+.sidebar-herramienta {
+  display: flex;
+  align-items: center;
+  padding: var(--espacio-xs);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-texto-secundario);
+}
+
+.sidebar-herramienta:hover {
+  color: var(--color-sidebar-texto);
+}
+
+/* Buscador del aside: aparece bajo las herramientas al pulsar la lupa. */
+.sidebar-buscador {
+  width: 100%;
+  margin: 0 0 var(--espacio-sm);
+}
+
+.sidebar-buscador[hidden] {
+  display: none;
+}
+
+.sidebar-buscador-campo {
+  width: 100%;
+  font-family: var(--fuente-menu);
+  font-size: var(--tamano-aside);
+  color: var(--color-sidebar-texto);
+  background: transparent;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm, 4px);
+  padding: var(--espacio-xs) var(--espacio-sm);
+}
+
+/* Pie del aside: misma altura que la barra de tareas; su separador
+ * superior queda a la misma altura que el borde superior de aquélla. */
+.sidebar-pie {
+  flex: none;
+  height: var(--sistema-tareas-alto);
+  border-top: 1px solid var(--color-borde);
 }
 
 /* Navegacion del menu */
@@ -41,20 +138,19 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--espacio-sm);
+  gap: var(--espacio-xs);
   width: 100%;
 }
 
 .sidebar-nav-link {
   font-family: var(--fuente-menu);
-  font-size: var(--menu-size);
+  font-size: var(--tamano-aside);
   text-decoration: none;
-  text-transform: uppercase;
   display: block;
   padding: var(--espacio-xs) 0;
   color: var(--color-sidebar-texto);
   letter-spacing: var(--menu-spacing);
-  line-height: var(--menu-line-height);
+  line-height: var(--linea-altura);
   opacity: var(--menu-opacity);
 }
 
@@ -62,34 +158,72 @@
   font-weight: var(--peso-medio);
 }
 
-/* Entradas en el sidebar */
-.sidebar-separador {
-  width: 100%;
+/* Botón-ítem (acciones del reproductor): misma ropa que un enlace. */
+.sidebar-accion {
+  background: none;
   border: none;
-  height: var(--sidebar-sep-height);
+  cursor: pointer;
+  text-align: left;
 }
 
-.sidebar-entradas {
+/* Apps con su icono en el aside (calavera de Réplica). */
+.sidebar-app {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sidebar-app svg {
+  flex: none;
+}
+
+/* Categorías: título gris muted al tamaño de los ítems, con [+]/[–]. */
+.sidebar-grupo {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0;
   width: 100%;
+  margin-top: var(--espacio-sm);
 }
 
-.sidebar-entrada-link {
+.sidebar-categoria {
   font-family: var(--fuente-menu);
-  font-size: var(--entrada-title-size);
-  text-decoration: none;
-  text-transform: lowercase;
+  font-size: var(--tamano-aside);
+  letter-spacing: var(--menu-spacing);
+  line-height: var(--linea-altura);
   display: block;
   padding: var(--espacio-xs) 0;
-  color: var(--color-sidebar-texto);
-  opacity: var(--entrada-opacity);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--color-texto-secundario);
 }
 
-.sidebar-entrada-link.activo {
-  font-weight: var(--peso-medio);
+.sidebar-grupo-cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding-left: var(--espacio-sm);
+}
+
+.sidebar-grupo-cuerpo[hidden] {
+  display: none;
+}
+
+.sidebar-ver-mas {
+  font-family: var(--fuente-menu);
+  font-size: var(--tamano-aside);
+  letter-spacing: var(--menu-spacing);
+  line-height: var(--linea-altura);
+  display: block;
+  padding: var(--espacio-xs) 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--color-texto-secundario);
 }
 
 /* === COLUMNA DERECHA — Perfil + Contenido === */
@@ -216,25 +350,44 @@
     height: auto;
     min-height: auto;
     justify-content: center;
-    align-items: center;
-    padding: var(--espacio-lg) var(--espacio-md);
+    align-items: stretch;
+    padding: 0;
+    border-right: none;
     border-bottom: var(--borde);
+    overflow: visible;
+  }
+
+  .sidebar-scroll {
     overflow-y: visible;
+    align-items: center;
+    padding: var(--espacio-md);
+  }
+
+  /* Sin banda en móvil: la barra superior ya hace de cabecera. */
+  .sidebar-cabecera {
+    display: none;
+  }
+
+  .sidebar-bio {
+    text-align: center;
+  }
+
+  /* En móvil no hay barra de tareas que alinear: sin pie. */
+  .sidebar-pie {
+    display: none;
   }
 
   .sidebar-nav {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--espacio-md);
   }
 
-  .sidebar-entradas {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--espacio-sm);
+  .sidebar-grupo {
+    width: auto;
+    margin-top: 0;
   }
 
   .columna-derecha {
@@ -252,7 +405,7 @@
 
   .profile-foto {
     --profile-width: 80px;
-    --profile-height: 80px;
+    --profile-height: var(--profile-width);
   }
 
 }

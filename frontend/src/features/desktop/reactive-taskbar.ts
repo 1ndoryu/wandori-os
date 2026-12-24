@@ -2,18 +2,49 @@
  * Taskbar del OS suscrito a windowStore. Extraído de desktop-shell.ts. */
 
 import {
-  createElement,
   FileUser,
-  PanelLeft,
   X,
+  icons,
+  type IconNode,
 } from 'lucide';
+import { crearIcono as createElement } from '../../components/ui/icons/crear-icono';
 import { createEl } from '../../utils/dom';
-import type { WindowIdentity, WindowContent } from '../runtime/window-store';
-import { windowStore, closeWindow, restoreWindow, focusWindow } from '../runtime/window-manager';
+import type { WindowIdentity, WindowContent } from '../runtime/session/window-store';
+import { windowStore, closeWindow, restoreWindow, focusWindow } from '../runtime/session/window-manager';
 import { showSidebar } from '../../store';
 import { CommandRegistry } from '../runtime/command-registry';
 
 import { reconcileChildren } from '../../utils/reconcile';
+
+type TaskbarWin = WindowIdentity & Pick<WindowContent, 'icon' | 'app'>;
+
+function createTaskItem(win: TaskbarWin): HTMLElement {
+  const svgIcon = createElement(win.icon ?? win.app?.icon ?? FileUser);
+  svgIcon.classList.add('desktop-taskbar__icon');
+  /* [297A-12] El control de cerrar no puede vivir dentro de otro button:
+   * el HTML inválido hacía que el navegador separara sus nodos y desarmara
+   * visualmente la tarea de About. La envoltura agrupa dos controles hermanos. */
+  const item = createEl('div', { className: getTaskClass(win) });
+  const activate = createEl('button', {
+    type: 'button', className: 'desktop-taskbar__activate', ariaLabel: `Abrir ${win.title}`,
+  }, svgIcon, createEl('span', { className: 'desktop-taskbar__label', textContent: win.title }));
+  const close = createEl('button', {
+    type: 'button', className: 'desktop-taskbar__close', ariaLabel: `Cerrar ${win.title}`,
+  }, createElement(X));
+  activate.addEventListener('click', () => {
+    const id = item.dataset.key;
+    if (!id) return;
+    const actual = windowStore.get().find(w => w.instanceId === id);
+    if (actual?.state === 'minimized') restoreWindow(id);
+    else focusWindow(id);
+  });
+  close.addEventListener('click', () => {
+    const id = item.dataset.key;
+    if (id) closeWindow(id);
+  });
+  item.append(activate, close);
+  return item;
+}
 
 function getTaskClass(win: WindowIdentity): string {
   const activeClass = win.state === 'open' && win.focused
@@ -26,7 +57,10 @@ export function createReactiveTaskbar(): { element: HTMLElement; taskList: HTMLE
   const taskbar = createEl('footer', { className: 'desktop-taskbar', ariaLabel: 'Ventanas abiertas' });
 
   const navControl = createEl('button', { type: 'button', className: 'desktop-taskbar__nav-control' });
-  const navIcon = createElement(PanelLeft);
+  /* Nodo desde el registro oficial: el export PanelLeft ya no está en el
+   * registro de Lucide (solo LayoutPanelLeft, mismo glifo renombrado) y
+   * caía siempre a Lucide; el creador traduce el alias a datos PanelLeft. */
+  const navIcon = createElement(icons.LayoutPanelLeft as IconNode);
   navIcon.classList.add('desktop-taskbar__icon');
   navControl.appendChild(navIcon);
   const updateNavLabel = (visible: boolean): void => {
@@ -41,50 +75,12 @@ export function createReactiveTaskbar(): { element: HTMLElement; taskList: HTMLE
 
   taskbar.append(navControl, taskList);
 
-  type TaskbarWin = WindowIdentity & Pick<WindowContent, 'icon' | 'app'>;
   const stopWindows = windowStore.subscribe((windows: readonly TaskbarWin[]) => {
     reconcileChildren(
       taskList,
       windows,
       (win) => win.instanceId,
-      (win) => {
-        const svgIcon = createElement(win.icon ?? win.app?.icon ?? FileUser);
-        svgIcon.classList.add('desktop-taskbar__icon');
-
-        /* [297A-12] El control de cerrar no puede vivir dentro de otro button:
-         * el HTML inválido hacía que el navegador separara sus nodos y desarmara
-         * visualmente la tarea de About. La envoltura agrupa dos controles hermanos. */
-        const item = createEl('div', { className: getTaskClass(win) });
-        const activate = createEl('button', {
-          type: 'button', className: 'desktop-taskbar__activate', ariaLabel: `Abrir ${win.title}`,
-        },
-        svgIcon,
-        createEl('span', { className: 'desktop-taskbar__label', textContent: win.title }),
-        );
-        const close = createEl('button', { type: 'button', className: 'desktop-taskbar__close', ariaLabel: `Cerrar ${win.title}` },
-          createElement(X),
-        );
-
-        activate.addEventListener('click', () => {
-          const id = item.dataset.key;
-          if (!id) return;
-          const win = windowStore.get().find(w => w.instanceId === id);
-          if (win?.state === 'minimized') {
-            restoreWindow(id);
-          } else {
-            focusWindow(id);
-          }
-        });
-        close.addEventListener('click', () => {
-          const id = item.dataset.key;
-          if (!id) return;
-          closeWindow(id);
-        });
-
-        item.append(activate, close);
-
-        return item;
-      },
+      (win) => createTaskItem(win),
       (el, win) => {
         el.className = getTaskClass(win);
         const label = el.querySelector('.desktop-taskbar__label');

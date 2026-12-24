@@ -20,7 +20,7 @@ CommandRegistry.register({
   analyticsEvent: 'theme.toggled',
   isAvailable: () => ({ state: 'enabled' }),
   execute: async (): Promise<CommandResult> => {
-    const { themeStore, resolveTheme } = await import('../theme-store');
+    const { themeStore, resolveTheme } = await import('../sync/theme-store');
     const mode = themeStore.get();
     const current = resolveTheme(mode);
     themeStore.set(current === 'claro' ? 'oscuro' : 'claro');

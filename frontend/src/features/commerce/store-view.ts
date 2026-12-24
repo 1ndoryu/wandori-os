@@ -1,4 +1,5 @@
-import { ShoppingBag, createElement } from 'lucide';
+import { ShoppingBag} from 'lucide';
+import { crearIcono as createElement } from '../../components/ui/icons/crear-icono';
 import { createEl } from '../../utils/dom';
 import { createVacio } from '../../components/ui/empty-state';
 import { ProductService } from '../../services/product.service';

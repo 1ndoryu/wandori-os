@@ -40,6 +40,9 @@ export interface MediaAttrs {
   alt?: string;
   src?: string;
   loading?: string;
+  width?: string;
+  height?: string;
+  decoding?: string;
 }
 
 /** Atributos ARIA para accesibilidad. */
@@ -86,74 +89,66 @@ function setAttr(el: HTMLElement, key: string, value: string | undefined): void 
   if (value !== undefined) el.setAttribute(key, value);
 }
 
-export function createEl<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attrs?: DomAttrs,
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-
-  if (attrs) {
-    if (attrs.className) el.className = attrs.className;
-    if (attrs.id) el.id = attrs.id;
-    if (attrs.textContent !== undefined) el.textContent = attrs.textContent;
-    if (attrs.innerHTML) el.innerHTML = attrs.innerHTML;
-    if (attrs.href) el.setAttribute('href', attrs.href);
-    if (attrs.target) el.setAttribute('target', attrs.target);
-    if (attrs.rel) el.setAttribute('rel', attrs.rel);
-    if (attrs.type) el.setAttribute('type', attrs.type);
-    if (attrs.placeholder) el.setAttribute('placeholder', attrs.placeholder);
-    if (attrs.alt) el.setAttribute('alt', attrs.alt);
-    if (attrs.src) el.setAttribute('src', attrs.src);
-    if (attrs.loading) el.setAttribute('loading', attrs.loading);
-    /* [018A-81] `setAttribute('value', ...)` no rellena <textarea>: su
-     * contenido vive en la propiedad .value, no en un atributo (por eso el
-     * extracto del artículo se abría vacío aunque estuviera guardado). Se
-     * asigna la propiedad para input/textarea/select y el atributo para el
-     * resto (option, li, etc.). */
-    if (attrs.value) {
-      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
-        el.value = attrs.value;
-      } else {
-        el.setAttribute('value', attrs.value);
-      }
-    }
-    if (attrs.name) el.setAttribute('name', attrs.name);
-    if (attrs.disabled) el.setAttribute('disabled', attrs.disabled);
-    if (attrs.download) el.setAttribute('download', attrs.download);
-    /* [297A-29] min/max/step/rows/accept estaban declarados en FormAttrs pero
-     * nunca se aplicaban: los sliders quedaban clampados a 0–100 (el perfil
-     * y la nueva escala del panel de control). */
-    if (attrs.min !== undefined) el.setAttribute('min', attrs.min);
-    if (attrs.max !== undefined) el.setAttribute('max', attrs.max);
-    if (attrs.step !== undefined) el.setAttribute('step', attrs.step);
-    if (attrs.rows !== undefined) el.setAttribute('rows', attrs.rows);
-    if (attrs.accept !== undefined) el.setAttribute('accept', attrs.accept);
-
-    /* Soportar kebab-case y camelCase para aria-* */
-    setAttr(el, 'aria-label', attrs['aria-label'] ?? attrs.ariaLabel);
-    setAttr(el, 'aria-haspopup', attrs['aria-haspopup'] ?? attrs.ariaHaspopup);
-    setAttr(el, 'aria-expanded', attrs['aria-expanded'] ?? attrs.ariaExpanded);
-    setAttr(el, 'aria-pressed', attrs['aria-pressed'] ?? attrs.ariaPressed);
-    setAttr(el, 'aria-hidden', attrs['aria-hidden'] ?? attrs.ariaHidden);
-    setAttr(el, 'aria-modal', attrs['aria-modal'] ?? attrs.ariaModal);
-    setAttr(el, 'aria-labelledby', attrs['aria-labelledby'] ?? attrs.ariaLabelledby);
-
-    if (attrs['role']) el.setAttribute('role', attrs['role']);
-    if (attrs['title']) el.setAttribute('title', attrs['title']);
-    if (attrs['data-external']) el.setAttribute('data-external', attrs['data-external']);
-
-    /* Atributos data-* dinámicos */
-    for (const key of Object.keys(attrs)) {
-      if (key.startsWith('data-') && key !== 'data-external') {
-        const val = (attrs as Record<string, string | undefined>)[key];
-        if (val !== undefined) {
-          el.setAttribute(key, val);
-        }
-      }
+function applyAttrs(el: HTMLElement, attrs: DomAttrs): void {
+  if (attrs.className) el.className = attrs.className;
+  if (attrs.id) el.id = attrs.id;
+  if (attrs.textContent !== undefined) el.textContent = attrs.textContent;
+  if (attrs.innerHTML) el.innerHTML = attrs.innerHTML;
+  if (attrs.href) el.setAttribute('href', attrs.href);
+  if (attrs.target) el.setAttribute('target', attrs.target);
+  if (attrs.rel) el.setAttribute('rel', attrs.rel);
+  if (attrs.type) el.setAttribute('type', attrs.type);
+  if (attrs.placeholder) el.setAttribute('placeholder', attrs.placeholder);
+  if (attrs.alt) el.setAttribute('alt', attrs.alt);
+  if (attrs.src) el.setAttribute('src', attrs.src);
+  if (attrs.loading) el.setAttribute('loading', attrs.loading);
+  /* [018A-81] `setAttribute('value', ...)` no rellena <textarea>: su
+   * contenido vive en la propiedad .value, no en un atributo (por eso el
+   * extracto del artículo se abría vacío aunque estuviera guardado). Se
+   * asigna la propiedad para input/textarea/select y el atributo para el
+   * resto (option, li, etc.). */
+  if (attrs.value) {
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+      el.value = attrs.value;
+    } else {
+      el.setAttribute('value', attrs.value);
     }
   }
+  if (attrs.name) el.setAttribute('name', attrs.name);
+  if (attrs.disabled) el.setAttribute('disabled', attrs.disabled);
+  if (attrs.download) el.setAttribute('download', attrs.download);
+  /* [297A-29] min/max/step/rows/accept estaban declarados en FormAttrs pero
+   * nunca se aplicaban: los sliders quedaban clampados a 0–100 (el perfil
+   * y la nueva escala del panel de control). */
+  if (attrs.min !== undefined) el.setAttribute('min', attrs.min);
+  if (attrs.max !== undefined) el.setAttribute('max', attrs.max);
+  if (attrs.step !== undefined) el.setAttribute('step', attrs.step);
+  if (attrs.rows !== undefined) el.setAttribute('rows', attrs.rows);
+  if (attrs.accept !== undefined) el.setAttribute('accept', attrs.accept);
 
+  /* Soportar kebab-case y camelCase para aria-* */
+  setAttr(el, 'aria-label', attrs['aria-label'] ?? attrs.ariaLabel);
+  setAttr(el, 'aria-haspopup', attrs['aria-haspopup'] ?? attrs.ariaHaspopup);
+  setAttr(el, 'aria-expanded', attrs['aria-expanded'] ?? attrs.ariaExpanded);
+  setAttr(el, 'aria-pressed', attrs['aria-pressed'] ?? attrs.ariaPressed);
+  setAttr(el, 'aria-hidden', attrs['aria-hidden'] ?? attrs.ariaHidden);
+  setAttr(el, 'aria-modal', attrs['aria-modal'] ?? attrs.ariaModal);
+  setAttr(el, 'aria-labelledby', attrs['aria-labelledby'] ?? attrs.ariaLabelledby);
+
+  if (attrs['role']) el.setAttribute('role', attrs['role']);
+  if (attrs['title']) el.setAttribute('title', attrs['title']);
+  if (attrs['data-external']) el.setAttribute('data-external', attrs['data-external']);
+
+  /* Atributos data-* dinámicos */
+  const dataAttrs = attrs as Record<string, string | undefined>;
+  for (const key of Object.keys(attrs)) {
+    if (!key.startsWith('data-') || key === 'data-external') continue;
+    const val = dataAttrs[key];
+    if (val !== undefined) el.setAttribute(key, val);
+  }
+}
+
+function appendChildren(el: HTMLElement, children: (Node | string)[]): void {
   for (const child of children) {
     if (typeof child === 'string') {
       el.appendChild(document.createTextNode(child));
@@ -161,7 +156,16 @@ export function createEl<K extends keyof HTMLElementTagNameMap>(
       el.appendChild(child);
     }
   }
+}
 
+export function createEl<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs?: DomAttrs,
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  if (attrs) applyAttrs(el, attrs);
+  appendChildren(el, children);
   return el;
 }
 

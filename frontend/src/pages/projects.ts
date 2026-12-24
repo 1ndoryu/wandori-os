@@ -8,6 +8,7 @@ import { showProfile } from '../store';
 import { createEl, createExternalLink } from '../utils/dom';
 import { createVacio } from '../components/ui/empty-state';
 import { tryCatch } from '../utils/result';
+import { siteName, siteUrl } from '../features/site';
 
 export async function renderProjects(): Promise<HTMLElement> {
   showProfile.set(true);
@@ -24,11 +25,15 @@ export async function renderProjects(): Promise<HTMLElement> {
 
   const projectsResult = await tryCatch(ProjectService.list());
   if (!projectsResult.ok) {
-    /* API no disponible — mostrar proyectos de ejemplo */
+    /* API no disponible: fuera de desarrollo no se fingen datos de ejemplo. */
     page.innerHTML = '';
+    if (!import.meta.env.DEV) {
+      page.appendChild(createVacio('no hay proyectos todavia'));
+      return page;
+    }
 
     const demoProjects = [
-      { title: 'wandori.os', description: 'este sitio. blog/portfolio minimalista construido con rust y vanilla ts.', url: 'https://wandori.os' },
+      { title: siteName(), description: 'este sitio. blog/portfolio minimalista construido con rust y vanilla ts.', url: siteUrl() },
       { title: 'glory-sentinel', description: 'extension vscode para deteccion de violaciones de diseno en tiempo real.', url: 'https://github.com/1ndoryu/glory-sentinel' },
       { title: 'coolify-manager-rs', description: 'cli en rust para gestionar deploys en coolify via api.', url: 'https://github.com/1ndoryu/coolify-manager-rs' },
     ];

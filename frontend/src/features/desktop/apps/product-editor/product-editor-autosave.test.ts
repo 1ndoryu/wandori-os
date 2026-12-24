@@ -6,7 +6,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createProductAutosave, PRODUCT_AUTOSAVE_DELAY_MS, type ProductDraftPayload } from './product-editor-autosave';
-import { subscribeProductEditorSaved } from '../../../runtime/product-editor-events';
+import { subscribeProductEditorSaved } from '../../../runtime/events/product-editor-events';
 import { ProductService } from '../../../../services';
 
 vi.mock('../../../../services', () => ({

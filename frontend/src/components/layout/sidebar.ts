@@ -1,120 +1,304 @@
 /* wandori.os — Sidebar Component
- * Menu de navegacion + lista de entradas debajo de proyectos.
- * Responsive: se colapsa en mobile. */
+ * Árbol estilo mektxt: banda superior fija con la marca (misma altura que
+ * la barra del escritorio), bio y categorías colapsables (Music /
+ * Programming / Art / Blog) con listas de contenido real acotadas
+ * a 6 ítems, y enlaces secundarios sueltos. Todo el texto sale de
+ * translate(); el aside se suscribe a localeStore y se re-renderiza al
+ * cambiar el idioma (el toggle vivirá fuera del aside). El contenido lo
+ * carga sidebar-content desde los servicios públicos: vacío hasta que
+ * haya productos, proyectos, media o artículos reales. */
 
+import { ChevronsDownUp, ChevronsUpDown, Search } from 'lucide';
 import { createEl } from '../../utils/dom';
+import { crearIcono } from '../ui/icons/crear-icono';
 import { navigate, getCurrentPath, onNavigate } from '../../router';
-import { getArticles } from '../../pages/home';
-import type { Article } from '../../api/types';
-import { reconcileChildren } from '../../utils/reconcile';
+import { localeStore } from '../../features/i18n/locale-store';
+import { AppRegistry } from '../../features/runtime/apps/app-registry';
+import { translate, type UiTextKey } from '../../features/i18n/dictionary';
+import {
+  CONTENIDO_VACIO,
+  cargarContenidoAside,
+  type ContenidoAside,
+  type ElementoAside,
+} from './sidebar-content';
 
-interface NavItem {
-  etiqueta: string;
-  ruta: string;
-}
+/** Compatibilidad: admin-articles lo importaba para invalidar la caché de
+ * artículos del aside. Las entradas de artículos ya no se pintan aquí,
+ * así que no queda nada que invalidar. */
+export function clearArticleCache(): void {}
 
-const navItems: NavItem[] = [
-  { etiqueta: 'inicio', ruta: '/' },
-  { etiqueta: 'about', ruta: '/about' },
-  { etiqueta: 'galeria', ruta: '/gallery' },
-  { etiqueta: 'proyectos', ruta: '/projects' },
-];
+const TOPE_LISTA = 6;
 
-let articlesCache: Article[] | null = null;
-let articlesFetching: Promise<Article[]> | null = null;
+type ListaId = 'vsts' | 'proyectos' | 'arte' | 'articulos';
+type GrupoId = 'music' | 'programming' | 'art' | 'blog';
 
-export function clearArticleCache(): void {
-  articlesCache = null;
-  articlesFetching = null;
-}
-
-async function getCachedArticles(): Promise<Article[]> {
-  if (articlesCache) return articlesCache;
-  if (articlesFetching) return articlesFetching;
-
-  articlesFetching = getArticles().then((articles) => {
-    articlesCache = articles;
-    articlesFetching = null;
-    return articles;
-  }).catch(() => {
-    articlesFetching = null;
-    return [];
-  });
-
-  return articlesFetching;
+function esActivo(path: string, destino: string): boolean {
+  return destino !== '' && (path === destino || (destino !== '/' && path.startsWith(destino)));
 }
 
 export function createSidebar(): HTMLElement {
   const sidebar = createEl('aside', { className: 'sidebar' });
 
+  /* Separador superior fijo (34px, fuera del scroll): nombre de la página.
+   * El border-right del aside lo despega de la barra del escritorio. */
+  const cabecera = createEl('div', { className: 'sidebar-cabecera' });
+  const marca = createEl('a', { href: '/', className: 'sidebar-marca', textContent: 'wandori.us' });
+  marca.addEventListener('click', (e) => {
+    e.preventDefault();
+    navigate('/');
+  });
+  cabecera.appendChild(marca);
+
+  const scroll = createEl('div', { className: 'sidebar-scroll' });
+  const bio = createEl('p', { className: 'sidebar-bio' });
   const nav = createEl('nav', { className: 'sidebar-nav' });
-  const sep = createEl('div', { className: 'sidebar-separador' });
-  const entradas = createEl('div', { className: 'sidebar-entradas' });
 
-  function renderNav(path: string): void {
-    reconcileChildren(
-      nav,
-      navItems,
-      (item) => item.ruta,
-      (item) => {
-        const a = createEl('a', { href: item.ruta, className: 'sidebar-nav-link', textContent: item.etiqueta });
-        if (path === item.ruta || (item.ruta !== '/' && path.startsWith(item.ruta))) {
-          a.classList.add('activo');
-        }
-        a.addEventListener('click', (e) => {
-          e.preventDefault();
-          navigate(item.ruta);
-        });
-        return a;
-      },
-      (el, item) => {
-        const isActive = path === item.ruta || (item.ruta !== '/' && path.startsWith(item.ruta));
-        el.classList.toggle('activo', isActive);
-      },
-    );
-  }
+  /* Herramientas sobre el árbol (persistentes: no se recrean al
+   * re-renderizar, para no perder el foco ni el texto del buscador):
+   * contraer todo, expandir todo y buscar. */
+  const herramientas = createEl('div', { className: 'sidebar-herramientas' });
+  const botonContraer = createEl('button', { type: 'button', className: 'sidebar-herramienta' });
+  botonContraer.appendChild(crearIcono(ChevronsDownUp, 16));
+  const botonExpandir = createEl('button', { type: 'button', className: 'sidebar-herramienta' });
+  botonExpandir.appendChild(crearIcono(ChevronsUpDown, 16));
+  const botonBuscar = createEl('button', { type: 'button', className: 'sidebar-herramienta' });
+  botonBuscar.appendChild(crearIcono(Search, 16));
+  herramientas.append(botonContraer, botonExpandir, botonBuscar);
 
-  async function renderEntries(path: string): Promise<void> {
-    const articles = await getCachedArticles();
-    const sorted = [...articles].sort((a, b) => {
-      if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
-      const dateA = a.published_at || a.created_at;
-      const dateB = b.published_at || b.created_at;
-      return new Date(dateB).getTime() - new Date(dateA).getTime();
+  const buscador = createEl('div', { className: 'sidebar-buscador' });
+  buscador.hidden = true;
+  const campoBusqueda = createEl('input', { type: 'search', className: 'sidebar-buscador-campo' });
+  buscador.appendChild(campoBusqueda);
+  scroll.append(bio, herramientas, buscador, nav);
+
+  /* Estado local del aside: sobrevive a los re-renderizados por ruta/idioma. */
+  let contenido: ContenidoAside = CONTENIDO_VACIO;
+  const gruposCerrados = new Set<GrupoId>();
+  const listasExpandidas = new Set<ListaId>();
+  const TODOS_LOS_GRUPOS: readonly GrupoId[] = ['music', 'programming', 'art', 'blog'];
+  let busqueda = '';
+  let buscadorVisible = false;
+
+  function enlace(destino: string, texto: string, path: string): HTMLAnchorElement {
+    const a = createEl('a', { href: destino, className: 'sidebar-nav-link', textContent: texto });
+    if (esActivo(path, destino)) a.classList.add('activo');
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      navigate(destino);
     });
-
-    reconcileChildren(
-      entradas,
-      sorted,
-      (article) => article.slug,
-      (article) => {
-        const a = createEl('a', {
-          href: `/article/${article.slug}`, className: 'sidebar-entrada-link', textContent: article.title,
-        });
-        if (path === `/article/${article.slug}`) {
-          a.classList.add('activo');
-        }
-        a.addEventListener('click', (e) => {
-          e.preventDefault();
-          navigate(`/article/${article.slug}`);
-        });
-        return a;
-      },
-      (el, article) => {
-        const isActive = path === `/article/${article.slug}`;
-        el.classList.toggle('activo', isActive);
-      },
-    );
+    return a;
   }
 
-  renderNav(getCurrentPath());
-  renderEntries(getCurrentPath());
+  /* Ítem inerte (archivo de música): botón sin acción hasta que el
+   * reproductor real viva fuera del aside. */
+  function accion(texto: string): HTMLButtonElement {
+    return createEl('button', {
+      type: 'button',
+      className: 'sidebar-nav-link sidebar-accion',
+      textContent: texto,
+    });
+  }
 
-  onNavigate((path) => {
-    renderNav(path);
-    renderEntries(path);
+  /* Lista con tope de 6: pasado el tope, botón final que expande
+   * (o recoge). El estado expandido es independiente por lista. */
+  function agregarLista(
+    contenedor: HTMLElement,
+    id: ListaId,
+    elementos: readonly ElementoAside[],
+    crearItem: (elemento: ElementoAside) => HTMLElement,
+  ): void {
+    /* Con búsqueda activa, la lista se filtra por título (sin aplicar
+     * aún el tope: el «Ver más» sigue decidiendo sobre lo filtrado). */
+    const consulta = busqueda.trim().toLowerCase();
+    const filtrados = consulta === ''
+      ? elementos
+      : elementos.filter((elemento) => elemento.titulo.toLowerCase().includes(consulta));
+    const expandida = listasExpandidas.has(id);
+    const visibles = expandida ? filtrados : filtrados.slice(0, TOPE_LISTA);
+    for (const elemento of visibles) contenedor.appendChild(crearItem(elemento));
+    if (filtrados.length > TOPE_LISTA) {
+      const resto = filtrados.length - TOPE_LISTA;
+      const boton = createEl('button', {
+        type: 'button',
+        className: 'sidebar-ver-mas',
+        textContent: expandida ? translate('common.showLess') : translate('common.showMore') + ' (+' + resto + ')',
+      });
+      boton.addEventListener('click', () => {
+        if (expandida) listasExpandidas.delete(id);
+        else listasExpandidas.add(id);
+        renderizar(getCurrentPath());
+      });
+      contenedor.appendChild(boton);
+    }
+  }
+
+  /* Abre una app registrada (p. ej. Réplica embebida) igual que el menú Aplicaciones:
+   * importación diferida para no arrastrar el adapter al bundle inicial del aside. */
+  function abrirApp(appId: string, params?: Record<string, string>): void {
+    void import('../../features/runtime/session/route-app-adapter')
+      .then((adapter) => adapter.openAppWindow(appId, params))
+      .catch((error: unknown) => { console.error('[aside] no se pudo abrir la aplicación', error); });
+  }
+
+  function crearItemApp(titulo: string, icono: Parameters<typeof crearIcono>[0], alAbrir: () => void): HTMLButtonElement {
+    const boton = createEl('button', { type: 'button', className: 'sidebar-nav-link sidebar-accion sidebar-app' });
+    boton.append(crearIcono(icono, 14), createEl('span', { textContent: titulo }));
+    boton.addEventListener('click', alAbrir);
+    return boton;
+  }
+
+  function crearGrupo(
+    id: GrupoId,
+    claveTitulo: UiTextKey,
+    construir: (cuerpo: HTMLElement) => void,
+  ): HTMLElement {
+    /* Buscando, todo se muestra abierto para no esconder coincidencias. */
+    const cerrado = busqueda.trim() === '' ? gruposCerrados.has(id) : false;
+    const grupo = createEl('div', { className: 'sidebar-grupo' });
+    const cabeceraGrupo = createEl('button', {
+      type: 'button',
+      className: 'sidebar-categoria',
+      'aria-expanded': cerrado ? 'false' : 'true',
+      textContent: (cerrado ? '[+]' : '[–]') + ' ' + translate(claveTitulo),
+    });
+    cabeceraGrupo.addEventListener('click', () => {
+      if (busqueda.trim() !== '') {
+        busqueda = '';
+        campoBusqueda.value = '';
+      } else if (cerrado) gruposCerrados.delete(id);
+      else gruposCerrados.add(id);
+      renderizar(getCurrentPath());
+    });
+    const cuerpo = createEl('div', { className: 'sidebar-grupo-cuerpo' });
+    if (cerrado) cuerpo.hidden = true;
+    construir(cuerpo);
+    grupo.append(cabeceraGrupo, cuerpo);
+    return grupo;
+  }
+
+  botonContraer.addEventListener('click', () => {
+    for (const grupo of TODOS_LOS_GRUPOS) gruposCerrados.add(grupo);
+    renderizar(getCurrentPath());
+  });
+  botonExpandir.addEventListener('click', () => {
+    gruposCerrados.clear();
+    renderizar(getCurrentPath());
+  });
+  botonBuscar.addEventListener('click', () => {
+    buscadorVisible = !buscadorVisible;
+    buscador.hidden = !buscadorVisible;
+    if (!buscadorVisible) {
+      busqueda = '';
+      campoBusqueda.value = '';
+    }
+    renderizar(getCurrentPath());
+    if (buscadorVisible) campoBusqueda.focus();
+  });
+  campoBusqueda.addEventListener('input', () => {
+    busqueda = campoBusqueda.value;
+    renderizar(getCurrentPath());
   });
 
-  sidebar.append(nav, sep, entradas);
+  function renderizar(path: string): void {
+    bio.textContent = translate('sidebar.bio');
+    /* Rótulos de las herramientas en el idioma activo. */
+    for (const [boton, clave] of [
+      [botonContraer, 'sidebar.collapseAll'],
+      [botonExpandir, 'sidebar.expandAll'],
+      [botonBuscar, 'sidebar.search'],
+    ] as const) {
+      boton.setAttribute('aria-label', translate(clave));
+      boton.title = translate(clave);
+    }
+    campoBusqueda.placeholder = translate('sidebar.searchPlaceholder');
+    campoBusqueda.setAttribute('aria-label', translate('sidebar.search'));
+
+    /* Apps del menú Aplicaciones repartidas por categoría: los VST en Música;
+     * una app declarada en programming (task) no se lista entre los VST. */
+    const anadirAppsDeMenu = (cuerpo: HTMLElement, grupo: 'music' | 'programming') => {
+      const consulta = busqueda.trim().toLowerCase();
+      for (const app of AppRegistry.getAll()) {
+        if (!app.enMenuAplicaciones) continue;
+        if ((app.grupoAside ?? 'music') !== grupo) continue;
+        if (consulta && !app.title.toLowerCase().includes(consulta)) continue;
+        cuerpo.appendChild(crearItemApp(app.title, app.icon, () => abrirApp(app.id)));
+      }
+    };
+
+    const grupoMusic = crearGrupo('music', 'cat.music', (cuerpo) => {
+      /* «Todos los VST» abre la carpeta VST del escritorio en el Finder. Réplica y los
+       * productos viven sueltos en esta categoría, sin subgrupo propio. */
+      const todos = createEl('button', {
+        type: 'button',
+        className: 'sidebar-nav-link sidebar-accion',
+        textContent: translate('vst.all'),
+      });
+      todos.addEventListener('click', () => abrirApp('finder', { folderId: 'carpeta-vst' }));
+      cuerpo.appendChild(todos);
+      anadirAppsDeMenu(cuerpo, 'music');
+      agregarLista(cuerpo, 'vsts', contenido.vsts, (elemento) =>
+        enlace(elemento.destino || '/store', elemento.titulo, path),
+      );
+    });
+
+    const grupoProgramacion = crearGrupo('programming', 'cat.programming', (cuerpo) => {
+      /* task no es un VST: es una app de productividad y vive en esta categoría. */
+      anadirAppsDeMenu(cuerpo, 'programming');
+      agregarLista(cuerpo, 'proyectos', contenido.proyectos, (elemento) =>
+        enlace(elemento.destino || '/projects', elemento.titulo, path),
+      );
+    });
+
+    const grupoArte = crearGrupo('art', 'cat.art', (cuerpo) => {
+      cuerpo.appendChild(accion(translate('music.all')));
+      /* Arte es UNA categoría con un solo tope de 6: los archivos de
+       * música e imagen comparten lista, sin rótulo intermedio. */
+      agregarLista(cuerpo, 'arte', contenido.arte, (elemento) =>
+        elemento.destino ? enlace(elemento.destino, elemento.titulo, path) : accion(elemento.titulo),
+      );
+    });
+
+    /* Blog: los archivos de texto (artículos) bajo Arte. */
+    const grupoBlog = crearGrupo('blog', 'cat.blog', (cuerpo) => {
+      agregarLista(cuerpo, 'articulos', contenido.articulos, (elemento) =>
+        enlace(elemento.destino, elemento.titulo, path),
+      );
+    });
+
+    const correo = createEl('a', {
+      href: 'mailto:work@wandori.os',
+      className: 'sidebar-nav-link',
+      textContent: translate('nav.workInquiries'),
+    });
+
+    nav.replaceChildren(
+      grupoMusic,
+      grupoProgramacion,
+      grupoArte,
+      grupoBlog,
+      enlace('/store', translate('nav.market'), path),
+      enlace('/about', translate('nav.about'), path),
+      correo,
+    );
+  }
+
+  renderizar(getCurrentPath());
+  /* Contenido real: al resolver, se re-renderiza con lo ya publicado
+   * (si una fuente falla, su lista queda vacía). */
+  void cargarContenidoAside()
+    .then((cargado) => {
+      contenido = cargado;
+      renderizar(getCurrentPath());
+    })
+    .catch(() => renderizar(getCurrentPath()));
+  onNavigate((path) => renderizar(path));
+  /* El toggle de idioma vivirá fuera del aside: al cambiar el store, el
+   * aside se re-renderiza con los textos del nuevo locale. */
+  localeStore.subscribeSimple(() => renderizar(getCurrentPath()));
+
+  /* Pie fijo y vacío por ahora (se decidirá su contenido): su altura es
+   * la de la barra de tareas y su separador superior se alinea con ella. */
+  const pie = createEl('footer', { className: 'sidebar-pie' });
+  sidebar.append(cabecera, scroll, pie);
   return sidebar;
 }

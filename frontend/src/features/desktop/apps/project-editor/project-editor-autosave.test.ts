@@ -6,7 +6,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createProjectAutosave, PROJECT_AUTOSAVE_DELAY_MS, type ProjectDraftPayload } from './project-editor-autosave';
-import { subscribeProjectEditorSaved } from '../../../runtime/project-editor-events';
+import { subscribeProjectEditorSaved } from '../../../runtime/events/project-editor-events';
 import { ProjectService } from '../../../../services';
 
 vi.mock('../../../../services', () => ({

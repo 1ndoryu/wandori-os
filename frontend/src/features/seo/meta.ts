@@ -1,8 +1,8 @@
-/* wandori.os — SEO Meta Tags
- * Actualiza meta tags dinámicamente al navegar entre páginas.
- * Importante para compartir links en redes sociales. */
+/* SEO Meta Tags: actualiza meta tags al navegar. Marca/dominio salen de
+ * features/site (SITE_URL/SITE_NAME); canonical sin query (sin tokens). */
 
 import { createEl } from '../../utils/dom';
+import { absoluteUrl, canonicalUrl, siteName, siteUrl } from '../site';
 
 interface MetaOptions {
   title?: string;
@@ -10,47 +10,48 @@ interface MetaOptions {
   image?: string;
   url?: string;
   type?: string;
+  robots?: string;
 }
 
-const SITE_NAME = 'Wandori.OS';
-const DEFAULT_DESCRIPTION = 'escritorio, blog, portfolio y proyectos de Wandori.OS';
-const DEFAULT_IMAGE = '/uploads/og-default.jpg';
+const DEFAULT_IMAGE = '/og-default.jpg';
+
+function descripcionDefecto(): string {
+  return `escritorio, blog, portfolio y proyectos de ${siteName()}`;
+}
 
 export function updateMeta(options: MetaOptions): void {
-  const {
-    title,
-    description = DEFAULT_DESCRIPTION,
-    image = DEFAULT_IMAGE,
-    url = window.location.href,
-    type = 'website',
-  } = options;
-
-  const fullTitle = title ? `${title} — ${SITE_NAME}` : SITE_NAME;
+  const descripcion = options.description ?? descripcionDefecto();
+  const imagen = absoluteUrl(options.image ?? DEFAULT_IMAGE);
+  const canonica = canonicalUrl(options.url ?? window.location.href);
+  const nombre = siteName();
+  const fullTitle = options.title ? `${options.title} - ${nombre}` : nombre;
 
   document.title = fullTitle;
   setMeta('name', 'title', fullTitle);
   setMeta('property', 'og:title', fullTitle);
   setMeta('name', 'twitter:title', fullTitle);
+  setMeta('property', 'og:site_name', nombre);
 
-  setMeta('name', 'description', description);
-  setMeta('property', 'og:description', description);
-  setMeta('name', 'twitter:description', description);
+  setMeta('name', 'description', descripcion);
+  setMeta('property', 'og:description', descripcion);
+  setMeta('name', 'twitter:description', descripcion);
 
-  setMeta('property', 'og:image', image);
-  setMeta('name', 'twitter:image', image);
+  setMeta('property', 'og:image', imagen);
+  setMeta('name', 'twitter:image', imagen);
 
-  setMeta('property', 'og:url', url);
-  setMeta('name', 'twitter:url', url);
+  setMeta('property', 'og:url', canonica);
+  setMeta('name', 'twitter:url', canonica);
 
-  setMeta('property', 'og:type', type);
+  setMeta('property', 'og:type', options.type ?? 'website');
   setMeta('name', 'twitter:card', 'summary_large_image');
+  if (options.robots) setMeta('name', 'robots', options.robots);
 
   let canonical = document.querySelector('link[rel="canonical"]');
   if (!canonical) {
     canonical = createEl('link', { rel: 'canonical' });
     document.head.appendChild(canonical);
   }
-  canonical.setAttribute('href', url);
+  canonical.setAttribute('href', canonica);
 }
 
 function setMeta(attr: string, key: string, value: string): void {
@@ -71,32 +72,32 @@ export function updateArticleMeta(article: {
 }): void {
   updateMeta({
     title: article.title,
-    description: article.excerpt || DEFAULT_DESCRIPTION,
+    description: article.excerpt || descripcionDefecto(),
     image: article.cover_image || DEFAULT_IMAGE,
-    url: `${window.location.origin}/article/${article.slug}`,
+    url: `/article/${article.slug}`,
     type: 'article',
   });
 }
 
 function setJsonLd(data: Record<string, unknown>): void {
   removeJsonLd();
-
   const script = createEl('script', { type: 'application/ld+json' });
   script.textContent = JSON.stringify(data);
   document.head.appendChild(script);
 }
 
 export function setSiteJsonLd(): void {
+  const nombre = siteName();
   setJsonLd({
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: SITE_NAME,
-    url: window.location.origin,
-    description: DEFAULT_DESCRIPTION,
+    name: nombre,
+    url: siteUrl(),
+    description: descripcionDefecto(),
     author: {
       '@type': 'Person',
-      name: 'Wandori.OS',
-      url: window.location.origin,
+      name: nombre,
+      url: siteUrl(),
       sameAs: [
         'https://instagram.com/wandorius',
         'https://facebook.com/wandorius',
@@ -117,31 +118,20 @@ export function setArticleJsonLd(article: {
   published_at?: string | null;
   created_at: string;
 }): void {
+  const nombre = siteName();
+  const url = canonicalUrl(`/article/${article.slug}`);
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: article.title,
-    description: article.excerpt || DEFAULT_DESCRIPTION,
-    url: `${window.location.origin}/article/${article.slug}`,
+    description: article.excerpt || descripcionDefecto(),
+    url,
     datePublished: article.published_at || article.created_at,
-    author: {
-      '@type': 'Person',
-      name: 'Wandori.OS',
-    },
-    publisher: {
-      '@type': 'Person',
-      name: 'Wandori.OS',
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': `${window.location.origin}/article/${article.slug}`,
-    },
+    author: { '@type': 'Person', name: nombre },
+    publisher: { '@type': 'Person', name: nombre },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
   };
-
-  if (article.cover_image) {
-    data.image = article.cover_image;
-  }
-
+  if (article.cover_image) data.image = absoluteUrl(article.cover_image);
   setJsonLd(data);
 }
 
@@ -151,11 +141,11 @@ export function setPageJsonLd(title: string, description: string): void {
     '@type': 'WebPage',
     name: title,
     description,
-    url: window.location.href,
+    url: canonicalUrl(window.location.href),
     isPartOf: {
       '@type': 'WebSite',
-      name: SITE_NAME,
-      url: window.location.origin,
+      name: siteName(),
+      url: siteUrl(),
     },
   });
 }
@@ -165,6 +155,6 @@ export function removeJsonLd(): void {
 }
 
 export function resetMeta(): void {
-  updateMeta({});
+  updateMeta({ robots: 'index, follow' });
   removeJsonLd();
 }

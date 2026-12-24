@@ -5,11 +5,12 @@
 import { createEl } from '../../utils/dom';
 import { profileImage, socialLinksStore, redesLayoutStore } from '../../store';
 import { reconcileChildren } from '../../utils/reconcile';
+import { siteName } from '../../features/site';
 
 export function createProfile(): HTMLElement {
   const profile = createEl('header', { className: 'profile' });
 
-  const foto = createEl('img', { className: 'profile-foto', alt: 'Wandori.OS' });
+  const foto = createEl('img', { className: 'profile-foto', alt: siteName(), width: '240', height: '240', decoding: 'async', loading: 'lazy' });
   const inicial = createEl('div', { className: 'profile-foto profile-foto-fallback', textContent: 'w' });
   inicial.hidden = true;
   let usingBundledFallback = false;
@@ -34,7 +35,7 @@ export function createProfile(): HTMLElement {
     inicial.hidden = true;
   });
 
-  const nombre = createEl('h1', { className: 'profile-nombre', textContent: 'Wandori.OS' });
+  const nombre = createEl('h1', { className: 'profile-nombre', textContent: siteName() });
 
   const redes = createEl('div', { className: 'profile-redes' });
 

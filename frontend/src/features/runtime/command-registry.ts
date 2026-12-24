@@ -8,8 +8,8 @@
  * [297A-9/10] Contrato transversal de interacción, comandos y medición. */
 
 import type { IconNode } from 'lucide';
-import { adminOnlyAvailability, type Capability } from './capability';
-import { logger } from '../../services/logger';
+import { adminOnlyAvailability, type Capability } from './apps/capability';
+import { logger } from '../../services/support/logger';
 
 /* === Tipos del contrato de comandos === */
 

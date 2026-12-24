@@ -31,40 +31,8 @@
   overflow: hidden;
 }
 
-.modal-cabecera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--espacio-md) var(--espacio-lg);
-  border-bottom: var(--borde);
-}
-
-.modal-titulo {
-  font-family: var(--fuente-titulo);
-  font-size: var(--tamano-grande);
-  font-weight: var(--peso-normal);
-}
-
-.modal-cerrar {
-  font-family: var(--fuente-menu);
-  font-size: var(--tamano-pequeno);
-  text-decoration: none;
-  cursor: pointer;
-  background: none;
-  border: none;
-  color: var(--color-texto);
-}
-
 .modal-cuerpo {
   padding: var(--espacio-lg);
-}
-
-.modal-pie {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--espacio-md);
-  padding: var(--espacio-md) var(--espacio-lg);
-  border-top: var(--borde);
 }
 
 /* [028A-5] Acciones y feedback dentro del cuerpo de un modal (patrón común

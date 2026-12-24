@@ -2,8 +2,8 @@
  * Clipboard in-memory para copiar/pegar nodos del workspace. */
 
 import type { NodeId, ResolvedNode } from './types';
-import { workspaceStore } from './workspace-store';
-import { moveNodeToParent, addOverlayNode } from './overlay-mutations';
+import { workspaceStore } from './stores';
+import { moveNodeToParent, addOverlayNode } from './sync/overlay-mutations';
 
 export type ClipboardMode = 'copy' | 'cut';
 

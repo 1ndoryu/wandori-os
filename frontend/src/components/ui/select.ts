@@ -26,30 +26,24 @@ export interface SelectOptions {
   onChange?: (value: string) => void;
 }
 
-export function createSelect(options: SelectOptions): HTMLElement {
-  const { label, options: items, value, onChange } = options;
+interface SelectKeyActions {
+  move: (value: string) => void;
+  choose: (value: string) => void;
+  close: () => void;
+  focus: () => void;
+}
 
-  const initial = (items.some(item => item.value === value) ? value : items[0]?.value) ?? '';
-  let selected = initial;
-  let open = false;
-
-  const wrapper = createEl('div', { className: 'campo-select__wrapper' });
-
-  const button = createEl('button', {
-    type: 'button',
-    className: 'campo-select',
-    'data-transient': 'true',
-    ariaHaspopup: 'listbox',
-    ariaExpanded: 'false',
-  });
-
+function buildSelectMenu(
+  items: SelectOption[],
+  selected: string,
+  label?: string,
+): { menu: HTMLElement; optionEls: Map<string, HTMLElement> } {
   const menu = createEl('div', {
     className: 'desktop-context-menu campo-select__menu',
     role: 'listbox',
     ariaLabel: label,
   });
   menu.hidden = true;
-
   const optionEls = new Map<string, HTMLElement>();
   for (const item of items) {
     const opt = createEl('div', {
@@ -60,22 +54,89 @@ export function createSelect(options: SelectOptions): HTMLElement {
     opt.tabIndex = -1;
     opt.dataset.value = item.value;
     opt.setAttribute('aria-selected', item.value === selected ? 'true' : 'false');
-    opt.addEventListener('click', (event) => {
-      event.stopPropagation();
-      choose(item.value);
-    });
     optionEls.set(item.value, opt);
     menu.appendChild(opt);
   }
+  return { menu, optionEls };
+}
 
-  function renderSelection(): void {
-    const item = items.find(i => i.value === selected);
-    button.textContent = item?.label ?? '';
-    for (const [value, opt] of optionEls) {
-      const isSelected = value === selected;
-      opt.classList.toggle('desktop-context-menu__item--selected', isSelected);
-      opt.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-    }
+function renderSelectSelection(
+  button: HTMLElement,
+  items: SelectOption[],
+  selected: string,
+  optionEls: Map<string, HTMLElement>,
+): void {
+  const item = items.find(i => i.value === selected);
+  button.textContent = item?.label ?? '';
+  for (const [value, opt] of optionEls) {
+    const isSelected = value === selected;
+    opt.classList.toggle('desktop-context-menu__item--selected', isSelected);
+    opt.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+  }
+}
+
+function handleSelectKeyDown(
+  event: KeyboardEvent,
+  items: SelectOption[],
+  selected: string,
+  actions: SelectKeyActions,
+): void {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    actions.close();
+    actions.focus();
+    return;
+  }
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const values = items.map(item => item.value);
+    const idx = values.indexOf(selected);
+    const next = (idx + (event.key === 'ArrowDown' ? 1 : -1) + values.length) % values.length;
+    actions.move(values[next]);
+    return;
+  }
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    actions.choose(selected);
+  }
+}
+
+export function createSelect(options: SelectOptions): HTMLElement {
+  const { label, options: items, value, onChange } = options;
+  const initial = (items.some(item => item.value === value) ? value : items[0]?.value) ?? '';
+  let selected = initial;
+  let open = false;
+  const wrapper = createEl('div', { className: 'campo-select__wrapper' });
+  const button = createEl('button', {
+    type: 'button',
+    className: 'campo-select',
+    'data-transient': 'true',
+    ariaHaspopup: 'listbox',
+    ariaExpanded: 'false',
+  });
+  const { menu, optionEls } = buildSelectMenu(items, selected, label);
+
+  const renderSelection = (): void => renderSelectSelection(button, items, selected, optionEls);
+  const onOutsideClick = (event: MouseEvent): void => {
+    if (!wrapper.contains(event.target as Node)) closeMenu();
+  };
+  const onKeyDown = (event: KeyboardEvent): void => handleSelectKeyDown(event, items, selected, {
+    move: (next) => {
+      selected = next;
+      renderSelection();
+      optionEls.get(selected)?.focus();
+    },
+    choose,
+    close: closeMenu,
+    focus: () => button.focus(),
+  });
+
+  function closeMenu(): void {
+    open = false;
+    menu.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('click', onOutsideClick);
+    document.removeEventListener('keydown', onKeyDown);
   }
 
   function openMenu(): void {
@@ -87,66 +148,25 @@ export function createSelect(options: SelectOptions): HTMLElement {
     optionEls.get(selected)?.focus();
   }
 
-  function closeMenu(): void {
-    open = false;
-    menu.hidden = true;
-    button.setAttribute('aria-expanded', 'false');
-    document.removeEventListener('click', onOutsideClick);
-    document.removeEventListener('keydown', onKeyDown);
-  }
-
-  function onOutsideClick(event: MouseEvent): void {
-    if (!wrapper.contains(event.target as Node)) closeMenu();
-  }
-
-  function onKeyDown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeMenu();
-      button.focus();
-      return;
-    }
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      const values = items.map(item => item.value);
-      const idx = values.indexOf(selected);
-      const next = (idx + (event.key === 'ArrowDown' ? 1 : -1) + values.length) % values.length;
-      moveSelection(values[next]);
-      return;
-    }
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      choose(selected);
-    }
-  }
-
-  function moveSelection(value: string): void {
-    selected = value;
-    renderSelection();
-    optionEls.get(selected)?.focus();
-  }
-
-  function choose(value: string): void {
-    selected = value;
+  function choose(next: string): void {
+    selected = next;
     renderSelection();
     closeMenu();
-    onChange?.(value);
+    onChange?.(next);
   }
 
+  menu.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-value]');
+    if (target?.dataset.value !== undefined) choose(target.dataset.value);
+  });
   button.addEventListener('click', (event) => {
     event.stopPropagation();
     if (open) closeMenu();
     else openMenu();
   });
-
   renderSelection();
   wrapper.append(button, menu);
-
-  const children: (string | HTMLElement)[] = [];
-  if (label) {
-    children.push(createEl('label', { className: 'campo-etiqueta', textContent: label }));
-  }
-  children.push(wrapper);
-
-  return createEl('div', { className: 'campo' }, ...children);
+  const labelEl = label ? createEl('label', { className: 'campo-etiqueta', textContent: label }) : null;
+  return createEl('div', { className: 'campo' }, ...(labelEl ? [labelEl, wrapper] : [wrapper]));
 }

@@ -3,28 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Wandori.OS — escritorio, blog, portfolio y proyectos" />
+  <meta name="description" content="__SITE_NAME__ - escritorio, blog, portfolio y proyectos" />
   <meta name="theme-color" content="#ffffff" />
-  <title>Wandori.OS</title>
-  <!-- [297A-17] Metadatos sociales estáticos (fallback; el runtime los
-       actualiza al navegar con features/seo/meta.ts). Sin datos privados. -->
-  <meta property="og:site_name" content="Wandori.OS" />
-  <meta property="og:title" content="Wandori.OS — escritorio, blog, portfolio y proyectos" />
-  <meta property="og:description" content="escritorio, blog, portfolio y proyectos de Wandori.OS" />
+  <title>__SITE_NAME__</title>
+  <!-- Metadatos sociales estaticos: el backend sustituye __SITE_URL__ y
+       __SITE_NAME__ al servir (SITE_URL/SITE_NAME); el runtime los actualiza. -->
+  <meta property="og:site_name" content="__SITE_NAME__" />
+  <meta property="og:title" content="__SITE_NAME__ - escritorio, blog, portfolio y proyectos" />
+  <meta property="og:description" content="escritorio, blog, portfolio y proyectos de __SITE_NAME__" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="es_ES" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="__SITE_URL__/" />
+  <meta property="og:image" content="__SITE_URL__/og-default.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="__SITE_URL__/og-default.jpg" />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://wandori.os/" />
-  <!-- Preconnect para Google Fonts — se carga dinámicamente desde settings -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="canonical" href="__SITE_URL__/" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>W</text></svg>" />
-  <!-- [297A-18] Anti-flash de tema: aplica data-tema antes de la primera pintura.
-       Fuente de verdad es theme-store (frontend/src/features/runtime/theme-store.ts);
-       este bloque solo evita el parpadeo. Debe espejar su fallback: sin
-       preferencia guardada el OS nace en claro; solo 'system' sigue al SO. -->
-  <script>
+  <script>window.__SITE__={url:"__SITE_URL__",name:"__SITE_NAME__"};</script>
+  <!-- Anti-flash de tema (CSP con nonce inyectado por el backend). -->
+  <script nonce="__CSP_NONCE__">
     (function () {
       try {
         var tema = localStorage.getItem('wandorius:tema');
@@ -32,6 +32,9 @@
         if (oscuro) document.documentElement.setAttribute('data-tema', 'oscuro');
       } catch (e) { /* sin almacenamiento: tema claro por defecto */ }
     })();
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"__SITE_NAME__","url":"__SITE_URL__"}
   </script>
 </head>
 <body>

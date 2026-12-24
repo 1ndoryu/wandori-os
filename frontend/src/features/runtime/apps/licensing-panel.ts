@@ -1,0 +1,228 @@
+/* wandori.os — Licensing Panel
+ * [UNIF-2026-12-24] Suscripcion, dispositivos y descargas VST dentro de la
+ * ventana Cuenta. Habla con /api/billing/*, /api/devices y el catalogo
+ * /api/plugins + /api/releases/latest del trasplante de licencias. */
+
+import { createEl } from '../../../utils/dom';
+import { generatedFetcher, unwrapGeneratedResponse, type GeneratedResponse } from '../../../api/client';
+
+interface BillingStatus {
+  status: string;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+  trial_until: string | null;
+}
+
+interface DeviceRow {
+  id: string;
+  device_name: string;
+  os_info: string;
+}
+
+interface PluginRow {
+  slug: string;
+  name: string;
+  latest_version: string | null;
+}
+
+interface LatestRelease {
+  latest_version: string;
+  download_url?: string;
+  artifact?: { id: string; filename: string };
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  const respuesta = await generatedFetcher<GeneratedResponse<T>>(path);
+  return unwrapGeneratedResponse<T>(respuesta, [200]);
+}
+
+async function postJson<T>(path: string, cuerpo: Record<string, unknown>): Promise<T> {
+  const respuesta = await generatedFetcher<GeneratedResponse<T>>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+  });
+  return unwrapGeneratedResponse<T>(respuesta, [200]);
+}
+
+function boton(etiqueta: string, aria: string, onClick: () => void): HTMLButtonElement {
+  const b = createEl('button', {
+    type: 'button',
+    className: 'boton boton-con-icono account-app__action',
+    'aria-label': aria,
+    textContent: etiqueta,
+  });
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function textoEstado(estado: BillingStatus): string {
+  if (estado.status === 'active') {
+    return estado.current_period_end
+      ? `suscripcion activa hasta ${estado.current_period_end.slice(0, 10)}${estado.cancel_at_period_end ? ' (se cancela al vencer)' : ''}.`
+      : 'suscripcion activa.';
+  }
+  if (estado.trial_until) {
+    return `en periodo de prueba hasta ${estado.trial_until.slice(0, 10)}.`;
+  }
+  return 'sin suscripcion activa: los plugins funcionan con la prueba gratuita de cada equipo.';
+}
+
+function filaDispositivo(
+  d: DeviceRow,
+  avisar: (texto: string) => void,
+  alRevocar: () => void,
+  isStopped: () => boolean,
+): HTMLElement {
+  const fila = createEl('p', { className: 'account-app__message' },
+    createEl('span', { textContent: `${d.device_name} · ${d.os_info}` }),
+  );
+  fila.append(
+    boton('revocar', `Revocar ${d.device_name}`, () => {
+      void generatedFetcher(`/api/devices/${encodeURIComponent(d.id)}`, { method: 'DELETE' })
+        .then(() => {
+          if (!isStopped()) alRevocar();
+        })
+        .catch(() => avisar('no se pudo revocar el dispositivo.'));
+    }),
+  );
+  return fila;
+}
+
+function filaDescarga(plugin: PluginRow, isStopped: () => boolean): HTMLElement {
+  const fila = createEl('p', { className: 'account-app__message' },
+    createEl('span', { textContent: `${plugin.name} ${plugin.latest_version}` }),
+  );
+  const enlace = createEl('a', {
+    className: 'boton boton-con-icono account-app__action',
+    textContent: 'descargar',
+  });
+  fila.append(enlace);
+  void getJson<LatestRelease>(
+    `/api/releases/latest?plugin=${encodeURIComponent(plugin.slug)}&os=win-x64`,
+  )
+    .then((latest) => {
+      if (isStopped()) return;
+      const url =
+        latest.download_url ??
+        (latest.artifact ? `/api/plugins/downloads/${latest.artifact.id}` : null);
+      if (url) enlace.setAttribute('href', url);
+      else enlace.remove();
+    })
+    .catch(() => {
+      if (!isStopped()) enlace.remove();
+    });
+  return fila;
+}
+
+interface PanelCtx {
+  element: HTMLElement;
+  avisar: (texto: string) => void;
+  isStopped: () => boolean;
+  rerender: () => void;
+}
+
+async function cargarPanel(ctx: PanelCtx): Promise<void> {
+  const [estado, dispositivos, catalogo] = await Promise.all([
+    getJson<BillingStatus>('/api/billing/status'),
+    getJson<{ devices: DeviceRow[]; max_devices: number }>('/api/devices'),
+    getJson<{ plugins: PluginRow[] }>('/api/plugins'),
+  ]);
+  if (ctx.isStopped()) return;
+  return montarSecciones(ctx, estado, dispositivos, catalogo);
+}
+
+function montarSecciones(
+  ctx: PanelCtx,
+  estado: BillingStatus,
+  dispositivos: { devices: DeviceRow[]; max_devices: number },
+  catalogo: { plugins: PluginRow[] },
+): void {
+  const { element, avisar, isStopped, rerender } = ctx;
+  const status = element.querySelector('[data-lic-status]');
+  if (status) status.textContent = textoEstado(estado);
+  const actions = element.querySelector('[data-lic-actions]');
+  actions?.append(
+    boton('suscribirse', 'Suscribirse con Stripe', () => {
+      void postJson<{ url: string }>('/api/billing/checkout', {})
+        .then((r) => {
+          window.location.href = r.url;
+        })
+        .catch(() => avisar('no se pudo abrir el pago; intentalo de nuevo.'));
+    }),
+    boton('gestionar suscripcion', 'Gestionar suscripcion en Stripe', () => {
+      void postJson<{ url: string }>('/api/billing/portal', {})
+        .then((r) => {
+          window.location.href = r.url;
+        })
+        .catch(() => avisar('todavia no hay suscripcion que gestionar.'));
+    }),
+  );
+  const tituloDispositivos = createEl('p', {
+    className: 'account-app__message',
+    textContent: `dispositivos (${dispositivos.devices.length}/${dispositivos.max_devices})`,
+  });
+  const devicesBox = createEl('div', {}, tituloDispositivos);
+  for (const d of dispositivos.devices) {
+    devicesBox.append(filaDispositivo(d, avisar, rerender, isStopped));
+  }
+  element.querySelector('[data-lic-devices]')?.append(devicesBox);
+  const downloadsBox = createEl('div');
+  for (const plugin of catalogo.plugins) {
+    if (plugin.latest_version) downloadsBox.append(filaDescarga(plugin, isStopped));
+  }
+  element.querySelector('[data-lic-downloads]')?.append(downloadsBox);
+}
+
+export function createLicensingPanel(): { element: HTMLElement; destroy: () => void } {
+  const element = createEl('div', { className: 'licensing-panel' });
+  let stopped = false;
+  const feedback = createEl('p', {
+    className: 'account-app__feedback',
+    role: 'status',
+    textContent: '',
+  });
+  feedback.hidden = true;
+  const ctx: PanelCtx = {
+    element,
+    avisar: (texto) => {
+      feedback.textContent = texto;
+      feedback.hidden = false;
+    },
+    isStopped: () => stopped,
+    rerender: () => {
+      void render();
+    },
+  };
+  async function render(): Promise<void> {
+    element.replaceChildren(
+      createEl('h2', { className: 'preferences-conflict__title', textContent: 'plugins y suscripcion' }),
+      createEl('p', {
+        className: 'account-app__message',
+        role: 'status',
+        textContent: 'cargando…',
+        'data-lic-status': '',
+      }),
+      createEl('div', { className: 'account-app__actions', 'data-lic-actions': '' }),
+      feedback,
+      createEl('div', { 'data-lic-devices': '' }),
+      createEl('div', { 'data-lic-downloads': '' }),
+    );
+    try {
+      await cargarPanel(ctx);
+    } catch {
+      if (!stopped) {
+        const status = element.querySelector('[data-lic-status]');
+        if (status) status.textContent = 'no se pudo leer la suscripcion.';
+      }
+    }
+  }
+  void render();
+  return {
+    element,
+    destroy: () => {
+      stopped = true;
+      element.replaceChildren();
+    },
+  };
+}

@@ -4,7 +4,8 @@
  * que estaba duplicada en context-menu, menu-bar y app-toolbar.
  * [Auditoría v2] */
 
-import { createElement, type IconNode } from 'lucide';
+import { type IconNode } from 'lucide';
+import { crearIcono as createElement } from '../../../components/ui/icons/crear-icono';
 import { createEl, obtenerRaizPortales } from '../../../utils/dom';
 import { getViewport } from '../../../utils/viewport';
 import { formatShortcut } from '../../../utils/format-shortcut';

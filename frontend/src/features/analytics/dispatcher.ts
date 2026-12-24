@@ -169,20 +169,24 @@ export function dispatchEvent(event: TrackEvent): void {
     case 'route_viewed':
       track({ event_type: 'page_view', target_type: 'page', metadata: { page: event.path } });
       break;
+    /* [ANLT-2026-11-22] El slug de la app NO es un UUID: mandarlo como
+     * target_id hacia la columna uuid rechazaba el lote entero (422) y el
+     * tracker lo reintentaba en bucle. El slug viaja en metadata; target_id
+     * queda reservado a ids UUID reales (artículo/producto). */
     case 'app_opened':
     case 'app_closed':
-      track({ event_type: 'app', target_type: 'app', target_id: event.appId });
+      track({ event_type: 'app', target_type: 'app', metadata: { appId: event.appId } });
       break;
     case 'app_failed':
       /* Sin el texto de error (puede contener rutas/URLs); solo el appId. */
-      track({ event_type: 'error', target_type: 'app', target_id: event.appId });
+      track({ event_type: 'error', target_type: 'app', metadata: { appId: event.appId } });
       break;
     case 'window_focus_changed':
     case 'window_minimized':
     case 'window_restored':
     case 'window_maximized':
     case 'window_closed':
-      track({ event_type: 'window', target_type: 'window', target_id: event.appId });
+      track({ event_type: 'window', target_type: 'window', metadata: { appId: event.appId } });
       break;
     case 'operation_failed':
       track({ event_type: 'error', target_type: 'operation', metadata: { operation: event.operation } });

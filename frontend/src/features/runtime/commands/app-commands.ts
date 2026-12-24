@@ -2,9 +2,9 @@
  * Comandos para abrir y enfocar aplicaciones. */
 
 import { CommandRegistry, type CommandContext, type CommandResult } from '../command-registry';
-import { focusWindow, findOpenWindow, restoreWindow } from '../window-manager';
-import { AppRegistry } from '../app-registry';
-import { hasCapability } from '../capability';
+import { focusWindow, findOpenWindow, restoreWindow } from '../session/window-manager';
+import { AppRegistry } from '../apps/app-registry';
+import { hasCapability } from '../apps/capability';
 
 CommandRegistry.register({
   id: 'app:open',
@@ -25,7 +25,7 @@ CommandRegistry.register({
   execute: async (ctx?: CommandContext): Promise<CommandResult> => {
     const appId = ctx?.targets?.[0]?.id;
     if (!appId) return { status: 'failure', reason: 'no app target' };
-    const { openAppWindow } = await import('../route-app-adapter');
+    const { openAppWindow } = await import('../session/route-app-adapter');
     await openAppWindow(appId);
     return { status: 'success' };
   },

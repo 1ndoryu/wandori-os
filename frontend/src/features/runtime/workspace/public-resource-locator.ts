@@ -3,9 +3,9 @@
  * `refId` queda fuera del contrato: es interno y nunca se convierte en URL.
  */
 
-import { AppRegistry } from '../app-registry';
-import { hasCapability } from '../capability';
-import { parseAppParams } from '../deep-links';
+import { AppRegistry } from '../apps/app-registry';
+import { hasCapability } from '../apps/capability';
+import { parseAppParams } from '../session/deep-links';
 import type { ResolvedNode } from './types';
 
 export interface PublicResourceTarget {

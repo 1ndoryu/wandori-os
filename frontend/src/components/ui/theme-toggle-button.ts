@@ -4,9 +4,10 @@
  * theme:toggle (una sola fuente de verdad). Icono Lucide de 1px, etiqueta
  * accesible y estado aria-pressed. */
 
-import { createElement, Moon, Sun } from 'lucide';
+import { Moon, Sun } from 'lucide';
+import { crearIcono as createElement } from './icons/crear-icono';
 import { createEl } from '../../utils/dom';
-import { themeStore, resolveTheme } from '../../features/runtime/theme-store';
+import { themeStore, resolveTheme } from '../../features/runtime/sync/theme-store';
 import { CommandRegistry } from '../../features/runtime/command-registry';
 
 export interface ThemeToggleButton {

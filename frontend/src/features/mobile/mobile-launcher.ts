@@ -2,14 +2,15 @@
  * Render y gestos del launcher; no coordina rutas ni stack de apps.
  * MobileShell solo conserva la presentación full-screen y el lifecycle global. */
 
-import { Bell, Circle, FileUser, createElement, type IconNode } from 'lucide';
+import { Bell, Circle, FileUser, type IconNode } from 'lucide';
+import { crearIcono as createElement } from '../../components/ui/icons/crear-icono';
 import { createEl } from '../../utils/dom';
 import { createThemeToggleButton, type ThemeToggleButton } from '../../components/ui/theme-toggle-button';
 import { openContextMenu } from '../desktop/components/desktop-context-menu';
 import { bindLongPressDrag } from './mobile-gestures';
 import { authStore } from '../../store';
 import { createMobileAccountControl, type MobileAccountControl } from './mobile-account-control';
-import { AppRegistry } from '../runtime/app-registry';
+import { AppRegistry } from '../runtime/apps/app-registry';
 import { resolveResourceIcon } from '../runtime/resource-type-registry';
 import { moveMobileNodesPosition, workspaceStore } from '../runtime/workspace/workspace-store';
 import { getMobileCellAt, getMobileGridMetrics, planMobilePlacement, sortMobileNodes } from '../runtime/workspace/mobile-grid';
@@ -72,7 +73,6 @@ function createIconButton(
 ): HTMLButtonElement | null {
   const action = resolveNodeAction(node, openApp, openProfile);
   if (!action) return null;
-
   const button = createEl('button', {
     type: 'button',
     className: 'movilLauncher__app',
@@ -110,6 +110,91 @@ function openLauncherMenu(node: ResolvedNode, event: { clientX: number; clientY:
   });
 }
 
+interface LauncherDragState {
+  ghost: HTMLElement | null;
+  editing: boolean;
+}
+
+function finishLauncherDrag(button: HTMLButtonElement, grid: HTMLElement, state: LauncherDragState): void {
+  button.classList.remove('movilLauncher__app--arrastrando');
+  button.classList.remove('movilLauncher__app--editando');
+  grid.classList.remove('movilLauncher__grid--editando');
+  state.ghost?.remove();
+  state.ghost = null;
+  state.editing = false;
+}
+
+function moveLauncherGhost(button: HTMLButtonElement, event: PointerEvent, state: LauncherDragState): void {
+  if (!state.ghost) return;
+  const rect = button.getBoundingClientRect();
+  state.ghost.style.setProperty('--m-ghost-x', `${event.clientX - rect.width / 2}px`);
+  state.ghost.style.setProperty('--m-ghost-y', `${event.clientY - rect.height / 2}px`);
+}
+
+function startLauncherGhost(button: HTMLButtonElement, event: PointerEvent, state: LauncherDragState): void {
+  button.classList.remove('movilLauncher__app--editando');
+  button.classList.add('movilLauncher__app--arrastrando');
+  state.ghost = button.cloneNode(true) as HTMLElement;
+  state.ghost.classList.add('movilLauncher__app--ghost');
+  document.body.appendChild(state.ghost);
+  moveLauncherGhost(button, event, state);
+}
+
+function dropLauncherItem(
+  node: ResolvedNode,
+  nodes: ResolvedNode[],
+  grid: HTMLElement,
+  getColumns: () => number,
+  event: PointerEvent,
+): void {
+  const columns = getColumns();
+  const metrics = getMobileGridMetrics(grid, columns);
+  const cell = getMobileCellAt(event.clientX, event.clientY, metrics);
+  if (!cell) return;
+  const plan = planMobilePlacement(nodes, node.id, cell, columns);
+  moveMobileNodesPosition(plan.moves);
+}
+
+function createLauncherItem(
+  node: ResolvedNode,
+  grid: HTMLElement,
+  nodes: ResolvedNode[],
+  getColumns: () => number,
+  options: MobileLauncherOptions,
+  gestureCleanups: Array<() => void>,
+): HTMLButtonElement | null {
+  const button = createIconButton(node, options.openApp, options.openProfile);
+  if (!button) return null;
+  const state: LauncherDragState = { ghost: null, editing: false };
+  const finish = (): void => { finishLauncherDrag(button, grid, state); };
+  const gesture = bindLongPressDrag(button, {
+    onLongPress: () => {
+      state.editing = true;
+      button.classList.add('movilLauncher__app--editando');
+      grid.classList.add('movilLauncher__grid--editando');
+    },
+    onLongPressEnd: (event) => {
+      if (state.editing) openLauncherMenu(node, event);
+      finish();
+    },
+    onDragStart: (event) => { startLauncherGhost(button, event, state); },
+    onDragMove: (event) => { moveLauncherGhost(button, event, state); },
+    onDragEnd: (event) => {
+      dropLauncherItem(node, nodes, grid, getColumns, event);
+      finish();
+    },
+  });
+  gestureCleanups.push(() => {
+    gesture.destroy();
+    finish();
+  });
+  button.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    openLauncherMenu(node, event);
+  });
+  return button;
+}
+
 export function createMobileLauncher(options: MobileLauncherOptions): MobileLauncher {
   const launcher = createEl('div', { className: 'movilLauncher' });
   const themeToggle: ThemeToggleButton = createThemeToggleButton('movilLauncher__tema');
@@ -129,7 +214,6 @@ export function createMobileLauncher(options: MobileLauncherOptions): MobileLaun
   notificationsButton.addEventListener('click', () => { notificationsPopover.toggle(); });
   void loadNotifications();
   const gestureCleanups: Array<() => void> = [];
-
   const header = createEl('header', { className: 'movilLauncher__cabecera' },
     createEl('span', { className: 'movilMarca', ariaHidden: 'true' }),
     createEl('p', { className: 'movilLauncher__fecha', textContent: 'inicio' }),
@@ -143,69 +227,10 @@ export function createMobileLauncher(options: MobileLauncherOptions): MobileLaun
   const getColumns = (): number => window.innerWidth <= 480 ? 2 : 3;
   const nodes = sortMobileNodes(Object.values(workspaceStore.get().nodes)
     .filter((node) => node.parentId === 'desktop'), getColumns());
-
   for (const node of nodes) {
-    const button = createIconButton(node, options.openApp, options.openProfile);
-    if (!button) continue;
-    grid.appendChild(button);
-
-    let ghost: HTMLElement | null = null;
-    let editing = false;
-    const finishDrag = (): void => {
-      button.classList.remove('movilLauncher__app--arrastrando');
-      button.classList.remove('movilLauncher__app--editando');
-      grid.classList.remove('movilLauncher__grid--editando');
-      ghost?.remove();
-      ghost = null;
-      editing = false;
-    };
-    const gesture = bindLongPressDrag(button, {
-      onLongPress: () => {
-        editing = true;
-        button.classList.add('movilLauncher__app--editando');
-        grid.classList.add('movilLauncher__grid--editando');
-      },
-      onLongPressEnd: (event) => {
-        if (editing) openLauncherMenu(node, event);
-        finishDrag();
-      },
-      onDragStart: (event) => {
-        button.classList.remove('movilLauncher__app--editando');
-        button.classList.add('movilLauncher__app--arrastrando');
-        ghost = button.cloneNode(true) as HTMLElement;
-        ghost.classList.add('movilLauncher__app--ghost');
-        document.body.appendChild(ghost);
-        const rect = button.getBoundingClientRect();
-        ghost.style.setProperty('--m-ghost-x', `${event.clientX - rect.width / 2}px`);
-        ghost.style.setProperty('--m-ghost-y', `${event.clientY - rect.height / 2}px`);
-      },
-      onDragMove: (event) => {
-        if (!ghost) return;
-        const rect = button.getBoundingClientRect();
-        ghost.style.setProperty('--m-ghost-x', `${event.clientX - rect.width / 2}px`);
-        ghost.style.setProperty('--m-ghost-y', `${event.clientY - rect.height / 2}px`);
-      },
-      onDragEnd: (event) => {
-        const columns = getColumns();
-        const metrics = getMobileGridMetrics(grid, columns);
-        const cell = getMobileCellAt(event.clientX, event.clientY, metrics);
-        if (cell) {
-          const plan = planMobilePlacement(nodes, node.id, cell, columns);
-          moveMobileNodesPosition(plan.moves);
-        }
-        finishDrag();
-      },
-    });
-    gestureCleanups.push(() => {
-      gesture.destroy();
-      finishDrag();
-    });
-    button.addEventListener('contextmenu', (event) => {
-      event.preventDefault();
-      openLauncherMenu(node, event);
-    });
+    const button = createLauncherItem(node, grid, nodes, getColumns, options, gestureCleanups);
+    if (button) grid.appendChild(button);
   }
-
   const navButton = createEl('button', {
     type: 'button',
     className: 'movilLauncher__app',
@@ -218,7 +243,6 @@ export function createMobileLauncher(options: MobileLauncherOptions): MobileLaun
   navButton.addEventListener('click', options.onToggleExternalNav);
   navButton.classList.add('movilLauncher__navegacion');
   launcher.append(header, grid, navButton);
-
   return {
     element: launcher,
     destroy: (): void => {

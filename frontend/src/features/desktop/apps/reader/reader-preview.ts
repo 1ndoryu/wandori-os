@@ -1,4 +1,4 @@
-/* wandori.os — Reader (Article Viewer)
+/* wandori.os O�� Reader (Article Viewer)
  * Lector de artículos del OS. Carga contenido real desde la API.
  * [Auditoría v2] Reemplaza el preview hardcodeado de 297A-2.
  */
@@ -7,7 +7,7 @@ import { createEl } from '../../../../utils/dom';
 import { ArticleService } from '../../../../services';
 import { appendSanitizedHtml } from '../../../../utils/sanitize-html';
 import { tryCatch } from '../../../../utils/result';
-import type { JSONContent } from '@tiptap/core';
+import { tiptapToHtml } from '../../../../utils/tiptap-html';
 
 export interface ReaderOptions {
   slug?: string;
@@ -15,7 +15,7 @@ export interface ReaderOptions {
 }
 
 export function createReaderPreview(options: ReaderOptions): HTMLElement {
-  const titleEl = createEl('h1', { className: 'desktop-reader__title', textContent: options.title ?? 'Cargando…' });
+  const titleEl = createEl('h1', { className: 'desktop-reader__title', textContent: options.title ?? 'CargandoO��' });
   const dateEl = createEl('time', { className: 'desktop-reader__date' }) as HTMLTimeElement;
   const header = createEl('header', { className: 'desktop-reader__header' }, titleEl, dateEl);
   const body = createEl('div', { className: 'desktop-reader__body' });
@@ -46,24 +46,11 @@ async function loadArticle(
 
   const article = articleResult.value;
 
-  /* [018A-75] El contenido se guarda como documento ProseMirror (JSON); se
-   * convierte a HTML con las mismas extensiones del editor y luego pasa por
-   * el sanitizador allowlist. El contenido legacy (string) se conserva como
-   * HTML plano. La carga es dinámica para no inflar el bundle principal. */
-  let html: string;
-  if (typeof article.content === 'string') {
-    html = article.content;
-  } else {
-    const [{ generateHTML }, StarterKitModule, ImageModule] = await Promise.all([
-      import('@tiptap/core'),
-      import('@tiptap/starter-kit'),
-      import('@tiptap/extension-image'),
-    ]);
-    html = generateHTML(
-      article.content as unknown as JSONContent,
-      [StarterKitModule.default, ImageModule.default.configure({ inline: false })],
-    );
-  }
+  /* Conversor propio sin descargar tiptap: el editor lo reserva para editar.
+   * El HTML resultante pasa por el sanitizador allowlist. */
+  const html = typeof article.content === 'string'
+    ? article.content
+    : tiptapToHtml(article.content as Record<string, unknown>);
 
   titleEl.textContent = article.title;
 

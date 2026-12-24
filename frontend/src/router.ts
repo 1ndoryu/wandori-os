@@ -69,6 +69,7 @@ export function isInternalPushHistoryEntry(state: unknown = history.state): bool
 }
 
 export function addRoute(route: Route): void {
+  if (routes.length >= 64) throw new Error('demasiadas rutas registradas');
   routes.push(route);
 }
 
@@ -153,7 +154,8 @@ function matchPath(pattern: string, pathname: string): RouteParams | null {
     if (patternParts[i].startsWith(':')) {
       try {
         params[patternParts[i].slice(1)] = decodeURIComponent(pathParts[i]);
-      } catch {
+      } catch (error) {
+        console.warn('[router] parámetro de ruta inválido', error);
         return null;
       }
     } else if (patternParts[i] !== pathParts[i]) {

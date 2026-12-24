@@ -12,10 +12,22 @@ import { createVacio } from '../../../../components/ui/empty-state';
 import { safeClick, safeRun } from '../../../../utils/safe-async';
 import { showToast } from '../../../../components/ui/toast';
 import { tryCatch } from '../../../../utils/result';
-import { publishProductEditorSaved } from '../../../runtime/product-editor-events';
+import { publishProductEditorSaved } from '../../../runtime/events/product-editor-events';
 import { createProductAutosave, type ProductDraftPayload } from './product-editor-autosave';
 import type { MountedView, RenderContext } from '../../../../core/lifecycle';
 import type { Product } from '../../../../api/types';
+
+interface ProductEditorState {
+  name: string;
+  description: string;
+  priceCents: number;
+  currency: string;
+  isActiveState: boolean;
+  currentProductId?: string;
+  autosave: ReturnType<typeof createProductAutosave> | null;
+  autosaveCleanup?: () => void;
+  updateSaveLabel: () => void;
+}
 
 function createLoadingView(): HTMLElement {
   return createEl('div', { className: 'product-editor flex-columna gap-lg' },
@@ -31,6 +43,144 @@ async function loadProduct(ctx: RenderContext): Promise<Product | undefined> {
   return result.value;
 }
 
+function createProductFields(state: ProductEditorState, scheduleAutosave: () => void): HTMLElement[] {
+  const nameInput = createInput({
+    label: 'nombre',
+    placeholder: 'nombre del producto',
+    value: state.name,
+    onInput: value => { state.name = value; scheduleAutosave(); },
+  });
+  const descriptionInput = createTextarea({
+    label: 'descripcion',
+    placeholder: 'descripcion del producto',
+    value: state.description,
+    rows: 3,
+    onInput: value => { state.description = value; scheduleAutosave(); },
+  });
+  const priceInput = createInput({
+    label: 'precio (centavos)',
+    type: 'number',
+    value: String(state.priceCents),
+    onInput: value => {
+      const parsed = Number.parseInt(value, 10);
+      state.priceCents = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      scheduleAutosave();
+    },
+  });
+  const currencyInput = createInput({
+    label: 'moneda (ISO 4217)',
+    placeholder: 'USD',
+    value: state.currency,
+    onInput: value => { state.currency = value.toUpperCase(); scheduleAutosave(); },
+  });
+  const activeSelect = createSelect({
+    label: 'estado',
+    options: [
+      { value: 'inactive', label: 'inactivo (oculto)' },
+      { value: 'active', label: 'activo (a la venta)' },
+    ],
+    value: state.isActiveState ? 'active' : 'inactive',
+    onChange: value => { state.isActiveState = value === 'active'; },
+  });
+  return [nameInput, descriptionInput, priceInput, currencyInput, activeSelect];
+}
+
+async function saveProductAction(state: ProductEditorState, isActive: () => boolean): Promise<void> {
+  if (!isActive()) return;
+  if (!state.name.trim()) {
+    showToast('el nombre es obligatorio');
+    return;
+  }
+  if (state.priceCents <= 0) {
+    showToast('el precio debe ser mayor que cero');
+    return;
+  }
+  state.autosave?.cancel();
+  const productData = {
+    name: state.name.trim(),
+    description: state.description,
+    price_cents: state.priceCents,
+    currency: state.currency || 'USD',
+    is_active: state.isActiveState,
+  };
+  const request = state.currentProductId
+    ? ProductService.update(state.currentProductId, productData)
+    : ProductService.create(productData);
+  const result = await safeRun(request, 'error al guardar producto');
+  if (!isActive() || !result.ok) return;
+  const operation = state.currentProductId ? 'updated' : 'created';
+  state.currentProductId = result.value.id;
+  state.updateSaveLabel();
+  publishProductEditorSaved({ productId: state.currentProductId, operation });
+  showToast(operation === 'updated' ? 'producto actualizado' : 'producto creado');
+}
+
+function createAutosaveForProduct(state: ProductEditorState, isActive: () => boolean): void {
+  /* Autosave: guarda el contenido (nombre/descripción/precio/moneda);
+   * `is_active` (venta) solo cambia con el guardado manual explícito y
+   * la validación de precio/moneda es del backend. */
+  state.autosave = createProductAutosave({
+    getProductId: () => state.currentProductId,
+    setProductId: (id) => {
+      state.currentProductId = id;
+      state.updateSaveLabel();
+    },
+    getPayload: (): ProductDraftPayload => ({
+      name: state.name,
+      description: state.description,
+      priceCents: state.priceCents,
+      currency: state.currency,
+    }),
+    isActive,
+  });
+  state.autosaveCleanup = () => { state.autosave?.destroy(); };
+}
+
+async function hydrateProductEditor(
+  ctx: RenderContext,
+  container: HTMLElement,
+  actionsBar: HTMLElement,
+  state: ProductEditorState,
+  isActive: () => boolean,
+): Promise<void> {
+  try {
+    const product = await loadProduct(ctx);
+    if (!isActive()) return;
+    state.name = product?.name || '';
+    state.description = product?.description || '';
+    state.priceCents = product?.price_cents ?? 0;
+    state.currency = product?.currency || 'USD';
+    state.isActiveState = product?.is_active ?? false;
+    state.currentProductId = product?.id;
+    const scheduleAutosave = (): void => state.autosave?.schedule();
+    const fields = createProductFields(state, scheduleAutosave);
+    const saveButton = createEl('button', {
+      type: 'button',
+      className: 'boton',
+      textContent: state.currentProductId ? 'guardar' : 'crear',
+    });
+    state.updateSaveLabel = () => {
+      saveButton.textContent = state.currentProductId ? 'guardar' : 'crear';
+    };
+    createAutosaveForProduct(state, isActive);
+    saveButton.addEventListener('click', safeClick(() => saveProductAction(state, isActive)));
+    container.textContent = '';
+    container.append(...fields);
+    /* [018A-1 F2] La acción primaria vive en la franja inferior. */
+    actionsBar.textContent = '';
+    actionsBar.append(saveButton);
+    actionsBar.hidden = false;
+  } catch {
+    if (!isActive()) return;
+    state.autosaveCleanup?.();
+    state.autosaveCleanup = undefined;
+    container.textContent = '';
+    container.appendChild(createVacio('error al cargar el editor de productos'));
+    actionsBar.hidden = true;
+    actionsBar.textContent = '';
+  }
+}
+
 /** Renderiza un editor de producto nuevo o existente como vista del OS. */
 export function renderProductEditor(ctx: RenderContext): MountedView {
   const container = createLoadingView();
@@ -40,175 +190,22 @@ export function renderProductEditor(ctx: RenderContext): MountedView {
   const actionsBar = createEl('div', { className: 'desktop-window__actions' });
   actionsBar.hidden = true;
   let disposed = false;
-  let currentProductId: string | undefined;
-  /* Cleanup del autosave (timer + I/O pendientes). Se invoca en destroy y en
-   * el catch de hydrate; nunca como código muerto en hydrate. [297A-14 F5] */
-  let autosaveCleanup: (() => void) | undefined;
-
+  const state: ProductEditorState = {
+    name: '', description: '', priceCents: 0, currency: 'USD', isActiveState: false,
+    autosave: null, updateSaveLabel: () => {},
+  };
   const isActive = (): boolean => !disposed && !ctx.signal.aborted;
-
-  const hydrate = async (): Promise<void> => {
-    try {
-      const product = await loadProduct(ctx);
-      if (!isActive()) return;
-
-      let name = product?.name || '';
-      let description = product?.description || '';
-      let priceCents = product?.price_cents ?? 0;
-      let currency = product?.currency || 'USD';
-      let isActiveState = product?.is_active ?? false;
-      currentProductId = product?.id;
-
-      /* [297A-14 F5] Sincroniza la etiqueta del botón (crear/guardar) también
-       * cuando el autosave crea el producto; los clicks ocurren tras hidratar. */
-      let updateSaveLabel: () => void = () => {};
-
-      /* El autosave se crea tras el saveButton; los closures de onInput solo
-       * se ejecutan al escribir (después de que autosave ya existe). Mismo
-       * patrón defensivo que article-editor (evita TDZ si un componente
-       * disparara onInput síncronamente). */
-      let autosave: ReturnType<typeof createProductAutosave> | null = null;
-      const scheduleAutosave = (): void => autosave?.schedule();
-
-      const nameInput = createInput({
-        label: 'nombre',
-        placeholder: 'nombre del producto',
-        value: name,
-        onInput: value => { name = value; scheduleAutosave(); },
-      });
-      const descriptionInput = createTextarea({
-        label: 'descripcion',
-        placeholder: 'descripcion del producto',
-        value: description,
-        rows: 3,
-        onInput: value => { description = value; scheduleAutosave(); },
-      });
-      const priceInput = createInput({
-        label: 'precio (centavos)',
-        type: 'number',
-        value: String(priceCents),
-        onInput: value => {
-          const parsed = Number.parseInt(value, 10);
-          priceCents = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-          scheduleAutosave();
-        },
-      });
-      const currencyInput = createInput({
-        label: 'moneda (ISO 4217)',
-        placeholder: 'USD',
-        value: currency,
-        onInput: value => { currency = value.toUpperCase(); scheduleAutosave(); },
-      });
-      const activeSelect = createSelect({
-        label: 'estado',
-        options: [
-          { value: 'inactive', label: 'inactivo (oculto)' },
-          { value: 'active', label: 'activo (a la venta)' },
-        ],
-        value: isActiveState ? 'active' : 'inactive',
-        onChange: value => { isActiveState = value === 'active'; },
-      });
-      /* [018A-1 F2] En la franja el botón es compacto (receta .boton OS). */
-      const saveButton = createEl('button', {
-        type: 'button',
-        className: 'boton',
-        textContent: currentProductId ? 'guardar' : 'crear',
-      });
-      updateSaveLabel = () => {
-        saveButton.textContent = currentProductId ? 'guardar' : 'crear';
-      };
-
-      /* Autosave: guarda el contenido (nombre/descripción/precio/moneda);
-       * `is_active` (venta) solo cambia con el guardado manual explícito y
-       * la validación de precio/moneda es del backend. */
-      autosave = createProductAutosave({
-        getProductId: () => currentProductId,
-        setProductId: (id) => {
-          currentProductId = id;
-          updateSaveLabel();
-        },
-        getPayload: (): ProductDraftPayload => ({
-          name,
-          description,
-          priceCents,
-          currency,
-        }),
-        isActive,
-      });
-      autosaveCleanup = () => { autosave.destroy(); };
-
-      saveButton.addEventListener('click', safeClick(async () => {
-        if (!isActive()) return;
-        if (!name.trim()) {
-          showToast('el nombre es obligatorio');
-          return;
-        }
-        if (priceCents <= 0) {
-          showToast('el precio debe ser mayor que cero');
-          return;
-        }
-        autosave.cancel();
-
-        const productData = {
-          name: name.trim(),
-          description,
-          price_cents: priceCents,
-          currency: currency || 'USD',
-          is_active: isActiveState,
-        };
-        const request = currentProductId
-          ? ProductService.update(currentProductId, productData)
-          : ProductService.create(productData);
-        const result = await safeRun(request, 'error al guardar producto');
-        if (!isActive() || !result.ok) return;
-
-        const operation = currentProductId ? 'updated' : 'created';
-        currentProductId = result.value.id;
-        updateSaveLabel();
-        publishProductEditorSaved({ productId: currentProductId, operation });
-        showToast(operation === 'updated' ? 'producto actualizado' : 'producto creado');
-      }));
-
-      container.textContent = '';
-      container.append(
-        nameInput,
-        descriptionInput,
-        priceInput,
-        currencyInput,
-        activeSelect,
-      );
-      /* [018A-1 F2] La acción primaria vive en la franja inferior. */
-      actionsBar.textContent = '';
-      actionsBar.append(saveButton);
-      actionsBar.hidden = false;
-    } catch {
-      if (!isActive()) return;
-      /* Cerrar timers de autosave aunque la hidratación falle a medias. */
-      autosaveCleanup?.();
-      autosaveCleanup = undefined;
-      container.textContent = '';
-      container.appendChild(createVacio('error al cargar el editor de productos'));
-      /* [018A-1 F2] Sin botones de acción si el editor no cargó. */
-      actionsBar.hidden = true;
-      actionsBar.textContent = '';
-    }
-  };
-
-  void hydrate();
-
-  const abortHandler = (): void => {
-    disposed = true;
-  };
+  void hydrateProductEditor(ctx, container, actionsBar, state, isActive);
+  const abortHandler = (): void => { disposed = true; };
   ctx.signal.addEventListener('abort', abortHandler, { once: true });
-
   return {
     element: container,
     actions: actionsBar,
     destroy: () => {
       disposed = true;
       ctx.signal.removeEventListener('abort', abortHandler);
-      autosaveCleanup?.();
-      autosaveCleanup = undefined;
+      state.autosaveCleanup?.();
+      state.autosaveCleanup = undefined;
     },
   };
 }

@@ -5,17 +5,45 @@
 
 @layer base, components;
 
+/* MEK Sans (MEKSans-1.010, peso Regular único) — familia principal de la UI.
+ * Archivos en public/fonts/ (Vite los sirve en /fonts/ y los copia a dist);
+ * licencia en public/fonts/MEKSans-LICENSE.txt. */
+/* PREVIEW LOCAL DE EVALUACIÓN — Dosage Grotesk completa: woff2 servido por
+ * https://mektxt.com/design/fonts/Dosage-Grotesk.woff2 (el mismo que pinta el
+ * texto de mektxt.com). Sustituye al trial, que solo traía a-z/0-9.
+ * La licencia Dosage es comercial (desde USD 39, dosage-font.mektxt.com):
+ * esto es solo para ver cómo queda antes de comprarla; NO publicar ni usar
+ * en producción sin licencia. */
+@font-face {
+  font-family: 'Dosage Grotesk';
+  src: url('/fonts/Dosage-Grotesk.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MEK Sans';
+  src: url('/fonts/MEKSans-Regular.woff2') format('woff2'),
+    url('/fonts/MEKSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* === COLOR — Solo blanco y negro === */
   --color-fondo: #dcdcdc;
   --color-texto: #000000;
-  --color-sidebar-fondo: #1e1e1e;
-  --color-sidebar-texto: #ffffff;
-  --color-borde: #000000;
+  --color-sidebar-fondo: #ffffff;
+  --color-sidebar-texto: #000000;
+  --color-borde: var(--color-texto);
   --color-texto-secundario: #555555;
   --color-texto-deshabilitado: #999999;
   --color-fondo-overlay: rgba(0, 0, 0, 0.3);
-  --color-seleccion: #000000;
+  --color-seleccion: var(--color-borde);
+  /* Desacoplado del sidebar: el texto de selección sigue blanco aunque el
+   * aside sea claro con texto negro (antes resolvía vía --color-sidebar-texto). */
   --color-seleccion-texto: #ffffff;
   /* [018A-72] Flecha del .campo-select como token: un data URI no puede
    * usar currentColor, así que vive aquí y se invierte en el scope oscuro
@@ -25,14 +53,15 @@
   /* === BORDES — Siempre 1px, nunca redondeados === */
   --borde: 1px solid var(--color-borde);
 
-  /* === TIPOGRAFÍA — Estática: JetBrains Mono en todo el OS ===
+  /* === TIPOGRAFÍA — Estática: Dosage Grotesk (preview local, ver arriba) ===
    * [297A-29 F1] Se retiró la configuración de fuentes/tamaños del usuario.
-   * Todo el texto usa --fuente-sistema (JetBrains Mono) y tamaños fijos.
+   * Todo el texto usa --fuente-sistema (Dosage Grotesk completa; MEK Sans y
+   * JetBrains Mono quedan de respaldo) y tamaños fijos.
    * Los tokens legacy se conservan como alias para no romper consumidores
    * del layout clásico; ya no son sobreescritos en runtime. */
   --fuente-menu: var(--fuente-sistema);
-  --fuente-titulo: var(--fuente-sistema);
-  --fuente-texto: var(--fuente-sistema);
+  --fuente-titulo: var(--fuente-menu);
+  --fuente-texto: var(--fuente-titulo);
 
   --tamano-texto: 13px;
   --tamano-pequeno: 11px;
@@ -43,33 +72,33 @@
   --linea-altura: 1.6;
   --linea-altura-titulo: 1.2;
 
-  --menu-size: 13px;
+  --menu-size: var(--tamano-texto);
   --menu-spacing: 0px;
   --menu-line-height: 1.8;
   --menu-opacity: 1;
   --entrada-title-size: 12px;
-  --entrada-size: 13px;
-  --entrada-opacity: 1;
-  --nav-width: 220px;
+  --entrada-size: var(--menu-size);
+  --entrada-opacity: var(--menu-opacity);
+  --nav-width: 260px;
   --profile-width: 120px;
-  --profile-height: 120px;
+  --profile-height: var(--profile-width);
   --profile-border: var(--borde);
-  --sidebar-sep-height: 16px;
-  --redes-size: 13px;
+  --sidebar-sep-height: var(--tamano-titulo);
+  --redes-size: var(--entrada-size);
   --redes-gap: 8px;
 
   /* === WANDORI.OS — Macintosh minimalista === */
-  --sistema-fondo: #ffffff;
-  --sistema-superficie: #ffffff;
-  --sistema-texto: #000000;
-  --fuente-sistema: 'JetBrains Mono', ui-monospace, monospace;
-  --fuente-sistema-pixel: var(--fuente-sistema);
-  --sistema-texto-tamano: 13px;
+  --sistema-fondo: var(--color-seleccion-texto);
+  --sistema-superficie: var(--sistema-fondo);
+  --sistema-texto: var(--color-seleccion);
+  --fuente-sistema: 'Dosage Grotesk', 'MEK Sans', 'JetBrains Mono', ui-monospace, sans-serif;
+  --fuente-sistema-pixel: var(--fuente-texto);
+  --sistema-texto-tamano: var(--redes-size);
   --sistema-barra-alto: 34px;
   --sistema-tareas-alto: 38px;
   --sistema-tarea-ancho: 180px;
   --sistema-tarea-ancho-mobile: 132px;
-  --sistema-menu-contexto-ancho: 180px;
+  --sistema-menu-contexto-ancho: var(--sistema-tarea-ancho);
   --sistema-menu-contexto-submenu-ancho: 280px;
   --sistema-menu-contexto-texto-tamano: var(--tamano-pequeno);
   --sistema-finder-ancho: 620px;
@@ -86,16 +115,16 @@
   --sistema-reader-imagen-alto: 320px;
   --sistema-titulo-alto: 28px;
   --sistema-control-tamano: 18px;
-  --sistema-control-icono-tamano: 12px;
+  --sistema-control-icono-tamano: var(--entrada-title-size);
   /* [297A-18] Botón de tema del OS: 1px mayor que los controles de ventana. */
   --sistema-tema-boton-tamano: 19px;
-  --sistema-tema-boton-icono-tamano: 13px;
+  --sistema-tema-boton-icono-tamano: var(--sistema-texto-tamano);
   /* [317A-3] Botón de solo icono (toolbars de apps): caja y SVG. */
-  --sistema-boton-icono-tamano: 20px;
+  --sistema-boton-icono-tamano: var(--tamano-titulo-grande);
   --sistema-boton-icono-svg-tamano: 14px;
-  --sistema-logo-tamano: 14px;
+  --sistema-logo-tamano: var(--sistema-boton-icono-svg-tamano);
   --sistema-escritorio-alto-min: 560px;
-  --sistema-escritorio-alto-mobile: 680px;
+  --sistema-escritorio-alto-mobile: var(--sistema-reader-ancho);
   --sistema-perfil-ancho: 470px;
   --sistema-perfil-ancho-tablet: 420px;
   --sistema-perfil-foto-min: 88px;
@@ -103,7 +132,7 @@
   --sistema-perfil-foto-mobile: 96px;
   --sistema-contenido-ancho: 720px;
   --sistema-ventana-ancho-min: 240px;
-  --sistema-icono-celda: 88px;
+  --sistema-icono-celda: var(--sistema-perfil-foto-min);
   --sistema-icono-celda-mobile: 72px;
   /* [297A-20] Altura uniforme de fila del snap-grid del escritorio.
    * Las filas fijas hacen que la geometría calculada (getGridMetrics) coincida
@@ -111,28 +140,28 @@
   --sistema-icono-fila: 64px;
   --sistema-icono-ancho: 44px;
   --sistema-icono-alto: 32px;
-  --sistema-icono-trazo: 1;
+  --sistema-icono-trazo: var(--entrada-opacity);
   /* [297A-20] Posición opcional del snap-grid; TypeScript las sobreescribe
    * solo para nodos con posición explícita. */
   --icono-col: auto;
   --icono-row: var(--icono-col);
-  --sistema-iconos-reserva: 220px;
+  --sistema-iconos-reserva: var(--nav-width);
   --sistema-iconos-reserva-tablet: 190px;
   --sistema-iconos-offset-mobile: 330px;
   --sistema-iconos-offset-mobile-pequeno: 390px;
   --altoCabeceraSistemaMovil: 52px;
   --altoNavegacionSistemaMovil: 58px;
-  --areaControlSistemaMovil: 44px;
-  --tamanoCeldaSistemaMovil: 64px;
+  --areaControlSistemaMovil: var(--sistema-icono-ancho);
+  --tamanoCeldaSistemaMovil: var(--sistema-icono-fila);
   --tamanoIconoSistemaMovil: 30px;
-  --tamanoFotoSistemaMovil: 132px;
+  --tamanoFotoSistemaMovil: var(--sistema-tarea-ancho-mobile);
   --altoMediaSistemaMovil: 184px;
-  --anchoContenidoSistemaMovil: 420px;
-  --sistema-trama-tamano: 8px;
+  --anchoContenidoSistemaMovil: var(--sistema-perfil-ancho-tablet);
+  --sistema-trama-tamano: var(--redes-gap);
   --sistema-nombre-espaciado: 0.08em;
   /* === VENTANAS — Posición dinámica (seteada por window-manager) === */
-  --win-x: 0px;
-  --win-y: 0px;
+  --win-x: var(--menu-spacing);
+  --win-y: var(--win-x);
   --win-w: var(--sistema-ventana-ancho-default);
   --win-h: var(--sistema-ventana-alto-default);
 
@@ -144,32 +173,32 @@
   --sistema-trama-minimizada: repeating-linear-gradient(135deg, transparent 0, transparent 3px, var(--sistema-texto) 3px, var(--sistema-texto) 4px);
 
   /* [297A-18] Semántica OS: selección e inversión. Auto-invierten en oscuro. */
-  --sistema-inverso-fondo: #000000;
-  --sistema-inverso-texto: #ffffff;
-  --sistema-texto-secundario: #555555;
-  --sistema-texto-deshabilitado: #999999;
+  --sistema-inverso-fondo: var(--sistema-texto);
+  --sistema-inverso-texto: var(--sistema-superficie);
+  --sistema-texto-secundario: var(--color-texto-secundario);
+  --sistema-texto-deshabilitado: var(--color-texto-deshabilitado);
 
   --peso-normal: 400;
   --peso-medio: 500;
 
   /* === ESPACIADO === */
   --espacio-xs: 4px;
-  --espacio-sm: 8px;
-  --espacio-md: 16px;
+  --espacio-sm: var(--sistema-trama-tamano);
+  --espacio-md: var(--sidebar-sep-height);
   --espacio-lg: 24px;
-  --espacio-xl: 32px;
-  --espacio-2xl: 48px;
-  --espacio-3xl: 64px;
+  --espacio-xl: var(--sistema-icono-alto);
+  --espacio-2xl: var(--sistema-finder-documento-tamano);
+  --espacio-3xl: var(--tamanoCeldaSistemaMovil);
 
   /* [018A-45] El layout conserva solo tokens con consumidores activos;
    * los aliases del sidebar clásico y la transición no se reintroducen. */
   /* === LAYOUT === */
-  --contenido-max: 720px;
+  --contenido-max: var(--sistema-contenido-ancho);
 
   /* === Z-INDEX === */
   --z-modal: 1000;
   --z-toast: 2000;
-  --z-sistema-iconos: 1;
+  --z-sistema-iconos: var(--sistema-icono-trazo);
   --z-sistema-ventana: 10;
   --z-sistema-barra: 20;
 }
@@ -180,16 +209,30 @@
  * --sistema-borde / --sistema-borde-doble / --sistema-trama-minimizada se
  * auto-invierten vía var(--sistema-texto); no necesitan override. */
 [data-tema='oscuro'] {
-  --sistema-fondo: #000000;
-  --sistema-superficie: #000000;
+  --sistema-fondo: #070707;
+  /* Bordes del chrome al 60 % de blanco en oscuro (antes: blanco pleno). */
+  --sistema-borde: 1px solid #7a7a7a;
+  --sistema-borde-doble: 1px solid #7a7a7a;
+  --sistema-superficie: var(--sistema-fondo);
   --sistema-texto: #ffffff;
   --sistema-texto-secundario: rgba(255, 255, 255, 0.7);
   --sistema-texto-deshabilitado: rgba(255, 255, 255, 0.4);
-  --sistema-inverso-fondo: #ffffff;
-  --sistema-inverso-texto: #000000;
+  --sistema-inverso-fondo: var(--sistema-texto);
+  --sistema-inverso-texto: var(--sistema-superficie);
   --sistema-drop-target-fondo: rgba(255, 255, 255, 0.1);
   --sistema-drop-hover-fondo: rgba(255, 255, 255, 0.06);
   --sistema-trama-escritorio: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0.5px, transparent 0.75px);
+}
+
+/* [tema-oscuro] El aside SÍ forma parte del chrome del OS: en oscuro invierte
+ * sus tokens acotado a .sidebar (las páginas legacy conservan su identidad
+ * clara; el bio y las categorías usan --color-texto-secundario). */
+[data-tema='oscuro'] .sidebar {
+  --color-sidebar-fondo: #070707;
+  --color-sidebar-texto: #ffffff;
+  --color-texto-secundario: rgba(255, 255, 255, 0.7);
+  --color-texto-deshabilitado: rgba(255, 255, 255, 0.4);
+  --color-borde: #7a7a7a;
 }
 
 /* [297A-18] Contenido de apps del OS: hereda contexto de tema oscuro.
@@ -209,7 +252,7 @@
   --color-texto: #ffffff;
   --color-texto-secundario: rgba(255, 255, 255, 0.7);
   --color-texto-deshabilitado: rgba(255, 255, 255, 0.4);
-  --color-borde: #ffffff;
+  --color-borde: #7a7a7a;
   /* [018A-71] --borde resuelve su var(--color-borde) interno donde se
    * DECLARA (:root, siempre negro), no donde se usa; por eso el override
    * de --color-borde de arriba no invertía los bordes de los campos legacy
@@ -219,7 +262,9 @@
   --borde: 1px solid var(--color-borde);
   /* [018A-72] Flecha del select en blanco para modo oscuro. */
   --color-select-flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%23fff' stroke-width='1' fill='none'/%3E%3C/svg%3E");
-  --color-seleccion: #ffffff;
+  --color-seleccion: var(--color-borde);
   --color-seleccion-texto: #000000;
-  --color-fondo: #000000;
+  /* Fondo de contenido en #070707 (no negro puro); desacoplado del texto de
+   * seleccion, que sigue negro sobre la seleccion blanca. */
+  --color-fondo: #070707;
 }

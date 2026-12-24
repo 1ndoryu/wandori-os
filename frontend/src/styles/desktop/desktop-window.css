@@ -78,6 +78,27 @@
   display: none;
 }
 
+/* [Maximizada] Sin borde propio: a pantalla completa los vecinos ya dibujan
+ * la línea única (aside a la izquierda, barra de menús arriba) y el borde
+ * derecho cae en el extremo del viewport; el borde de la ventana solo
+ * duplicaba esas líneas. Ocupa el workspace hasta la taskbar, que nunca
+ * queda tapada; se restaura con doble clic en el título, como hasta ahora. */
+.desktop-window--maximized {
+  border: none;
+}
+
+/* [VSTREP] Sin marco del escritorio (la app dibuja el suyo): fuera el borde de la
+ * ventana para que no se dibujen dos líneas pegadas (la de aquí y la del contenido). */
+.desktop-window--sin-marco {
+  border: none;
+}
+
+/* [task] Sin marco del OS (franja propia como en Windows) pero con el borde
+ * de las ventanas del OS: la linea visible es la misma que la del resto. */
+.desktop-window--task {
+  border: var(--sistema-borde);
+}
+
 /* [Plan §2.3] Layout del body: padded por default, full-bleed para apps como Finder */
 .desktop-window__body--padded {
   padding: var(--espacio-md);
@@ -125,8 +146,10 @@
 }
 
 .desktop-window__body::-webkit-scrollbar-thumb {
-  background: var(--sistema-texto);
-  border: 2px solid var(--sistema-superficie);
+  /* Separado 1px del borde (antes 2px) y semitransparente; opaco al hover. */
+  background: color-mix(in srgb, var(--sistema-texto) 65%, transparent);
+  border: 1px solid transparent;
+  background-clip: padding-box;
 }
 
 .desktop-window__body::-webkit-scrollbar-thumb:hover {
@@ -193,16 +216,3 @@
   text-underline-offset: var(--espacio-xs);
 }
 
-.desktop-settings-window {
-  top: var(--espacio-lg);
-  left: 50%;
-  z-index: calc(var(--z-sistema-ventana) + 2);
-  width: min(var(--sistema-perfil-ancho), calc(100% - var(--espacio-3xl)));
-  max-height: calc(100% - var(--espacio-xl));
-  transform: translateX(-50%);
-}
-
-.desktop-settings-window .desktop-window__body {
-  max-height: calc(100vh - var(--sistema-barra-alto) - var(--sistema-titulo-alto) - var(--espacio-3xl));
-  overflow-y: auto;
-}

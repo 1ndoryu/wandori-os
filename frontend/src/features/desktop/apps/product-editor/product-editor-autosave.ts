@@ -10,7 +10,7 @@ import { safeRun } from '../../../../utils/safe-async';
 import { showToast } from '../../../../components/ui/toast';
 import { ProductService } from '../../../../services';
 import { createDebouncedSaver } from '../../../../utils/autosave';
-import { publishProductEditorSaved } from '../../../runtime/product-editor-events';
+import { publishProductEditorSaved } from '../../../runtime/events/product-editor-events';
 import type { CreateProductRequest, UpdateProductRequest } from '../../../../api/types';
 
 /** Payload del borrador de producto (sin estado de venta). */

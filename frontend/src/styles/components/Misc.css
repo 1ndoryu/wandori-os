@@ -15,9 +15,8 @@
 .mb-sm { margin-bottom: var(--espacio-sm); }
 .mb-md { margin-bottom: var(--espacio-md); }
 .ml-sm { margin-left: var(--espacio-sm); }
-.align-start { align-self: flex-start; }
+
 .border-bottom { border-bottom: var(--borde); }
-.flex-wrap-center { display: flex; flex-wrap: wrap; justify-content: center; }
 
 /* === FASE-FINAL cero-deuda: reemplazos de style.* verificados ===
  * .fuera-pantalla: truco de portapapeles (textarea temporal invisible para

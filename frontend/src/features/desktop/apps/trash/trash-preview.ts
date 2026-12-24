@@ -2,7 +2,8 @@
  * Muestra nodos tombstoneados del workspace con opción de restaurar.
  * [Plan 297A-11 §9.3] Papelera personal separada de recursos. */
 
-import { createElement, RotateCcw } from 'lucide';
+import { RotateCcw } from 'lucide';
+import { crearIcono as createElement } from '../../../../components/ui/icons/crear-icono';
 import { createEl } from '../../../../utils/dom';
 import { getTombstonedNodes, restoreNode, workspaceStore } from '../../../runtime/workspace/workspace-store';
 import { reconcileChildren } from '../../../../utils/reconcile';

@@ -6,10 +6,10 @@
  * Separado del AppRegistry pero validado contra él.
  * Extensión y MIME del cliente no son autoridad; backend entrega tipo normalizado. */
 
-import { AppRegistry } from './app-registry';
+import { AppRegistry } from './apps/app-registry';
 import { File, FileText, Folder, Image, Music, Package, Video, type IconNode } from 'lucide';
-import type { Capability } from './capability';
-import { hasCapability } from './capability';
+import type { Capability } from './apps/capability';
+import { hasCapability } from './apps/capability';
 
 /** Tipo de recurso conocido por el OS. */
 export type ResourceKind =
@@ -129,7 +129,7 @@ export function getAppForResource(kind: ResourceKind): string | undefined {
 /* === Inicialización del catálogo === */
 
 /** Registrar catálogo inicial de tipos. Llamar después de AppRegistry. */
-export function initResourceTypeRegistry(): void {
+function registerContentTypes(): void {
   /* Artículo → Reader */
   registerResourceType({
     kind: 'article',
@@ -173,7 +173,9 @@ export function initResourceTypeRegistry(): void {
     icon: Package,
     iconType: 'document',
   });
+}
 
+function registerMediaTypes(): void {
   /* Imagen → Finder */
   registerResourceType({
     kind: 'image',
@@ -221,7 +223,9 @@ export function initResourceTypeRegistry(): void {
     icon: FileText,
     iconType: 'document',
   });
+}
 
+function registerGenericTypes(): void {
   /* Carpeta → Finder */
   registerResourceType({
     kind: 'folder',
@@ -243,4 +247,10 @@ export function initResourceTypeRegistry(): void {
     icon: File,
     iconType: 'document',
   });
+}
+
+export function initResourceTypeRegistry(): void {
+  registerContentTypes();
+  registerMediaTypes();
+  registerGenericTypes();
 }

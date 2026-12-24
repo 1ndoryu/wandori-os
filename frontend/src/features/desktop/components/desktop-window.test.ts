@@ -6,7 +6,7 @@ import { authStore } from '../../../store';
 import { CommandRegistry, adminOnly, type Command } from '../../runtime/command-registry';
 import { createAppToolbar, createDesktopWindow } from './desktop-window';
 import { createEl } from '../../../utils/dom';
-import type { AppToolbarGroup } from '../../runtime/app-registry';
+import type { AppToolbarGroup } from '../../runtime/apps/app-registry';
 
 /* Mock del dropdown: el test solo valida visibilidad/reactividad del toolbar,
  * no el render del menú (que depende de layout/viewport). */
@@ -117,6 +117,20 @@ describe('createDesktopWindow (slot de acciones)', () => {
     expect(bar).not.toBeNull();
     expect(win.element.lastElementChild).toBe(bar);
     expect(body!.contains(bar)).toBe(false);
+
+    win.destroy();
+    document.body.innerHTML = '';
+  });
+
+  /* [VSTREP] Una app con marco propio (VST embebido) no debe ver el marco del
+   * escritorio: ni barra de título ni toolbar «Ventana» duplicando la suya. */
+  it('sinMarco omite la barra de título y la toolbar del escritorio', () => {
+    const content = createEl('div', { className: 'contenido-prueba' });
+    const win = createDesktopWindow({ title: 'Réplica', content, layout: 'full-bleed', sinMarco: true });
+
+    expect(win.element.querySelector('.desktop-window__titlebar')).toBeNull();
+    expect(win.element.querySelector('.desktop-window__body')).not.toBeNull();
+    expect(win.element.querySelector('.desktop-window__body')!.contains(content)).toBe(true);
 
     win.destroy();
     document.body.innerHTML = '';
