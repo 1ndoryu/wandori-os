@@ -89,6 +89,10 @@ function quoteSqlIdentifier(value) {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
+function quoteSqlLiteral(value) {
+  return `'${String(value).replaceAll("'", "''")}'`;
+}
+
 export function getBranchDbContext({ verbose = true, ensureExists = true, testDb = false } = {}) {
   const branch = detectBranch();
   const branchSlug = slugifyBranchName(branch);
@@ -141,7 +145,7 @@ export function getBranchDbContext({ verbose = true, ensureExists = true, testDb
         { env: psqlEnv, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
       );
 
-      const exists = psql(`SELECT 1 FROM pg_database WHERE datname = '${dbName}'`).trim();
+      const exists = psql(`SELECT 1 FROM pg_database WHERE datname = ${quoteSqlLiteral(dbName)}`).trim();
       if (exists === '1') {
         if (verbose) console.log(`\x1b[32m[db] BD existente: ${dbName}\x1b[0m`);
       } else {
