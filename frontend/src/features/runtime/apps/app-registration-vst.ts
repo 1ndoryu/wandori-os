@@ -34,8 +34,12 @@ function leerFlag(clave: string): string | undefined {
  * ahi y cada cambio de interfaz se ve al instante, sin rebuild ni sync de
  * artefacto. Replica conserva su flag historico `wandori:vst-dev` como
  * respaldo. Sin flag (o en build) manda el artefacto publicado en /vst. */
+function enLocalhost(): boolean {
+  return import.meta.env.DEV || globalThis.location.hostname === 'localhost' || globalThis.location.hostname === '127.0.0.1';
+}
+
 function baseDevOverride(id: string): Base {
-  if (!import.meta.env.DEV) return undefined;
+  if (!enLocalhost()) return undefined;
   const propio = leerFlag(`wandori:vst-dev-${id}`);
   if (propio) return propio;
   return id === 'replica' ? leerFlag('wandori:vst-dev') : undefined;
@@ -43,10 +47,12 @@ function baseDevOverride(id: string): Base {
 
 /* task no es un VST servido desde /vst: es una app web completa (su propio
  * backend sirve el frontend). En dev manda su Vite del taller (flag
- * `wandori:task-dev`, defecto el tunel 127.0.0.1:14191); en build, su dominio. */
+ * `wandori:task-dev`, defecto el tunel 127.0.0.1:14190); en build, su dominio. */
 function baseTask(): string {
-  if (!import.meta.env.DEV) return 'https://task.wandori.us';
-  return leerFlag('wandori:task-dev') ?? 'http://127.0.0.1:14191';
+  const flag = leerFlag('wandori:task-dev');
+  if (flag) return flag;
+  if (enLocalhost()) return 'http://127.0.0.1:14190';
+  return 'https://task.wandori.us';
 }
 
 function renderVst(id: string, titulo: string, crear: CrearVistaVst, base: () => Base, opts: { sesionProyecto?: boolean; redimensionable?: boolean } = {}) {

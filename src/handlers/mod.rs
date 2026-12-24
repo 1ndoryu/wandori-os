@@ -360,7 +360,9 @@ fn spa_de(dist: &std::path::Path, site_url: String, site_name: String) -> Router
 /* CSP para la API (sin HTML propio, sin nonce). */
 const CSP_API: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
 
-const CSP_SPA: &str = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+/* frame-src: ademas del propio origen, task (dominio propio en produccion) y los Vite de
+ * desarrollo del taller en localhost, que el host embebe por flag en local. */
+const CSP_SPA: &str = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; frame-src 'self' https://task.wandori.us http://127.0.0.1:14190 http://127.0.0.1:14191 http://127.0.0.1:14173 http://127.0.0.1:14174 http://127.0.0.1:3184; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
 
 #[derive(Clone)]
 struct MarcaPagina {
@@ -430,7 +432,7 @@ async fn inyectar_marca_spa(
     let ruta = req.uri().path().to_string();
     let mut resp = next.run(req).await;
     let nonce = generar_nonce();
-    let csp = format!("{CSP_SPA} script-src 'self' 'nonce-{nonce}';");
+    let csp = format!("{CSP_SPA}; script-src 'self' 'nonce-{nonce}';");
     cabeceras_comunes(resp.headers_mut(), &csp, &marca.site_url);
     if es_ruta_privada(&ruta) {
         resp.headers_mut().insert(
