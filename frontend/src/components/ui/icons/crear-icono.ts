@@ -9,6 +9,10 @@
 import { createElement, icons, type IconNode } from 'lucide';
 import { getConjuntoIconos } from './icon-set-store';
 import { iconosMac1Bit, type VarianteMac1Bit } from './mac1bit-data';
+import { Calavera, CalaveraMac1Bit } from './calavera';
+import { Granos, GranosMac1Bit } from './gramos';
+import { Separador, SeparadorMac1Bit } from './separador';
+import { Task, TaskMac1Bit } from './task';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -19,6 +23,15 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 /* Alias de Lucide: el export obsoleto PanelLeft resuelve en el registro como
  * LayoutPanelLeft, pero los datos Mac 1-Bit lo guardan como PanelLeft. */
 const aliasDeDatos: Readonly<Record<string, string>> = { LayoutPanelLeft: 'PanelLeft' };
+
+/* Iconos propios de app (sin entrada en el catalogo Lucide): su version Mac 1-Bit vive junto a
+ * su nodo en calavera.ts, gramos.ts, separador.ts y task.ts (espejo de plugin-base). */
+const PROPIOS = new Map<IconNode, { v16: unknown; v24: unknown }>([
+  [Calavera, CalaveraMac1Bit],
+  [Granos, GranosMac1Bit],
+  [Separador, SeparadorMac1Bit],
+  [Task, TaskMac1Bit],
+]);
 
 const nombrePorNodo = new Map<IconNode, string>();
 const nombrePorFirma = new Map<string, string>();
@@ -56,6 +69,8 @@ function svgMac1Bit(variante: VarianteMac1Bit, tamano: number): SVGElement {
 
 export function crearIcono(icono: IconNode, tamano = 24): SVGElement {
   if (getConjuntoIconos() === 'mac1bit') {
+    const propio = PROPIOS.get(icono);
+    if (propio) return svgMac1Bit((tamano > 24 ? propio.v24 : propio.v16) as VarianteMac1Bit, tamano);
     const nombre = nombrePorNodo.get(icono) ?? nombrePorFirma.get(JSON.stringify(icono));
     const alias = nombre ? aliasDeDatos[nombre] : undefined;
     const datos = (nombre ? iconosMac1Bit[nombre] : undefined) ?? (alias ? iconosMac1Bit[alias] : undefined);
