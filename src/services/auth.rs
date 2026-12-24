@@ -14,6 +14,12 @@ use crate::repositories::auth_token_repo::{AuthTokenPurpose, AuthTokenRepository
 use crate::repositories::UserRepository;
 use crate::services::{totp, SessionService};
 
+/// Normaliza email para identidad case-insensitive (trim + minúsculas).
+#[must_use]
+pub fn normalizar_email(email: &str) -> String {
+    email.trim().to_lowercase()
+}
+
 pub struct AuthService;
 
 impl AuthService {
@@ -23,17 +29,17 @@ impl AuthService {
         pool: &PgPool,
         req: &RegisterRequest,
     ) -> Result<(Uuid, String), AppError> {
-        if UserRepository::find_by_email(pool, &req.email)
+        if UserRepository::find_by_email(pool, &normalizar_email(&req.email))
             .await?
             .is_some()
         {
             return Err(AppError::Conflict("Email ya registrado".into()));
         }
 
-        let password_hash = hash_password(&req.password)?;
+        let password_hash = hash_password_async(&req.password).await?;
         let raw_token = generate_action_token()?;
         let mut tx = pool.begin().await?;
-        let user = UserRepository::create_unverified(&mut tx, &req.email, &password_hash).await?;
+        let user = UserRepository::create_unverified(&mut tx, &normalizar_email(&req.email), &password_hash).await?;
         AuthTokenRepository::create_tx(
             &mut tx,
             user.id,
@@ -66,7 +72,7 @@ impl AuthService {
         pool: &PgPool,
         email: &str,
     ) -> Result<Option<String>, AppError> {
-        let Some(user) = UserRepository::find_by_email(pool, email).await? else {
+        let Some(user) = UserRepository::find_by_email(pool, &normalizar_email(email)).await? else {
             return Ok(None);
         };
         if !UserRepository::is_email_verified(pool, user.id).await? {
@@ -96,7 +102,7 @@ impl AuthService {
         )
         .await?
         .ok_or_else(|| AppError::BadRequest("Token inválido o expirado".into()))?;
-        let password_hash = hash_password(password)?;
+        let password_hash = hash_password_async(password).await?;
         if !UserRepository::update_password(pool, user_id, &password_hash).await? {
             return Err(AppError::BadRequest("Cuenta no disponible".into()));
         }
@@ -118,6 +124,7 @@ impl AuthService {
         pool: &PgPool,
         user_id: Uuid,
         email: &str,
+        issuer: &str,
     ) -> Result<TotpSetupResponse, AppError> {
         if UserRepository::is_totp_enabled(pool, user_id).await? {
             return Err(AppError::Conflict(
@@ -131,7 +138,7 @@ impl AuthService {
             ));
         }
         Ok(TotpSetupResponse {
-            otpauth_uri: totp::otpauth_uri(&secret, email, "wandori.os"),
+            otpauth_uri: totp::otpauth_uri(&secret, email, issuer),
             secret,
         })
     }
@@ -145,9 +152,7 @@ impl AuthService {
                 "Configura el segundo factor primero".into(),
             ));
         };
-        if !totp::verify(&secret, code) {
-            return Err(AppError::BadRequest("Código inválido".into()));
-        }
+        verificar_totp_no_repetido(pool, user_id, &secret, code).await?;
         if !UserRepository::enable_totp(pool, user_id).await? {
             return Err(AppError::Conflict(
                 "El segundo factor ya está activo".into(),
@@ -165,9 +170,7 @@ impl AuthService {
                 "El segundo factor no está configurado".into(),
             ));
         };
-        if !totp::verify(&secret, code) {
-            return Err(AppError::BadRequest("Código inválido".into()));
-        }
+        verificar_totp_no_repetido(pool, user_id, &secret, code).await?;
         UserRepository::disable_totp(pool, user_id).await?;
         Ok(())
     }
@@ -205,11 +208,53 @@ impl AuthService {
         let Some(secret) = state.secret else {
             return Err(AppError::Unauthorized);
         };
-        if !state.enabled || !totp::verify(&secret, code) {
+        if !state.enabled {
             return Err(AppError::BadRequest("Código inválido".into()));
         }
+        verificar_totp_no_repetido(pool, user_id, &secret, code).await?;
         Ok(user_id)
     }
+}
+
+/// Verifica el código y registra su paso: un código ya aceptado no vale dos veces.
+/// Libre (fuera del impl): la usan los métodos de `AuthService`.
+async fn verificar_totp_no_repetido(
+    pool: &PgPool,
+    user_id: Uuid,
+    secret: &str,
+    code: &str,
+) -> Result<(), AppError> {
+    let Some(step) = totp::verificar_con_step(secret, code) else {
+        return Err(AppError::BadRequest("Código inválido".into()));
+    };
+    if !UserRepository::registrar_step_totp(pool, user_id, step).await? {
+        return Err(AppError::BadRequest("Código ya utilizado".into()));
+    }
+    Ok(())
+}
+
+/// Semáforo global de Argon2: hash/verify son CPU-pesados; máx. 4 a la vez.
+static PERMISOS_ARGON2: std::sync::OnceLock<std::sync::Arc<tokio::sync::Semaphore>> =
+    std::sync::OnceLock::new();
+
+/// Adquiere un permiso de Argon2 (fuera del runtime async vía `spawn_blocking`).
+pub async fn adquirir_permiso_argon2()
+-> Result<tokio::sync::OwnedSemaphorePermit, AppError> {
+    let sem = PERMISOS_ARGON2
+        .get_or_init(|| std::sync::Arc::new(tokio::sync::Semaphore::new(4)))
+        .clone();
+    sem.acquire_owned()
+        .await
+        .map_err(|e| AppError::Internal(format!("Semáforo argon2 cerrado: {e}")))
+}
+
+/// Hash de contraseña fuera del worker async, con semáforo de concurrencia.
+pub async fn hash_password_async(password: &str) -> Result<String, AppError> {
+    let _permiso = adquirir_permiso_argon2().await?;
+    let password = password.to_string();
+    tokio::task::spawn_blocking(move || hash_password(&password))
+        .await
+        .map_err(|e| AppError::Internal(format!("Tarea argon2 falló: {e}")))?
 }
 
 fn hash_password(password: &str) -> Result<String, AppError> {

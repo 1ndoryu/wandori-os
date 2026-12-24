@@ -61,7 +61,7 @@ impl From<User> for UserResponse {
 pub struct RegisterRequest {
     #[validate(email(message = "Formato de email inválido"))]
     pub email: String,
-    #[validate(length(min = 8, message = "La contraseña debe tener al menos 8 caracteres"))]
+    #[validate(length(min = 8, max = 128, message = "La contraseña debe tener entre 8 y 128 caracteres"))]
     pub password: String,
 }
 
@@ -70,6 +70,7 @@ pub struct RegisterRequest {
 pub struct LoginRequest {
     #[validate(email)]
     pub email: String,
+    #[validate(length(max = 128, message = "La contraseña supera el máximo"))]
     pub password: String,
 }
 
@@ -94,7 +95,7 @@ pub struct PasswordResetRequest {
 pub struct ConfirmPasswordResetRequest {
     #[validate(length(min = 32, max = 128))]
     pub token: String,
-    #[validate(length(min = 8, message = "La contraseña debe tener al menos 8 caracteres"))]
+    #[validate(length(min = 8, max = 128, message = "La contraseña debe tener entre 8 y 128 caracteres"))]
     pub password: String,
 }
 

@@ -40,6 +40,21 @@ impl SettingsRepository {
         Ok(rows.into_iter().map(|s| (s.key, s.value)).collect())
     }
 
+    /// Lee solo las claves pedidas (sin cargar toda la tabla).
+    pub async fn get_keys(
+        pool: &PgPool,
+        claves: &[&str],
+    ) -> Result<HashMap<String, String>, sqlx::Error> {
+        let keys: Vec<String> = claves.iter().map(|k| (*k).to_string()).collect();
+        let rows = sqlx::query_as::<_, SiteSetting>(
+            "SELECT key, value, updated_at FROM site_settings WHERE key = ANY($1)",
+        )
+        .bind(&keys)
+        .fetch_all(pool)
+        .await?;
+        Ok(rows.into_iter().map(|s| (s.key, s.value)).collect())
+    }
+
     pub async fn get_public(pool: &PgPool) -> Result<HashMap<String, String>, sqlx::Error> {
         let keys: Vec<String> = PUBLIC_SETTING_KEYS
             .iter()
@@ -73,9 +88,19 @@ impl SettingsRepository {
         pool: &PgPool,
         settings: &HashMap<String, String>,
     ) -> Result<(), sqlx::Error> {
-        for (key, value) in settings {
-            Self::upsert(pool, key, value).await?;
+        if settings.is_empty() {
+            return Ok(());
         }
+        /* Un solo statement: UNNEST de claves/valores + ON CONFLICT. */
+        let keys: Vec<String> = settings.keys().cloned().collect();
+        let values: Vec<String> = settings.values().cloned().collect();
+        sqlx::query(
+            "INSERT INTO site_settings (key, value, updated_at) SELECT k, v, NOW() FROM UNNEST($1::text[], $2::text[]) AS t(k, v) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()",
+        )
+        .bind(&keys)
+        .bind(&values)
+        .execute(pool)
+        .await?;
         Ok(())
     }
 }

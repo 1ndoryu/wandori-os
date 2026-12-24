@@ -9,7 +9,7 @@ use crate::errors::AppError;
 use crate::middleware::AdminUser;
 use crate::models::article::{
     Article, ArticlePublic, ArticleQueryParams, CreateArticleRequest, PaginatedArticles,
-    PaginatedArticlesPublic, UpdateArticleRequest,
+    PaginatedArticlesSummary, UpdateArticleRequest,
 };
 use crate::rate_limit::{check_api_rate_limit, CUOTA_ESCRITURA};
 use crate::services::article::ArticleService;
@@ -84,25 +84,22 @@ pub async fn get_article_by_slug(
     path = "/api/articles",
     params(ArticleQueryParams),
     responses(
-        (status = 200, description = "Lista de articulos", body = PaginatedArticlesPublic)
+        (status = 200, description = "Lista de articulos (sin cuerpo)", body = PaginatedArticlesSummary)
     )
 )]
 pub async fn list_articles(
     State(state): State<AppState>,
     Query(params): Query<ArticleQueryParams>,
-) -> Result<Json<PaginatedArticlesPublic>, AppError> {
-    let articles =
-        ArticleService::list(&state.pool, Some("published"), params.page, params.per_page).await?;
-    Ok(Json(PaginatedArticlesPublic {
-        items: articles
-            .items
-            .into_iter()
-            .map(ArticlePublic::from)
-            .collect(),
-        total: articles.total,
-        page: articles.page,
-        per_page: articles.per_page,
-    }))
+) -> Result<Json<PaginatedArticlesSummary>, AppError> {
+    /* Listado sin cuerpo TipTap: el detalle se pide por slug. */
+    let articles = ArticleService::list_summaries(
+        &state.pool,
+        Some("published"),
+        params.page,
+        params.per_page,
+    )
+    .await?;
+    Ok(Json(articles))
 }
 
 /// Listar todos los articulos incluyendo borradores (admin)

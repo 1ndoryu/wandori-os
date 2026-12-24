@@ -1,6 +1,6 @@
 use axum::extract::{ConnectInfo, State};
 use axum::http::header::SET_COOKIE;
-use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
@@ -16,6 +16,7 @@ use argon2::PasswordVerifier;
 use crate::errors::AppError;
 use crate::handlers::dev_mail::DevMailMessage;
 use crate::middleware::AuthUser;
+use crate::rate_limit::ip_cliente;
 use crate::models::user::UserResponse;
 use crate::models::{
     ConfirmPasswordResetRequest, LoginMfaRequired, LoginRequest, PasswordResetRequest,
@@ -27,143 +28,22 @@ use crate::services::session::Session;
 use crate::services::{AuthService, SessionService};
 use crate::AppState;
 
+mod rate_limit;
+mod session_cookies;
+pub(crate) use rate_limit::check_auth_action_rate_limit;
+use rate_limit::check_login_rate_limit;
+pub(crate) use session_cookies::issue_session;
+use session_cookies::{cookie_estatica, CSRF_TOKEN_EXPIRADO, GUEST_GAME_EXPIRADA, SESSION_ID_EXPIRADA};
+
 /// [297A-8] Rate limit: máximo 5 intentos de login por IP por minuto
 const MAX_LOGIN_ATTEMPTS: u8 = 5;
 const RATE_LIMIT_WINDOW_SECS: u64 = 60;
 const MAX_AUTH_ACTION_ATTEMPTS: u8 = 3;
 const AUTH_ACTION_WINDOW_SECS: u64 = 300;
 
-/// Almacén de rate limit por IP (en memoria)
+/// Almac�rn de rate limit por IP (en memoria)
 pub type LoginRateLimit = Mutex<HashMap<String, (u8, Instant)>>;
 pub type AuthActionRateLimit = Mutex<HashMap<String, (u8, Instant)>>;
-
-/// Verifica rate limit para una IP. Retorna Ok(()) si permitido, Err si bloqueado.
-fn check_rate_limit(
-    rate_limit: &AuthActionRateLimit,
-    key: &str,
-    max_attempts: u8,
-    window_secs: u64,
-    message: &'static str,
-) -> Result<(), AppError> {
-    let mut map = rate_limit
-        .lock()
-        .map_err(|e| AppError::Internal(format!("Error verificando rate limit: {e}")))?;
-
-    let now = Instant::now();
-
-    // Limpiar entradas expiradas
-    map.retain(|_, (_, instant)| now.duration_since(*instant).as_secs() < window_secs);
-
-    if let Some((count, first)) = map.get_mut(key) {
-        if now.duration_since(*first).as_secs() >= window_secs {
-            /* Ventana expirada — resetear */
-            map.insert(key.to_string(), (1, now));
-            Ok(())
-        } else if *count >= max_attempts {
-            Err(AppError::Forbidden(message.into()))
-        } else {
-            *count += 1;
-            Ok(())
-        }
-    } else {
-        map.insert(key.to_string(), (1, now));
-        Ok(())
-    }
-}
-
-fn check_login_rate_limit(rate_limit: &LoginRateLimit, ip: &str) -> Result<(), AppError> {
-    check_rate_limit(
-        rate_limit,
-        ip,
-        MAX_LOGIN_ATTEMPTS,
-        RATE_LIMIT_WINDOW_SECS,
-        "Demasiados intentos de login. Intenta de nuevo en un minuto.",
-    )
-}
-
-pub(crate) fn check_auth_action_rate_limit(
-    rate_limit: &AuthActionRateLimit,
-    action: &str,
-    ip: &str,
-) -> Result<(), AppError> {
-    let key = format!("{action}:{ip}");
-    check_rate_limit(
-        rate_limit,
-        &key,
-        MAX_AUTH_ACTION_ATTEMPTS,
-        AUTH_ACTION_WINDOW_SECS,
-        "Demasiadas solicitudes. Intenta de nuevo más tarde.",
-    )
-}
-
-/// Emite sesión opaca + cookies (sesión `HttpOnly`, `CSRF` y expiración de la
-/// identidad invitada del juego) y devuelve la respuesta `204`.
-/// [297A-13] Compartido por el login directo y la verificación de segundo
-/// factor para que ambas rutas construyan exactamente las mismas cookies.
-pub(crate) async fn issue_session(
-    state: &AppState,
-    user_id: Uuid,
-    ip: &str,
-) -> Result<Response, AppError> {
-    let session_result = SessionService::create(&state.pool, user_id, Some(ip), None).await?;
-
-    let mut headers = HeaderMap::new();
-
-    let session_cookie = format!(
-        "session_id={}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}",
-        session_result.raw_token,
-        7 * 24 * 60 * 60, // 7 días
-    );
-    let session_cookie = if state.site_url.starts_with("https") {
-        format!("{session_cookie}; Secure")
-    } else {
-        session_cookie
-    };
-    headers.append(
-        SET_COOKIE,
-        session_cookie
-            .parse()
-            .map_err(|e| AppError::Internal(format!("Error construyendo cookie de sesión: {e}")))?,
-    );
-
-    let csrf_cookie = format!(
-        "csrf_token={}; Path=/; SameSite=Lax; Max-Age={}",
-        session_result.csrf_token,
-        7 * 24 * 60 * 60,
-    );
-    let csrf_cookie = if state.site_url.starts_with("https") {
-        format!("{csrf_cookie}; Secure")
-    } else {
-        csrf_cookie
-    };
-    headers.append(
-        SET_COOKIE,
-        csrf_cookie
-            .parse()
-            .map_err(|e| AppError::Internal(format!("Error construyendo cookie CSRF: {e}")))?,
-    );
-
-    /* [297A-76] Reclamación invitado→cuenta: al autenticarse, la identidad
-     * temporal de juego deja de aplicarse. Se expira la cookie `guest_game`. */
-    headers.append(SET_COOKIE, cookie_estatica(GUEST_GAME_EXPIRADA)?);
-
-    Ok((headers, StatusCode::NO_CONTENT).into_response())
-}
-
-/* Valores CONSTANTES de expiración de cookies. */
-const SESSION_ID_EXPIRADA: &str = "session_id=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
-const CSRF_TOKEN_EXPIRADO: &str = "csrf_token=; Path=/; SameSite=Lax; Max-Age=0";
-const GUEST_GAME_EXPIRADA: &str = "guest_game=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0";
-
-/* Cabecera `Set-Cookie` a partir de un valor constante ya conocido. [por que]
- * Antes cada constante se construía con `"...".parse().expect(..)`: el valor es
- * válido por construcción, así que el pánico era inalcanzable y el gate lo
- * contaba como deuda. Con `from_str` + `?` un fallo imposible se convierte en
- * error HTTP explícito en lugar de pánico, y el valor sale del handler. */
-fn cookie_estatica(valor: &str) -> Result<HeaderValue, AppError> {
-    HeaderValue::from_str(valor)
-        .map_err(|e| AppError::Internal(format!("Error construyendo cookie estática: {e}")))
-}
 
 async fn record_auth_audit(
     state: &AppState,
@@ -193,15 +73,16 @@ async fn record_auth_audit(
 pub async fn register(
     State(state): State<AppState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Json(req): Json<RegisterRequest>,
 ) -> Result<(StatusCode, Json<RegistrationResponse>), AppError> {
-    let ip = addr.ip().to_string();
+    let ip = ip_cliente(&headers, Some(&addr.ip().to_string()));
     check_auth_action_rate_limit(&state.auth_action_rate_limit, "register", &ip)?;
     req.validate()
         .map_err(|e| AppError::Validation(e.to_string()))?;
 
     /* Verificar feature flag de registro */
-    let settings = crate::repositories::settings_repo::SettingsRepository::get_all(&state.pool)
+    let settings = crate::repositories::settings_repo::SettingsRepository::get_keys(&state.pool, &["registration_enabled"])
         .await
         .map_err(|e| AppError::Internal(format!("Error verificando registro: {e}")))?;
     let registration_enabled = settings
@@ -250,9 +131,11 @@ pub async fn register(
 pub async fn verify_email(
     State(state): State<AppState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Json(req): Json<VerifyEmailRequest>,
 ) -> Result<Json<RegistrationResponse>, AppError> {
-    let ip = addr.ip().to_string();
+    let ip = ip_cliente(&headers, Some(&addr.ip().to_string()));
+    check_auth_action_rate_limit(&state.auth_action_rate_limit, "verify-email", &ip)?;
     req.validate()
         .map_err(|e| AppError::Validation(e.to_string()))?;
     let result = AuthService::verify_email(&state.pool, &req.token).await;
@@ -272,9 +155,10 @@ pub async fn verify_email(
 pub async fn request_password_reset(
     State(state): State<AppState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Json(req): Json<PasswordResetRequest>,
 ) -> Result<(StatusCode, Json<RegistrationResponse>), AppError> {
-    let ip = addr.ip().to_string();
+    let ip = ip_cliente(&headers, Some(&addr.ip().to_string()));
     check_auth_action_rate_limit(&state.auth_action_rate_limit, "password-reset", &ip)?;
     req.validate()
         .map_err(|e| AppError::Validation(e.to_string()))?;
@@ -316,9 +200,10 @@ pub async fn request_password_reset(
 pub async fn reset_password(
     State(state): State<AppState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Json(req): Json<ConfirmPasswordResetRequest>,
 ) -> Result<StatusCode, AppError> {
-    let ip = addr.ip().to_string();
+    let ip = ip_cliente(&headers, Some(&addr.ip().to_string()));
     check_auth_action_rate_limit(&state.auth_action_rate_limit, "password-reset-confirm", &ip)?;
     req.validate()
         .map_err(|e| AppError::Validation(e.to_string()))?;
@@ -328,7 +213,7 @@ pub async fn reset_password(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Iniciar sesión — [297A-8] crea sesión opaca en cookie `HttpOnly`
+/// Iniciar sesión O�� [297A-8] crea sesión opaca en cookie `HttpOnly`
 /* [018A-63] El contrato declara 204 (no 200): la sesión viaja en Set-Cookie sin
  * cuerpo, igual que logout/resetPassword. Antes el cliente esperaba 200 y
  * mostraba "credenciales incorrectas" pese al login exitoso. */
@@ -346,17 +231,20 @@ pub async fn reset_password(
 pub async fn login(
     State(state): State<AppState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Json(req): Json<LoginRequest>,
 ) -> Result<Response, AppError> {
     req.validate()
         .map_err(|e| AppError::Validation(e.to_string()))?;
 
     /* [297A-8] Rate limit por IP */
-    let ip = addr.ip().to_string();
-    check_login_rate_limit(&state.login_rate_limit, &ip)?;
+    let ip = ip_cliente(&headers, Some(&addr.ip().to_string()));
+    let clave_login = format!("{ip}:{}", req.email.trim().to_lowercase());
+    check_login_rate_limit(&state.login_rate_limit, &clave_login)?;
 
     /* Verificar credenciales */
-    let Some(user) = UserRepository::find_by_email(&state.pool, &req.email)
+    let Some(user) =
+        UserRepository::find_by_email(&state.pool, &req.email.trim().to_lowercase())
         .await
         .map_err(|e| AppError::Internal(format!("Error buscando usuario: {e}")))?
     else {
@@ -371,13 +259,23 @@ pub async fn login(
         return Err(AppError::Unauthorized);
     };
 
-    let parsed_hash = argon2::PasswordHash::new(&user.password_hash)
-        .map_err(|e| AppError::Internal(format!("Hash almacenado inválido: {e}")))?;
+    /* Argon2 fuera del worker async, con semáforo de concurrencia. */
+    let password_plana = req.password.clone();
+    let hash_guardado = user.password_hash.clone();
+    let _permiso_argon2 = crate::services::auth::adquirir_permiso_argon2().await?;
+    let verificada = tokio::task::spawn_blocking(move || {
+        let parsed = argon2::PasswordHash::new(&hash_guardado)
+            .map_err(|e| AppError::Internal(format!("Hash guardado inválido: {e}")))?;
+        Ok::<bool, AppError>(
+            argon2::Argon2::default()
+                .verify_password(password_plana.as_bytes(), &parsed)
+                .is_ok(),
+        )
+    })
+    .await
+    .map_err(|e| AppError::Internal(format!("Tarea argon2 falló: {e}")))?;
 
-    if argon2::Argon2::default()
-        .verify_password(req.password.as_bytes(), &parsed_hash)
-        .is_err()
-    {
+    if !verificada? {
         crate::repositories::auth_audit_repo::AuthAuditRepository::record(
             &state.pool,
             Some(user.id),
@@ -422,7 +320,7 @@ pub async fn login(
     issue_session(&state, user.id, &ip).await
 }
 
-/// Obtener usuario actual — [297A-8] lee sesión de cookie
+/// Obtener usuario actual O�� [297A-8] lee sesión de cookie
 /* [018A-24] Las rutas de sesión se documentan con la misma cookie opaca que
  * consume el middleware; no se expone token ni contrato Bearer. */
 #[utoipa::path(
@@ -435,18 +333,19 @@ pub async fn login(
     security(("session_cookie" = []))
 )]
 pub async fn me(
-    State(state): State<AppState>,
+    State(_state): State<AppState>,
     auth: AuthUser,
 ) -> Result<Json<UserResponse>, AppError> {
-    let user = UserRepository::find_by_id(&state.pool, auth.user_id)
-        .await
-        .map_err(|e| AppError::Internal(format!("Error buscando usuario: {e}")))?
-        .ok_or(AppError::Unauthorized)?;
-
-    Ok(Json(UserResponse::from(user)))
+    /* El extractor ya cargó el usuario: sin SELECT extra por request. */
+    Ok(Json(UserResponse {
+        id: auth.user_id,
+        email: auth.email,
+        role: auth.role,
+        created_at: auth.created_at,
+    }))
 }
 
-/// Cerrar sesión — [297A-8] revoca sesión y limpia cookies
+/// Cerrar sesión O�� [297A-8] revoca sesión y limpia cookies
 #[utoipa::path(
     post,
     path = "/api/auth/logout",
@@ -479,13 +378,13 @@ pub async fn logout(
     let mut response_headers = HeaderMap::new();
     response_headers.append(SET_COOKIE, cookie_estatica(SESSION_ID_EXPIRADA)?);
     response_headers.append(SET_COOKIE, cookie_estatica(CSRF_TOKEN_EXPIRADO)?);
-    /* [297A-76] El logout también expira la identidad temporal de juego. */
+    /* [297A-76] El logout tambi�rn expira la identidad temporal de juego. */
     response_headers.append(SET_COOKIE, cookie_estatica(GUEST_GAME_EXPIRADA)?);
 
     Ok((response_headers, StatusCode::NO_CONTENT))
 }
 
-/// Listar sesiones activas del usuario — [297A-8]
+/// Listar sesiones activas del usuario O�� [297A-8]
 #[utoipa::path(
     get,
     path = "/api/auth/sessions",
@@ -503,7 +402,7 @@ pub async fn list_sessions(
     Ok(Json(sessions))
 }
 
-/// Revocar una sesión específica — [297A-8]
+/// Revocar una sesión específica O�� [297A-8]
 #[utoipa::path(
     delete,
     path = "/api/auth/sessions/{id}",
@@ -561,6 +460,12 @@ async fn deliver_account_link(
     }
 }
 
+
+
+#[cfg(test)]
+#[path = "auth/tests.rs"]
+mod tests;
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/auth/register", post(register))
@@ -570,14 +475,8 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/login", post(login))
         .route("/auth/mfa/totp/status", get(super::auth_totp::totp_status))
         .route("/auth/mfa/totp/setup", post(super::auth_totp::totp_setup))
-        .route(
-            "/auth/mfa/totp/confirm",
-            post(super::auth_totp::totp_confirm),
-        )
-        .route(
-            "/auth/mfa/totp/disable",
-            post(super::auth_totp::totp_disable),
-        )
+        .route("/auth/mfa/totp/confirm", post(super::auth_totp::totp_confirm))
+        .route("/auth/mfa/totp/disable", post(super::auth_totp::totp_disable))
         .route("/auth/mfa/totp/verify", post(super::auth_totp::mfa_verify))
         .route("/auth/me", get(me))
         .route("/auth/logout", post(logout))
@@ -585,32 +484,3 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/sessions/:id", delete(revoke_session))
 }
 
-#[cfg(test)]
-mod tests {
-    use std::collections::HashMap;
-    use std::sync::Mutex;
-
-    use super::{
-        check_auth_action_rate_limit, check_login_rate_limit, AuthActionRateLimit, LoginRateLimit,
-    };
-
-    #[test]
-    fn auth_action_limit_is_separate_from_login_limit() {
-        let limit: AuthActionRateLimit = Mutex::new(HashMap::new());
-        for _ in 0..3 {
-            assert!(check_auth_action_rate_limit(&limit, "register", "127.0.0.1").is_ok());
-        }
-        assert!(check_auth_action_rate_limit(&limit, "register", "127.0.0.1").is_err());
-        let login_limit: LoginRateLimit = Mutex::new(HashMap::new());
-        assert!(check_login_rate_limit(&login_limit, "127.0.0.1").is_ok());
-    }
-
-    #[test]
-    fn different_auth_actions_do_not_share_a_bucket() {
-        let limit: AuthActionRateLimit = Mutex::new(HashMap::new());
-        for _ in 0..3 {
-            assert!(check_auth_action_rate_limit(&limit, "register", "127.0.0.1").is_ok());
-        }
-        assert!(check_auth_action_rate_limit(&limit, "password-reset", "127.0.0.1").is_ok());
-    }
-}

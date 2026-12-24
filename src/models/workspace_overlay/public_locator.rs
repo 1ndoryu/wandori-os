@@ -11,20 +11,26 @@ pub fn validate_public_locators_in_tree(tree: &JsonValue) -> Result<(), &'static
         .and_then(JsonValue::as_object)
         .ok_or("El release debe contener nodes")?;
     for node in nodes.values() {
-        if let Some(locator) = node.get("publicLocator") {
-            let node_type = node.get("type").and_then(JsonValue::as_str);
-            if !matches!(node_type, Some("resource" | "shortcut")) {
-                return Err("publicLocator solo puede pertenecer a recursos o accesos");
-            }
-            if let Some(requires) = node.get("requires") {
-                if requires.as_str() != Some("public") {
-                    return Err("Un publicLocator solo puede pertenecer a nodos públicos");
-                }
-            }
-            validate_public_locator(Some(locator))?;
-        }
+        validate_node_locator(node)?;
     }
     Ok(())
+}
+
+fn validate_node_locator(node: &JsonValue) -> Result<(), &'static str> {
+    let Some(locator) = node.get("publicLocator") else {
+        return Ok(());
+    };
+    let node_type = node.get("type").and_then(JsonValue::as_str);
+    if !matches!(node_type, Some("resource" | "shortcut")) {
+        return Err("publicLocator solo puede pertenecer a recursos o accesos");
+    }
+    let requires_public = node
+        .get("requires")
+        .is_none_or(|requires| requires.as_str() == Some("public"));
+    if !requires_public {
+        return Err("Un publicLocator solo puede pertenecer a nodos públicos");
+    }
+    validate_public_locator(Some(locator))
 }
 
 pub(super) fn validate_public_locator(value: Option<&JsonValue>) -> Result<(), &'static str> {

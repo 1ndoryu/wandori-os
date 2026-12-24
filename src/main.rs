@@ -50,7 +50,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             config.resend_api_key.as_deref(),
             Some(&dev_mailbox),
             &config.email_from,
-            &std::env::var("SITE_URL").unwrap_or_else(|_| "https://wandori.os".to_string()),
+            &config.site_url,
         )
         .await?;
         println!(
@@ -69,8 +69,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let addr = format!("{}:{}", config.host, config.port);
-    tracing::info!("Servidor iniciando en {addr}");
-    tracing::info!("Swagger UI disponible en http://{addr}/swagger-ui/");
+    tracing::info!("Servidor iniciando en {addr} (entorno {})", config.app_env);
+    if config.app_env == "dev" {
+        tracing::info!("Swagger UI disponible en http://{addr}/swagger-ui/");
+    }
+
+    /* Limpieza horaria de sesiones expiradas (la de arranque no basta). */
+    let pool_cleanup = pool.clone();
+    tokio::spawn(async move {
+        let mut intervalo = tokio::time::interval(std::time::Duration::from_secs(3600));
+        loop {
+            intervalo.tick().await;
+            let _ = glory_backend::services::SessionService::cleanup_expired(&pool_cleanup).await;
+        }
+    });
 
     let app = handlers::create_router(pool, config);
     let listener = tokio::net::TcpListener::bind(&addr).await?;
@@ -79,7 +91,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),
     )
+    .with_graceful_shutdown(esperar_senal_apagado())
     .await?;
 
     Ok(())
+}
+
+/// Apagado graceful: Ctrl+C siempre; SIGTERM además en Unix (deploys).
+#[cfg(unix)]
+async fn esperar_senal_apagado() {
+    match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+        Ok(mut term) => {
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = term.recv() => {}
+            }
+        }
+        Err(_) => {
+            let _ = tokio::signal::ctrl_c().await;
+        }
+    }
+}
+
+#[cfg(not(unix))]
+async fn esperar_senal_apagado() {
+    let _ = tokio::signal::ctrl_c().await;
 }

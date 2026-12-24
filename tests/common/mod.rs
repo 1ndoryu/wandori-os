@@ -3,6 +3,7 @@
 // .sqlx cache ni DATABASE_URL de build): convertir a query!/query_as!
 // romperia el build. Restriccion documentada en PLAN-corregir-1408.md §5.
 //! Helpers compartidos de los tests de integración (modulo common).
+#![allow(dead_code)] // cada crate de test usa un subconjunto de las ayudas
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -38,10 +39,15 @@ pub async fn test_state() -> AppState {
         stripe_secret_key: None,
         stripe_webhook_secret: None,
         site_url: "http://localhost:3000".to_string(),
+        site_name: "Wandori.OS".to_string(),
+        app_env: "dev".to_string(),
+        http_client: reqwest::Client::new(),
+        release_cache: Arc::new(Mutex::new(None)),
         login_rate_limit: Arc::new(Mutex::new(HashMap::new())),
         auth_action_rate_limit: Arc::new(Mutex::new(HashMap::new())),
         api_rate_limit: Arc::new(Mutex::new(HashMap::new())),
         dev_mailbox: Arc::new(Mutex::new(Vec::new())),
+            licensing: glory_backend::config::LicensingConfig::default(),
     }
 }
 
@@ -96,8 +102,7 @@ pub fn admin_request(
     }
     let mut request = builder
         .body(
-            body.map(|value| Body::from(value.to_string()))
-                .unwrap_or_else(Body::empty),
+            body.map_or_else(Body::empty, |value| Body::from(value.to_string())),
         )
         .expect("request construido");
     request
@@ -115,8 +120,7 @@ pub fn public_request(method: &str, uri: &str, body: Option<Value>) -> Request<B
         .header("content-type", "application/json");
     let mut request = builder
         .body(
-            body.map(|value| Body::from(value.to_string()))
-                .unwrap_or_else(Body::empty),
+            body.map_or_else(Body::empty, |value| Body::from(value.to_string())),
         )
         .expect("request público construido");
     request
@@ -140,7 +144,7 @@ pub async fn body_bytes(response: axum::response::Response) -> Vec<u8> {
 }
 
 /// Evento de webhook de prueba (livemode=false) firmado por el propio test.
-pub fn test_event(event_id: &str, event_type: &str, object: Value) -> Value {
+pub fn test_event(event_id: &str, event_type: &str, object: &Value) -> Value {
     json!({
         "id": event_id,
         "type": event_type,

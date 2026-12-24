@@ -25,6 +25,7 @@ use glory_backend::services::commerce_outbox;
 use glory_backend::AppState;
 
 #[tokio::test]
+#[allow(clippy::too_many_lines, clippy::similar_names)] // ciclo de comercio completo en un solo recorrido E2E (order/orders son del dominio)
 async fn ciclo_e2e_comercio_mock_idempotente() {
     let state = test_state().await;
     let router = production_router(&state);
@@ -140,7 +141,7 @@ async fn ciclo_e2e_comercio_mock_idempotente() {
     let completed = test_event(
         &format!("evt_{run_tag}_completed"),
         "checkout.session.completed",
-        json!({
+        &json!({
             "id": session_id,
             "metadata": { "order_id": order_id.to_string() },
             "payment_intent": "pi_test_123456"
@@ -274,7 +275,7 @@ async fn ciclo_e2e_comercio_mock_idempotente() {
     let downloads_json: Value = body_json(response).await;
     assert_eq!(downloads_json.as_array().expect("lista").len(), 1);
     assert!(
-        downloads_json.to_string().contains("token") == false,
+        !downloads_json.to_string().contains("token"),
         "nunca expone el token"
     );
 
@@ -354,7 +355,7 @@ async fn ciclo_e2e_comercio_mock_idempotente() {
     let completed2 = test_event(
         &format!("evt_{run_tag}_completed2"),
         "checkout.session.completed",
-        json!({
+        &json!({
             "id": session2,
             "metadata": { "order_id": order2.to_string() },
             "payment_intent": "pi_test_654321"
@@ -386,7 +387,7 @@ async fn ciclo_e2e_comercio_mock_idempotente() {
     let dispute = test_event(
         &format!("evt_{run_tag}_dispute"),
         "charge.dispute.created",
-        json!({
+        &json!({
             "charge": "ch_test_abc",
             "payment_intent": "pi_test_654321",
             "status": "needs_response"

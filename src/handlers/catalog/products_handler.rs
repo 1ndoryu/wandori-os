@@ -249,7 +249,7 @@ async fn create_stripe_checkout(
         .idempotency_key
         .clone()
         .unwrap_or_else(|| order.id.to_string());
-    let response = reqwest::Client::new()
+    let response = state.http_client.clone()
         .post("https://api.stripe.com/v1/checkout/sessions")
         .header("Authorization", format!("Bearer {stripe_key}"))
         .header("Idempotency-Key", stripe_idempotency)

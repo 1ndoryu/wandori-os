@@ -9,7 +9,7 @@
 //! `published_at` deben mantenerse coherentes en cada transición, y la
 //! despublicación debe limpiar la fecha de publicación (un draft no arrastra
 //! una fecha vieja, y republicar conserva la fecha de PRIMERA publicación).
-//! Necesitan `DATABASE_URL` apuntando a la BD local (glory_backend_wandorius).
+//! Necesitan `DATABASE_URL` apuntando a la BD local (`glory_backend_wandorius`).
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -26,8 +26,6 @@ use uuid::Uuid;
 use glory_backend::handlers::create_router_with_state;
 use glory_backend::services::SessionService;
 use glory_backend::AppState;
-
-const TEST_SECRET: &str = "editorial-cycle-test-secret";
 
 async fn test_state() -> AppState {
     let database_url = std::env::var("DATABASE_URL")
@@ -46,10 +44,15 @@ async fn test_state() -> AppState {
         stripe_secret_key: None,
         stripe_webhook_secret: None,
         site_url: "http://localhost:3000".to_string(),
+        site_name: "Wandori.OS".to_string(),
+        app_env: "dev".to_string(),
+        http_client: reqwest::Client::new(),
+        release_cache: Arc::new(Mutex::new(None)),
         login_rate_limit: Arc::new(Mutex::new(HashMap::new())),
         auth_action_rate_limit: Arc::new(Mutex::new(HashMap::new())),
         api_rate_limit: Arc::new(Mutex::new(HashMap::new())),
         dev_mailbox: Arc::new(Mutex::new(Vec::new())),
+            licensing: glory_backend::config::LicensingConfig::default(),
     }
 }
 
@@ -123,8 +126,7 @@ fn admin_request(
     }
     let mut request = builder
         .body(
-            body.map(|value| Body::from(value.to_string()))
-                .unwrap_or_else(Body::empty),
+            body.map_or_else(Body::empty, |value| Body::from(value.to_string())),
         )
         .expect("request admin construido");
     request
@@ -151,7 +153,7 @@ async fn resource_envelope(state: &AppState, article_id: Uuid) -> (String, Strin
     .expect("envelope del recurso leído")
 }
 
-/// Lee el estado actual del artículo (status + published_at).
+/// Lee el estado actual del artículo (status + `published_at`).
 async fn article_state(
     state: &AppState,
     article_id: Uuid,
@@ -166,6 +168,7 @@ async fn article_state(
 }
 
 #[tokio::test]
+#[allow(clippy::too_many_lines)] // ciclo editorial completo en un solo recorrido E2E
 async fn editorial_cycle_tracks_published_at() {
     let state = test_state().await;
     let router = production_router(&state);

@@ -57,8 +57,10 @@ impl MediaService {
         pool: &PgPool,
         file_type: Option<&str>,
         article_id: Option<Uuid>,
+        limit: i64,
+        offset: i64,
     ) -> Result<Vec<Media>, AppError> {
-        Ok(MediaRepository::list_public(pool, file_type, article_id).await?)
+        Ok(MediaRepository::list_public(pool, file_type, article_id, limit, offset).await?)
     }
 
     /// Listado admin: envelope activo, incluye processing/rejected.
@@ -67,8 +69,13 @@ impl MediaService {
         file_type: Option<&str>,
         article_id: Option<Uuid>,
         asset_state: Option<&str>,
+        limit: i64,
+        offset: i64,
     ) -> Result<Vec<Media>, AppError> {
-        Ok(MediaRepository::list_admin(pool, file_type, article_id, asset_state).await?)
+        Ok(
+            MediaRepository::list_admin(pool, file_type, article_id, asset_state, limit, offset)
+                .await?,
+        )
     }
 
     /// Listado de la papelera (envelope trashed).

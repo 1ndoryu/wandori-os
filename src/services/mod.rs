@@ -1,11 +1,18 @@
 pub mod article;
-mod auth;
+pub mod auth;
+#[path = "notify/commerce.rs"]
 pub mod commerce;
+#[path = "notify/commerce_outbox.rs"]
 pub mod commerce_outbox;
+#[path = "notify/email.rs"]
 pub mod email;
+pub mod almacen;
+pub mod licensing;
 pub mod media_svc;
 mod note;
+#[path = "notify/notification_svc.rs"]
 pub mod notification_svc;
+#[path = "notify/preferences_svc.rs"]
 pub mod preferences_svc;
 pub mod product_svc;
 pub mod project_svc;

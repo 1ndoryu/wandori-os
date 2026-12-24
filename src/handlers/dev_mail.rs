@@ -56,8 +56,9 @@ pub type DevMailbox = Mutex<Vec<DevMailMessage>>;
 pub async fn list_dev_mail(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<DevMailMessage>>, AppError> {
-    /* Fail-closed: en producción nunca se expone el buzón de desarrollo. */
-    if state.resend_api_key.is_some() {
+    /* Gate por entorno: solo APP_ENV=dev expone el buzón, aunque falte la
+     * clave de Resend (en producción la ausencia de clave no abre nada). */
+    if state.app_env != "dev" || state.resend_api_key.is_some() {
         return Err(AppError::NotFound(
             "El buzón de desarrollo no está disponible".into(),
         ));

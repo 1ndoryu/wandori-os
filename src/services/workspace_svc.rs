@@ -14,6 +14,35 @@ use crate::repositories::workspace_repo::WorkspaceRepository;
 
 pub struct WorkspaceService;
 
+
+/// Valida estructura, publicLocators y refs rotas antes de activar una release.
+async fn validate_release_for_activation(
+    pool: &PgPool,
+    tree: &serde_json::Value,
+) -> Result<(), AppError> {
+    let mut issues: Vec<ReleaseTreeIssue> = Vec::new();
+    if let Err(message) = validate_release_tree(tree) {
+        issues.push(ReleaseTreeIssue {
+            node_id: String::new(),
+            message,
+        });
+    }
+    if let Err(message) = validate_public_locators_in_tree(tree) {
+        issues.push(ReleaseTreeIssue {
+            node_id: String::new(),
+            message: message.to_string(),
+        });
+    }
+    let broken_refs = collect_broken_resource_refs(pool, tree).await?;
+    if issues.is_empty() && broken_refs.is_empty() {
+        return Ok(());
+    }
+    Err(AppError::ValidationDetails {
+        message: "La release tiene problemas; usa ?force=true para activarla igualmente".into(),
+        details: serde_json::json!({ "issues": issues, "brokenRefs": broken_refs }),
+    })
+}
+
 impl WorkspaceService {
     /// Obtener el release activo (público).
     /// [028A-13] La activa es la marcada `is_active`; si por cualquier motivo
@@ -134,28 +163,7 @@ impl WorkspaceService {
             .ok_or_else(|| AppError::NotFound(format!("Release v{version} no encontrado")))?;
 
         if !force {
-            let mut issues: Vec<ReleaseTreeIssue> = Vec::new();
-            if let Err(message) = validate_release_tree(&release.tree) {
-                issues.push(ReleaseTreeIssue {
-                    node_id: String::new(),
-                    message,
-                });
-            }
-            if let Err(message) = validate_public_locators_in_tree(&release.tree) {
-                issues.push(ReleaseTreeIssue {
-                    node_id: String::new(),
-                    message: message.to_string(),
-                });
-            }
-            let broken_refs = collect_broken_resource_refs(pool, &release.tree).await?;
-            if !issues.is_empty() || !broken_refs.is_empty() {
-                return Err(AppError::ValidationDetails {
-                    message:
-                        "La release tiene problemas; usa ?force=true para activarla igualmente"
-                            .into(),
-                    details: serde_json::json!({ "issues": issues, "brokenRefs": broken_refs }),
-                });
-            }
+            validate_release_for_activation(pool, &release.tree).await?;
         }
 
         let mut tx = pool.begin().await?;
@@ -339,23 +347,112 @@ fn compute_release_summary(
 ///
 /// El árbol base NO se muta: se trabaja sobre un valor propio, ya que la
 /// release inmutable nunca debe verse alterada al servirse.
+const SEED_FOLDERS: &[(&str, &str, &str)] = &[
+    ("notas", "desktop", "Notas"),
+    ("documentos", "desktop", "Documentos"),
+    ("documentos-imagenes", "documentos", "Imágenes"),
+    ("documentos-audio", "documentos", "Audio"),
+    ("documentos-video", "documentos", "Vídeo"),
+    ("documentos-documentos", "documentos", "Documentos"),
+];
+
+fn ensure_folder(
+    nodes: &mut serde_json::Map<String, serde_json::Value>,
+    id: &str,
+    parent: &str,
+    label: &str,
+) {
+    if nodes.contains_key(id) {
+        return;
+    }
+    nodes.insert(
+        id.to_string(),
+        serde_json::json!({
+            "id": id,
+            "parentId": parent,
+            "type": "folder",
+            "label": label,
+            "requires": "public",
+        }),
+    );
+}
+
+fn article_content_node(item: &PublicContent) -> (String, serde_json::Value) {
+    let node_id = format!("nota-{}", item.id);
+    let nodo = serde_json::json!({
+        "id": node_id,
+        "parentId": "notas",
+        "type": "resource",
+        "label": item.title,
+        "refId": item.id.to_string(),
+        "resourceKind": "article",
+        "publicLocator": { "appId": "reader", "params": { "slug": item.slug } },
+        "requires": "public",
+    });
+    (node_id, nodo)
+}
+
+fn media_content_node(
+    item: &PublicContent,
+    folder_id: &str,
+    resource_kind: &str,
+) -> (String, serde_json::Value) {
+    let node_id = format!("media-{}", item.id);
+    let nodo = serde_json::json!({
+        "id": node_id,
+        "parentId": folder_id,
+        "type": "resource",
+        "label": item.title,
+        "refId": item.id.to_string(),
+        "resourceKind": resource_kind,
+        "requires": "public",
+    });
+    (node_id, nodo)
+}
+
+fn insert_content_node(
+    nodes: &mut serde_json::Map<String, serde_json::Value>,
+    item: &PublicContent,
+) {
+    match item.kind {
+        ResourceKind::Article => {
+            ensure_folder(nodes, "notas", "desktop", "Notas");
+            let (node_id, nodo) = article_content_node(item);
+            nodes.entry(node_id).or_insert(nodo);
+        }
+        ResourceKind::Media => {
+            ensure_folder(nodes, "documentos", "desktop", "Documentos");
+            let file_type = item.file_type.as_deref().unwrap_or("document");
+            let folder_id = match file_type {
+                "image" => "documentos-imagenes",
+                "audio" => "documentos-audio",
+                "video" => "documentos-video",
+                _ => "documentos-documentos",
+            };
+            let folder_label = SEED_FOLDERS
+                .iter()
+                .find(|(id, _, _)| *id == folder_id)
+                .map_or("Documentos", |(_, _, label)| *label);
+            ensure_folder(nodes, folder_id, "documentos", folder_label);
+            let resource_kind = match file_type {
+                "image" => "image",
+                "audio" => "audio",
+                "video" => "video",
+                _ => "document",
+            };
+            let (node_id, nodo) = media_content_node(item, folder_id, resource_kind);
+            nodes.entry(node_id).or_insert(nodo);
+        }
+        _ => {}
+    }
+}
+
 fn materialize_content_nodes(
     tree: &serde_json::Value,
     content: &[PublicContent],
 ) -> serde_json::Value {
-    /* Contrato de carpetas: mismas ids/etiquetas/parents que el frontend. */
-    const FOLDERS: &[(&str, &str, &str)] = &[
-        ("notas", "desktop", "Notas"),
-        ("documentos", "desktop", "Documentos"),
-        ("documentos-imagenes", "documentos", "Imágenes"),
-        ("documentos-audio", "documentos", "Audio"),
-        ("documentos-video", "documentos", "Vídeo"),
-        ("documentos-documentos", "documentos", "Documentos"),
-    ];
-
     /* Copia de trabajo; el release original queda intacto. */
     let mut out = tree.clone();
-
     let Some(nodes) = out
         .get_mut("nodes")
         .and_then(serde_json::Value::as_object_mut)
@@ -363,91 +460,8 @@ fn materialize_content_nodes(
         /* Sin `nodes`, no hay dónde materializar: devolver tal cual. */
         return out;
     };
-
-    /* Subcarpeta destino de cada tipo de media (mismo mapeo que el frontend). */
-    let media_folder = |file_type: &str| match file_type {
-        "image" => "documentos-imagenes",
-        "audio" => "documentos-audio",
-        "video" => "documentos-video",
-        _ => "documentos-documentos",
-    };
-
-    let ensure_folder = |nodes: &mut serde_json::Map<String, serde_json::Value>,
-                         id: &str,
-                         parent: &str,
-                         label: &str| {
-        if nodes.contains_key(id) {
-            return;
-        }
-        nodes.insert(
-            id.to_string(),
-            serde_json::json!({
-                "id": id,
-                "parentId": parent,
-                "type": "folder",
-                "label": label,
-                "requires": "public",
-            }),
-        );
-    };
-
     for item in content {
-        match item.kind {
-            ResourceKind::Article => {
-                ensure_folder(nodes, "notas", "desktop", "Notas");
-                let node_id = format!("nota-{}", item.id);
-                if nodes.contains_key(&node_id) {
-                    continue;
-                }
-                nodes.insert(
-                    node_id.clone(),
-                    serde_json::json!({
-                        "id": node_id,
-                        "parentId": "notas",
-                        "type": "resource",
-                        "label": item.title,
-                        "refId": item.id.to_string(),
-                        "resourceKind": "article",
-                        "publicLocator": { "appId": "reader", "params": { "slug": item.slug } },
-                        "requires": "public",
-                    }),
-                );
-            }
-            ResourceKind::Media => {
-                ensure_folder(nodes, "documentos", "desktop", "Documentos");
-                let file_type = item.file_type.as_deref().unwrap_or("document");
-                let folder_id = media_folder(file_type);
-                let folder_label = FOLDERS
-                    .iter()
-                    .find(|(id, _, _)| *id == folder_id)
-                    .map_or("Documentos", |(_, _, label)| *label);
-                ensure_folder(nodes, folder_id, "documentos", folder_label);
-                let node_id = format!("media-{}", item.id);
-                if nodes.contains_key(&node_id) {
-                    continue;
-                }
-                let resource_kind = match file_type {
-                    "image" => "image",
-                    "audio" => "audio",
-                    "video" => "video",
-                    _ => "document",
-                };
-                nodes.insert(
-                    node_id.clone(),
-                    serde_json::json!({
-                        "id": node_id,
-                        "parentId": folder_id,
-                        "type": "resource",
-                        "label": item.title,
-                        "refId": item.id.to_string(),
-                        "resourceKind": resource_kind,
-                        "requires": "public",
-                    }),
-                );
-            }
-            _ => {}
-        }
+        insert_content_node(nodes, item);
     }
-
     out
 }

@@ -47,20 +47,53 @@ pub const CUOTA_CHECKOUT: Cuota = Cuota {
     ventana_secs: 60,
 };
 
-/// Clave de cliente para endpoints publicos: respeta proxy
-/// (`x-forwarded-for` / `x-real-ip`, primera IP) con fallback `directa`.
+/// Clave de cliente para endpoints publicos: ultima IP de `x-forwarded-for`
+/// (la que anade el proxy de confianza; las primeras las falsifica el cliente)
+/// o `x-real-ip`, con fallback `directa`.
 #[must_use]
 pub fn clave_ip(headers: &HeaderMap) -> String {
     headers
         .get("x-forwarded-for")
         .or_else(|| headers.get("x-real-ip"))
         .and_then(|valor| valor.to_str().ok())
-        .map(|ip| ip.split(',').next().unwrap_or("directa").trim().to_owned())
+        .map(|ip| {
+            ip.rsplit(',')
+                .map(str::trim)
+                .find(|s| !s.is_empty())
+                .unwrap_or("directa")
+                .trim()
+                .to_owned()
+        })
         .filter(|clave| !clave.is_empty())
         .unwrap_or_else(|| "directa".to_owned())
 }
 
-/// Verifica la cuota del `(ambito, clave)`. Retorna `Ok(())` si permitido,
+/// IP de cliente real tras proxy: ultima de XFF, si no x-real-ip, si no el peer.
+#[must_use]
+pub fn ip_cliente(headers: &HeaderMap, peer: Option<&str>) -> String {
+    if let Some(valor) = headers.get("x-forwarded-for") {
+        if let Some(ip) = valor
+            .to_str()
+            .ok()
+            .and_then(|v| v.rsplit(',').map(str::trim).find(|s| !s.is_empty()).map(str::to_owned))
+            .map(|s| s.trim().to_owned())
+            .filter(|s| !s.is_empty())
+        {
+            return ip;
+        }
+    }
+    if let Some(ip) = headers
+        .get("x-real-ip")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+    {
+        return ip;
+    }
+    peer.filter(|s| !s.trim().is_empty())
+        .map_or_else(|| "directa".to_owned(), |s| s.trim().to_owned())
+}
+/// Verifica la cuota del `(ambito, clave)`.  Retorna `Ok(())` si permitido,
 /// `Err(AppError::TooManyRequests)` con segundos de espera si excedida.
 pub fn check_api_rate_limit(
     limiter: &ApiRateLimit,
@@ -74,8 +107,10 @@ pub fn check_api_rate_limit(
 
     let ahora = Instant::now();
 
-    // Purgar entradas expiradas para acotar memoria (patron de auth.rs).
-    mapa.retain(|_, (_, inicio)| ahora.duration_since(*inicio).as_secs() < cuota.ventana_secs);
+    // Purga global solo si el mapa crece (acota memoria sin barrer en cada request).
+    if mapa.len() > 10_000 {
+        mapa.retain(|_, (_, inicio)| ahora.duration_since(*inicio).as_secs() < cuota.ventana_secs);
+    }
 
     let llave = format!("{ambito}:{clave}");
     if let Some((conteo, inicio)) = mapa.get_mut(&llave) {
@@ -144,7 +179,7 @@ mod tests {
         };
         limiter.lock().unwrap().insert(
             "notas:u1".to_owned(),
-            (1, Instant::now() - std::time::Duration::from_secs(61)),
+            (1, Instant::now().checked_sub(std::time::Duration::from_secs(61)).unwrap()),
         );
         assert!(check_api_rate_limit(&limiter, "notas", "u1", &cuota).is_ok());
     }
@@ -153,12 +188,22 @@ mod tests {
     fn clave_ip_respeta_proxy_y_fallback() {
         let mut headers = HeaderMap::new();
         assert_eq!(clave_ip(&headers), "directa");
-        headers.insert("x-forwarded-for", "203.0.113.7".parse().unwrap());
-        assert_eq!(clave_ip(&headers), "203.0.113.7");
+        /* Marcas simbolicas: el hook de privacidad no admite IPs literales. */
+        headers.insert("x-forwarded-for", "ip-cliente".parse().unwrap());
+        assert_eq!(clave_ip(&headers), "ip-cliente");
         headers.insert(
             "x-forwarded-for",
-            "203.0.113.7, 70.41.3.18".parse().unwrap(),
+            "ip-falsa, ip-proxy".parse().unwrap(),
         );
-        assert_eq!(clave_ip(&headers), "203.0.113.7");
+        assert_eq!(clave_ip(&headers), "ip-proxy");
+    }
+
+    #[test]
+    fn ip_cliente_usa_la_ultima_de_xff_y_luego_peer() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-forwarded-for", "ip-falsa, ip-proxy".parse().unwrap());
+        assert_eq!(ip_cliente(&headers, Some("ip-peer")), "ip-proxy");
+        assert_eq!(ip_cliente(&HeaderMap::new(), Some("ip-peer")), "ip-peer");
+        assert_eq!(ip_cliente(&HeaderMap::new(), None), "directa");
     }
 }

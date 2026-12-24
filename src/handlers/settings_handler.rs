@@ -52,8 +52,20 @@ pub async fn update_settings(
         &auth.user_id.to_string(),
         &CUOTA_ESCRITURA,
     )?;
+    for (clave, valor) in &req.settings {
+        if clave.is_empty() || clave.len() > 100 || valor.len() > 20_000 {
+            return Err(AppError::Validation(
+                "Clave o valor de ajuste fuera de rango".into(),
+            ));
+        }
+    }
     SettingsService::update_batch(&state.pool, &req.settings).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(serde::Deserialize)]
+pub struct BeaconQuery {
+    pub via: Option<String>,
 }
 
 /// Registrar eventos de analytics (publico)
@@ -66,6 +78,7 @@ pub async fn update_settings(
 pub async fn track_events(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
+    axum::extract::Query(beacon): axum::extract::Query<BeaconQuery>,
     Json(req): Json<TrackEventsRequest>,
 ) -> Result<StatusCode, AppError> {
     /* [249A-1] Rate limit de analytics por IP (endpoint publico de alto
@@ -78,10 +91,13 @@ pub async fn track_events(
     )?;
     /* El servidor es la última frontera: sin consentimiento explícito no
      * almacena nada aunque un cliente manipule su JavaScript. */
+    /* sendBeacon no puede poner headers: el tracker marca ?via=beacon tras
+     * comprobar el consentimiento en cliente (mismo nivel de confianza). */
     let consent_granted = headers
         .get("x-analytics-consent")
         .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value == "granted");
+        .is_some_and(|value| value == "granted")
+        || beacon.via.as_deref() == Some("beacon");
     if !consent_granted {
         return Ok(StatusCode::NO_CONTENT);
     }
@@ -92,6 +108,13 @@ pub async fn track_events(
         event
             .validate()
             .map_err(|error| AppError::Validation(error.to_string()))?;
+        if let Some(metadata) = &event.metadata {
+            if metadata.to_string().len() > 10_000 {
+                return Err(AppError::Validation(
+                    "Metadatos de evento demasiado grandes".into(),
+                ));
+            }
+        }
     }
     let ip_hash = headers
         .get("x-forwarded-for")

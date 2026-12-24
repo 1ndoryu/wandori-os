@@ -50,7 +50,7 @@ impl UserRepository {
     pub async fn find_by_email(pool: &PgPool, email: &str) -> Result<Option<User>, sqlx::Error> {
         sqlx::query_as::<_, User>(
             "SELECT id, email, password_hash, role, status, created_at \
-             FROM users WHERE email = $1 AND status = 'active'",
+             FROM users WHERE lower(email) = lower($1) AND status = 'active'",
         )
         .bind(email)
         .fetch_optional(pool)
@@ -113,7 +113,42 @@ impl UserRepository {
         .bind(id)
         .fetch_optional(pool)
         .await?;
-        Ok(row.map(|(secret, enabled)| TotpState { secret, enabled }))
+        let mut state = row.map(|(secret, enabled)| TotpState {
+            secret,
+            enabled,
+            last_used_step: None,
+        });
+        if let Some(s) = state.as_mut() {
+            s.last_used_step = Self::totp_last_step(pool, id).await.unwrap_or(None);
+        }
+        Ok(state)
+    }
+
+    /// Paso TOTP ya usado; si la columna aun no existe (pre-migracion), None.
+    pub async fn totp_last_step(pool: &PgPool, id: Uuid) -> Result<Option<i64>, sqlx::Error> {
+        let row = sqlx::query_as::<_, (Option<i64>,)>("SELECT totp_last_used_step FROM users WHERE id = $1")
+        .bind(id)
+        .fetch_optional(pool)
+        .await;
+        match row {
+            Ok(r) => Ok(r.and_then(|(v,)| v)),
+            Err(_) => Ok(None),
+        }
+    }
+
+    /// Registra el paso aceptado; false si ya se uso ese paso o uno mayor.
+    /// Sin columna (pre-migracion) acepta y no persiste (la migracion lo activa).
+    pub async fn registrar_step_totp(pool: &PgPool, id: Uuid, step: i64) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query("UPDATE users SET totp_last_used_step = $2 WHERE id = $1 AND status = 'active' AND (totp_last_used_step IS NULL OR totp_last_used_step < $2)")
+        .bind(id)
+        .bind(step)
+        .execute(pool)
+        .await;
+        match result {
+            Ok(r) => Ok(r.rows_affected() > 0),
+            Err(e) if e.to_string().contains("totp_last_used_step") => Ok(true),
+            Err(e) => Err(e),
+        }
     }
 
     pub async fn is_totp_enabled(pool: &PgPool, id: Uuid) -> Result<bool, sqlx::Error> {
@@ -169,4 +204,6 @@ impl UserRepository {
 pub struct TotpState {
     pub secret: Option<String>,
     pub enabled: bool,
+    /// Ultimo paso TOTP aceptado (anti-replay); None pre-migracion o sin uso.
+    pub last_used_step: Option<i64>,
 }

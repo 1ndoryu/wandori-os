@@ -7,7 +7,7 @@
 //! notificación, sin duplicados al reintentar), dedupe (el índice único parcial
 //! no admite dos avisos para la misma versión) y aislamiento por cuenta
 //! (marcar leída una cuenta no afecta a las demás).
-//! Necesitan `DATABASE_URL` apuntando a la BD local (glory_backend_wandorius).
+//! Necesitan `DATABASE_URL` apuntando a la BD local (`glory_backend_wandorius`).
 
 use std::sync::OnceLock;
 

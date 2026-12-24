@@ -111,20 +111,45 @@ pub fn current_code(secret_base32: &str) -> String {
     code_at(&bytes, current_counter()).unwrap_or_default()
 }
 
-/// Verifica un código de 6 dígitos contra el secreto con ventana de ±1 paso.
+/// Comparacion en tiempo constante (misma longitud ya validada por el llamador).
 #[must_use]
-pub fn verify(secret_base32: &str, code: &str) -> bool {
-    let Some(bytes) = decode_base32(secret_base32) else {
+pub fn comparacion_constante(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
         return false;
-    };
+    }
+    let mut diff = 0_u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+/// Verifica y devuelve el paso (counter) que coincidio; None si ninguno.
+/// Evaluar la ventana completa evita filtrar que paso acerto por timing.
+#[must_use]
+pub fn verificar_con_step(secret_base32: &str, code: &str) -> Option<i64> {
+    let bytes = decode_base32(secret_base32)?;
     let code = code.trim();
     if code.len() != 6 || !code.bytes().all(|b| b.is_ascii_digit()) {
-        return false;
+        return None;
     }
     let counter = current_counter();
     let window = u64::from(WINDOW);
-    (counter.saturating_sub(window)..=counter.saturating_add(window))
-        .any(|step| code_at(&bytes, step).as_deref() == Some(code))
+    let mut hallado: Option<i64> = None;
+    for step in counter.saturating_sub(window)..=counter.saturating_add(window) {
+        let coincide = code_at(&bytes, step)
+            .is_some_and(|cand| comparacion_constante(cand.as_bytes(), code.as_bytes()));
+        if coincide && hallado.is_none() {
+            hallado = i64::try_from(step).ok();
+        }
+    }
+    hallado
+}
+
+/// Verifica un codigo de 6 digitos contra el secreto con ventana de ±1 paso.
+#[must_use]
+pub fn verify(secret_base32: &str, code: &str) -> bool {
+    verificar_con_step(secret_base32, code).is_some()
 }
 
 /// URI de aprovisionamiento `otpauth://` para apps autenticadoras.
@@ -139,7 +164,10 @@ pub fn otpauth_uri(secret_base32: &str, account_email: &str, issuer: &str) -> St
 
 #[cfg(test)]
 mod tests {
-    use super::{current_code, decode_base32, encode_base32, generate_secret, otpauth_uri, verify};
+    use super::{
+        comparacion_constante, current_code, decode_base32, encode_base32, generate_secret,
+        otpauth_uri, verificar_con_step, verify,
+    };
 
     #[test]
     fn base32_roundtrip_preserves_secret() {
@@ -166,6 +194,17 @@ mod tests {
         assert!(!verify(&secret, "000000"));
         assert!(!verify(&secret, "12345"));
         assert!(!verify(&secret, "abcdef"));
+    }
+
+    #[test]
+    fn verificar_con_step_devuelve_paso_y_constante_compara() {
+        let secret = generate_secret().expect("entropia disponible en tests");
+        let code = current_code(&secret);
+        assert!(verificar_con_step(&secret, &code).is_some());
+        assert!(verificar_con_step(&secret, "000001").is_none() || code == "000001");
+        assert!(comparacion_constante(b"123456", b"123456"));
+        assert!(!comparacion_constante(b"123456", b"123457"));
+        assert!(!comparacion_constante(b"12345", b"123456"));
     }
 
     #[test]

@@ -120,7 +120,7 @@ pub struct PublishReleaseRequest {
 }
 
 /// Response pública del release activo.
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct WorkspaceReleasePublic {
     pub version: i32,
     #[schema(value_type = Object)]

@@ -166,7 +166,7 @@ mod tests {
 
     #[test]
     fn distingue_url_omitida_nula_y_con_valor() {
-        let omitted: UpdateProjectRequest = serde_json::from_str(r#"{}"#).unwrap();
+        let omitted: UpdateProjectRequest = serde_json::from_str(r"{}").unwrap();
         assert_eq!(omitted.url, ProjectUrlUpdate::Unchanged);
 
         let cleared: UpdateProjectRequest = serde_json::from_str(r#"{"url":null}"#).unwrap();
@@ -220,11 +220,11 @@ mod tests {
 
         let admin = serde_json::to_value(ProjectAdminResponse::from(&project)).unwrap();
         assert_eq!(
-            admin.get("sort_order").and_then(|value| value.as_i64()),
+            admin.get("sort_order").and_then(serde_json::Value::as_i64),
             Some(7)
         );
         assert_eq!(
-            admin.get("is_visible").and_then(|value| value.as_bool()),
+            admin.get("is_visible").and_then(serde_json::Value::as_bool),
             Some(true)
         );
     }
@@ -233,7 +233,7 @@ mod tests {
      * cadena (reemplazar) — mismo contrato semántico que la URL. */
     #[test]
     fn portada_distingue_omitida_nula_y_con_valor() {
-        let omitted: UpdateProjectRequest = serde_json::from_str(r#"{}"#).unwrap();
+        let omitted: UpdateProjectRequest = serde_json::from_str(r"{}").unwrap();
         assert_eq!(omitted.cover_image, None);
 
         let cleared: UpdateProjectRequest =

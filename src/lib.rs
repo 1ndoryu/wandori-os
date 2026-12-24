@@ -14,7 +14,7 @@ pub mod repositories;
 pub mod services;
 
 use sqlx::PgPool;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use crate::handlers::auth::{AuthActionRateLimit, LoginRateLimit};
 use crate::handlers::dev_mail::DevMailbox;
@@ -30,6 +30,13 @@ pub struct AppState {
     pub stripe_secret_key: Option<String>,
     pub stripe_webhook_secret: Option<String>,
     pub site_url: String,
+    /// Marca visible (`SITE_NAME`) y entorno resuelto (dev/production).
+    pub site_name: String,
+    pub app_env: String,
+    /// Cliente HTTP compartido (checkout, reembolsos, email): un solo pool.
+    pub http_client: reqwest::Client,
+    /// Cache del release activo: (version, release) hasta publicar/activar otro.
+    pub release_cache: Arc<Mutex<Option<(i32, crate::models::workspace::WorkspaceReleasePublic)>>>,
     /// [297A-8] Rate limit para login por IP
     pub login_rate_limit: Arc<LoginRateLimit>,
     /// Rate limit independiente para registro y recuperación por IP
@@ -38,6 +45,8 @@ pub struct AppState {
     pub api_rate_limit: Arc<ApiRateLimit>,
     /// [297A-13] Buzón de correo mockeado en desarrollo (fail-closed en prod)
     pub dev_mailbox: Arc<DevMailbox>,
+    /// [UNIF-2026-12-24] Licencias/suscripciones VST trasplantadas (WANDORIUS).
+    pub licensing: crate::config::LicensingConfig,
 }
 
 impl AppState {

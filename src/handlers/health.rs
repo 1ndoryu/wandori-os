@@ -1,3 +1,5 @@
+use axum::extract::State;
+use axum::http::StatusCode;
 use axum::routing::get;
 use axum::{Json, Router};
 use serde::Serialize;
@@ -11,7 +13,7 @@ pub struct HealthResponse {
     pub version: String,
 }
 
-/// Endpoint de health check — siempre público
+/// Endpoint de health check - siempre público
 #[utoipa::path(
     get,
     path = "/api/health",
@@ -26,6 +28,17 @@ pub async fn health_check() -> Json<HealthResponse> {
     })
 }
 
+/// Readiness: verifica la BD con timeout corto (503 si no responde).
+pub async fn health_ready(State(state): State<AppState>) -> StatusCode {
+    let ping = sqlx::query("SELECT 1").execute(&state.pool);
+    match tokio::time::timeout(std::time::Duration::from_secs(2), ping).await {
+        Ok(Ok(_)) => StatusCode::OK,
+        _ => StatusCode::SERVICE_UNAVAILABLE,
+    }
+}
+
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/health", get(health_check))
+    Router::new()
+        .route("/health", get(health_check))
+        .route("/health/ready", get(health_ready))
 }

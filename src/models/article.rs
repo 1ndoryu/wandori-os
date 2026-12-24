@@ -121,6 +121,27 @@ impl From<Article> for ArticlePublic {
     }
 }
 
+/// DTO de listado publico: sin el cuerpo `TipTap` (el detalle va por /:slug).
+#[derive(Debug, Serialize, ToSchema, sqlx::FromRow)]
+pub struct ArticleSummary {
+    pub id: Uuid,
+    pub title: String,
+    pub slug: String,
+    pub excerpt: String,
+    pub cover_image: Option<String>,
+    pub is_pinned: bool,
+    pub published_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PaginatedArticlesSummary {
+    pub items: Vec<ArticleSummary>,
+    pub total: i64,
+    pub page: i64,
+    pub per_page: i64,
+}
 /// Query params para listar articulos
 #[derive(Debug, Deserialize, IntoParams)]
 pub struct ArticleQueryParams {

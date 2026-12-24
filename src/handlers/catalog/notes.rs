@@ -1,3 +1,6 @@
+/* DEPRECADO (AUD F5, 2026-12-24): las notas legacy quedan retiradas del
+ * contrato nuevo; se conservan las rutas hasta que ningun cliente las use
+ * (verificado en frontend) y entonces se eliminan con su tabla. */
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};

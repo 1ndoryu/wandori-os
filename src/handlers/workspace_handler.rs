@@ -40,8 +40,23 @@ pub struct ActivateReleaseQuery {
 pub async fn get_active_release(
     State(state): State<AppState>,
 ) -> Result<Json<WorkspaceReleasePublic>, AppError> {
+    /* Cache por proceso: publicar/activar en este proceso la invalida. */
+    if let Ok(guard) = state.release_cache.lock() {
+        if let Some((_, cached)) = guard.as_ref() {
+            return Ok(Json((*cached).clone()));
+        }
+    }
     let release = WorkspaceService::get_active_release(&state.pool).await?;
+    if let Ok(mut guard) = state.release_cache.lock() {
+        *guard = Some((release.version, release.clone()));
+    }
     Ok(Json(release))
+}
+
+fn invalidar_cache_release(state: &AppState) {
+    if let Ok(mut guard) = state.release_cache.lock() {
+        *guard = None;
+    }
 }
 
 /// Obtener un release por versión (admin — rollback).
@@ -108,6 +123,7 @@ pub async fn publish_release(
         &CUOTA_ESCRITURA,
     )?;
     let release = WorkspaceService::publish(&state.pool, req.tree, admin.user_id).await?;
+    invalidar_cache_release(&state);
     Ok((axum::http::StatusCode::CREATED, Json(release)))
 }
 
@@ -195,10 +211,12 @@ pub async fn activate_release(
     let release =
         WorkspaceService::activate_version(&state.pool, version, query.force.unwrap_or(false))
             .await?;
+    invalidar_cache_release(&state);
     Ok(Json(release))
 }
 
 pub fn routes() -> Router<AppState> {
+    /* Publicar un release puede superar el límite global de 256 KB. */
     Router::new()
         .route("/workspace/release", get(get_active_release))
         .route("/admin/workspace/control", get(get_workspace_control))
@@ -216,4 +234,5 @@ pub fn routes() -> Router<AppState> {
             post(activate_release),
         )
         .route("/admin/workspace/publish", post(publish_release))
+        .layer(axum::extract::DefaultBodyLimit::max(8 * 1024 * 1024))
 }

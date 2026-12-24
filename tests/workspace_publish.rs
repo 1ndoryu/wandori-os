@@ -5,7 +5,7 @@
 //! Tests de integración del guard de coherencia de releases del workspace.
 //! [028A-11] Verifican: validación estructural del árbol, refs de recursos
 //! rotos (422 con detalle), cálculo del summary/diff y contrato de listado.
-//! Necesitan `DATABASE_URL` apuntando a la BD local (glory_backend_wandorius).
+//! Necesitan `DATABASE_URL` apuntando a la BD local (`glory_backend_wandorius`).
 
 use std::sync::OnceLock;
 
@@ -282,7 +282,7 @@ async fn publish_accepts_valid_tree_and_computes_summary() {
         .unwrap_or_default();
     let removed = summary["removed"].as_array().expect("removed lista");
     for prev_id in prev_nodes.keys() {
-        if !tree["nodes"].get(prev_id).is_some() {
+        if tree["nodes"].get(prev_id).is_none() {
             assert!(
                 removed.contains(&json!(prev_id)),
                 "removed debe incluir {prev_id}: {summary:?}"

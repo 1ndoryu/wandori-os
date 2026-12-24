@@ -3,7 +3,8 @@ use uuid::Uuid;
 
 use crate::errors::AppError;
 use crate::models::article::{
-    Article, CreateArticleRequest, PaginatedArticles, UpdateArticleRequest,
+    Article, CreateArticleRequest, PaginatedArticles, PaginatedArticlesSummary,
+    UpdateArticleRequest,
 };
 use crate::models::resource::{
     CreateResourceParams, EditorialState, ResourceKind, VisibilityState,
@@ -116,17 +117,16 @@ impl ArticleService {
     }
 
     /// [297A-10] Asignar alias de sistema a un artículo (admin).
-    /// Verifica que el alias no esté en uso por otro artículo.
+    /// Verifica que el alias no estár en uso por otro artículo.
     pub async fn set_alias(pool: &PgPool, id: Uuid, alias: Option<&str>) -> Result<(), AppError> {
         /* Verificar unicidad si se asigna un alias */
         if let Some(a) = alias {
-            if let Some(existing) = ArticleRepository::find_by_system_alias(pool, a).await? {
-                if existing.id != id {
-                    return Err(AppError::Conflict(format!(
-                        "El alias '{}' ya está asignado al artículo '{}'",
-                        a, existing.title
-                    )));
-                }
+            let ocupado = ArticleRepository::find_by_system_alias(pool, a).await?;
+            if let Some(existing) = ocupado.filter(|existing| existing.id != id) {
+                return Err(AppError::Conflict(format!(
+                    "El alias '{}' ya está asignado al artículo '{}'",
+                    a, existing.title
+                )));
             }
         }
         if !ArticleRepository::set_system_alias(pool, id, alias).await? {
@@ -153,6 +153,7 @@ impl ArticleService {
         })
     }
 
+    // El deref explícito documenta que la transacción se reutiliza como conexión.
     #[allow(clippy::explicit_auto_deref)]
     pub async fn update(
         pool: &PgPool,
@@ -220,6 +221,24 @@ impl ArticleService {
     }
 
     /// [028A-12] Lista paginada de la papelera (admin).
+    /// Listado publico sin cuerpo `TipTap` (DTO resumen).
+    pub async fn list_summaries(
+        pool: &PgPool,
+        status: Option<&str>,
+        page: i64,
+        per_page: i64,
+    ) -> Result<PaginatedArticlesSummary, AppError> {
+        let per_page = per_page.clamp(1, 100);
+        let page = page.max(1);
+        let (items, total) =
+            ArticleRepository::list_summaries(pool, status, page, per_page).await?;
+        Ok(PaginatedArticlesSummary {
+            items,
+            total,
+            page,
+            per_page,
+        })
+    }
     pub async fn list_trashed(
         pool: &PgPool,
         page: i64,

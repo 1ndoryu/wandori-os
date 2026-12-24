@@ -1,5 +1,5 @@
 use axum::extract::{ConnectInfo, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use axum::Json;
 use std::net::SocketAddr;
@@ -9,7 +9,7 @@ use crate::errors::AppError;
 use crate::middleware::AuthUser;
 use crate::models::{MfaVerifyRequest, TotpCodeRequest, TotpSetupResponse, TotpStatusResponse};
 use crate::repositories::auth_audit_repo::AuthAuditRepository;
-use crate::repositories::UserRepository;
+use crate::rate_limit::ip_cliente;
 use crate::services::AuthService;
 use crate::AppState;
 
@@ -47,13 +47,19 @@ pub async fn totp_status(
 )]
 pub async fn totp_setup(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     auth: AuthUser,
 ) -> Result<Json<TotpSetupResponse>, AppError> {
-    let user = UserRepository::find_by_id(&state.pool, auth.user_id)
-        .await?
-        .ok_or(AppError::Unauthorized)?;
+    let ip = ip_cliente(&headers, Some(&addr.ip().to_string()));
+    check_auth_action_rate_limit(
+        &state.auth_action_rate_limit,
+        "totp-setup",
+        &format!("{}:{ip}", auth.user_id),
+    )?;
     Ok(Json(
-        AuthService::begin_totp_setup(&state.pool, auth.user_id, &user.email).await?,
+        AuthService::begin_totp_setup(&state.pool, auth.user_id, &auth.email, &state.site_name)
+            .await?,
     ))
 }
 
@@ -71,11 +77,19 @@ pub async fn totp_setup(
 )]
 pub async fn totp_confirm(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     auth: AuthUser,
     Json(req): Json<TotpCodeRequest>,
 ) -> Result<StatusCode, AppError> {
     req.validate()
         .map_err(|e| AppError::Validation(e.to_string()))?;
+    let ip = ip_cliente(&headers, Some(&addr.ip().to_string()));
+    check_auth_action_rate_limit(
+        &state.auth_action_rate_limit,
+        "totp-confirm",
+        &format!("{}:{ip}", auth.user_id),
+    )?;
     AuthService::confirm_totp(&state.pool, auth.user_id, &req.code).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -94,11 +108,19 @@ pub async fn totp_confirm(
 )]
 pub async fn totp_disable(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     auth: AuthUser,
     Json(req): Json<TotpCodeRequest>,
 ) -> Result<StatusCode, AppError> {
     req.validate()
         .map_err(|e| AppError::Validation(e.to_string()))?;
+    let ip = ip_cliente(&headers, Some(&addr.ip().to_string()));
+    check_auth_action_rate_limit(
+        &state.auth_action_rate_limit,
+        "totp-disable",
+        &format!("{}:{ip}", auth.user_id),
+    )?;
     AuthService::disable_totp(&state.pool, auth.user_id, &req.code).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -117,9 +139,10 @@ pub async fn totp_disable(
 pub async fn mfa_verify(
     State(state): State<AppState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Json(req): Json<MfaVerifyRequest>,
 ) -> Result<Response, AppError> {
-    let ip = addr.ip().to_string();
+    let ip = ip_cliente(&headers, Some(&addr.ip().to_string()));
     check_auth_action_rate_limit(&state.auth_action_rate_limit, "mfa-verify", &ip)?;
     req.validate()
         .map_err(|e| AppError::Validation(e.to_string()))?;

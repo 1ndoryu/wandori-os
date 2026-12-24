@@ -23,6 +23,28 @@ fn escape_html(value: &str) -> String {
         .replace('\'', "&#39;")
 }
 
+/// Cliente HTTP compartido para Resend (un solo pool en todo el proceso).
+fn cliente_resend() -> &'static reqwest::Client {
+    static CLIENTE: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    CLIENTE.get_or_init(|| {
+        reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(15))
+            .connect_timeout(std::time::Duration::from_secs(5))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new())
+    })
+}
+
+/// Marca del pie derivada del host del enlace (sin dominio fijo en código).
+fn marca_desde_url(url: &str) -> String {
+    url.split("://")
+        .nth(1)
+        .and_then(|resto| resto.split(['/', ':', '?', '#']).next())
+        .filter(|h| !h.is_empty())
+        .unwrap_or("wandori.os")
+        .to_string()
+}
+
 pub struct EmailService;
 
 impl EmailService {
@@ -47,7 +69,7 @@ impl EmailService {
             subject: subject.to_string(),
             html,
         };
-        let response = reqwest::Client::new()
+        let response = cliente_resend().clone()
             .post("https://api.resend.com/emails")
             .header("Authorization", format!("Bearer {api_key}"))
             .json(&body)
@@ -75,6 +97,7 @@ impl EmailService {
     ) -> Result<(), AppError> {
         let safe_product_name = escape_html(product_name);
         let safe_download_url = escape_html(download_url);
+        let marca = marca_desde_url(download_url);
         let html = format!(
             r#"<!DOCTYPE html>
 <html>
@@ -87,7 +110,7 @@ impl EmailService {
   </p>
   <p style="font-size: 13px; color: #555;">si el enlace no funciona, copia y pega esta url en tu navegador:<br>{safe_download_url}</p>
   <hr style="border: none; border-top: 1px solid #000; margin: 24px 0;">
-  <p style="font-size: 12px; color: #999;">wandori.os</p>
+  <p style="font-size: 12px; color: #999;">{marca}</p>
 </body>
 </html>"#,
         );
@@ -99,7 +122,7 @@ impl EmailService {
             html,
         };
 
-        let client = reqwest::Client::new();
+        let client = cliente_resend().clone();
         let resp = client
             .post("https://api.resend.com/emails")
             .header("Authorization", format!("Bearer {api_key}"))

@@ -241,7 +241,7 @@ impl CommerceOutboxRepository {
          * (`commerce_outboxWHERE`). El claim con SKIP LOCKED sigue siendo el
          * guard de concurrencia del worker. */
         sqlx::query_as::<_, CommerceOutboxEvent>(
-            "WITH claimed AS (SELECT id FROM commerce_outbox WHERE processed_at IS NULL AND available_at <= NOW() ORDER BY available_at, id FOR UPDATE SKIP LOCKED LIMIT $1) UPDATE commerce_outbox AS item SET attempts = item.attempts + 1, available_at = NOW() + INTERVAL '5 minutes' FROM claimed WHERE item.id = claimed.id RETURNING item.id, item.event_type, item.aggregate_id, item.payload, item.attempts",
+            "WITH claimed AS (SELECT id FROM commerce_outbox WHERE processed_at IS NULL AND available_at <= NOW() ORDER BY available_at, id FOR UPDATE SKIP LOCKED LIMIT $1) UPDATE commerce_outbox AS item SET attempts = item.attempts + 1, available_at = NOW() + '5 minutes'::interval FROM claimed WHERE item.id = claimed.id RETURNING item.id, item.event_type, item.aggregate_id, item.payload, item.attempts",
         )
         .bind(limit.clamp(1, 100))
         .fetch_all(pool)

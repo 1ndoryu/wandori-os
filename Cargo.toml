@@ -22,7 +22,7 @@ path = "src/main.rs"
 axum = { version = "0.7", features = ["macros", "multipart", "ws"] }
 tokio = { version = "1", features = ["full"] }
 tower = { version = "0.4", features = ["util"] }
-tower-http = { version = "0.5", features = ["cors", "trace", "fs"] }
+tower-http = { version = "0.5", features = ["cors", "trace", "fs", "compression-gzip", "compression-br"] }
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
@@ -57,6 +57,10 @@ sha1 = "0.10"  # [297A-13] TOTP RFC 6238 (HMAC-SHA1)
 # HTTP client (para Resend email API)
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 
+# [UNIF-2026-12-24] Licencias VST: leases Ed25519 firmados + base64
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+base64 = "0.22"
+
 # Stripe webhook verification
 hmac = "0.12"
 sha2 = "0.10"
@@ -64,6 +68,7 @@ hex = "0.4"
 
 # Utils
 uuid = { version = "1", features = ["serde", "v4"] }
+tokio-util = { version = "0.7", features = ["io"] }
 chrono = { version = "0.4", features = ["serde"] }
 
 [dev-dependencies]

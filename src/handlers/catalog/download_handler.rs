@@ -3,9 +3,8 @@
  * se almacena como hash, expira y solo resuelve archivos dentro de upload_dir.
  * [297A-15] El endpoint mantiene la decisión de autorización en el backend. */
 
-use axum::body::Body;
 use axum::extract::{Path, State};
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue};
 use axum::response::Response;
 use axum::routing::get;
 use axum::Router;
@@ -13,6 +12,7 @@ use chrono::Utc;
 
 use crate::errors::AppError;
 use crate::repositories::commerce_repo::EntitlementRepository;
+use crate::handlers::media_handler::{cuerpo_archivo, rango_desde_header};
 use crate::services::commerce::{hash_download_token, resolve_private_download_path};
 use crate::AppState;
 
@@ -51,6 +51,7 @@ fn safe_download_name(product_name: &str, extension: Option<&str>) -> String {
 )]
 pub async fn download(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(token): Path<String>,
 ) -> Result<Response, AppError> {
     if token.len() != 64 || !token.chars().all(|character| character.is_ascii_hexdigit()) {
@@ -81,18 +82,23 @@ pub async fn download(
     let path = resolve_private_download_path(&state.upload_dir, file_path)?;
     let extension = path.extension().and_then(|value| value.to_str());
     let file_name = safe_download_name(&grant.product_name, extension);
-    let data = tokio::fs::read(&path)
-        .await
-        .map_err(|error| AppError::Internal(format!("Error leyendo descarga: {error}")))?;
+    /* Streaming con Range: una descarga de 10 MB no entra entera en memoria. */
+    let (body, estado, content_range) =
+        cuerpo_archivo(&path, rango_desde_header(&headers)).await?;
 
     let content_disposition = format!("attachment; filename=\"{file_name}\"");
     let content_disposition = HeaderValue::from_str(&content_disposition)
         .map_err(|_| AppError::Internal("Nombre de descarga inválido".into()))?;
-    Response::builder()
-        .status(StatusCode::OK)
+    let mut builder = Response::builder()
+        .status(estado)
         .header(header::CONTENT_TYPE, "application/octet-stream")
         .header(header::CONTENT_DISPOSITION, content_disposition)
-        .body(Body::from(data))
+        .header(header::ACCEPT_RANGES, "bytes");
+    if let Some(cr) = &content_range {
+        builder = builder.header(header::CONTENT_RANGE, cr);
+    }
+    builder
+        .body(body)
         .map_err(|error| AppError::Internal(format!("Error preparando descarga: {error}")))
 }
 

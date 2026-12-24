@@ -130,6 +130,10 @@ mod tests {
             stripe_secret_key: None,
             stripe_webhook_secret: None,
             site_url: "http://localhost:3000".to_string(),
+            site_name: "Wandori.OS".to_string(),
+            app_env: "dev".to_string(),
+            http_client: reqwest::Client::new(),
+            release_cache: Arc::new(Mutex::new(None)),
             login_rate_limit: Arc::new(Mutex::new(
                 HashMap::<String, (u8, std::time::Instant)>::new(),
             )),
@@ -140,6 +144,7 @@ mod tests {
                 HashMap::<String, (u32, std::time::Instant)>::new(),
             )),
             dev_mailbox: Arc::new(Mutex::new(Vec::new())),
+            licensing: crate::config::LicensingConfig::default(),
         }
     }
 
@@ -147,6 +152,9 @@ mod tests {
         AppConfig {
             database_url,
             host: "127.0.0.1".to_string(),
+            app_env: "dev".to_string(),
+            site_url: "https://ejemplo.test".to_string(),
+            site_name: "MarcaTest".to_string(),
             port: 3000,
             stripe_secret_key: None,
             stripe_webhook_secret: None,
@@ -154,6 +162,8 @@ mod tests {
             resend_api_key: None,
             email_from: "test@example.invalid".to_string(),
             frontend_dist: "frontend/dist".to_string(),
+            vst_dir: String::new(),
+            licensing: crate::config::LicensingConfig::default(),
         }
     }
 
@@ -206,17 +216,30 @@ mod tests {
     impl Drop for TestUser {
         fn drop(&mut self) {
             let Some(user_id) = self.id.take() else {
+
                 return;
+
             };
+
             let pool = self.pool.clone();
-            if let Ok(handle) = tokio::runtime::Handle::try_current() {
-                handle.spawn(async move {
+
+            let Ok(handle) = tokio::runtime::Handle::try_current() else {
+
+                return;
+
+            };
+
+            handle.spawn(async move {
+
                     let _ = sqlx::query("DELETE FROM users WHERE id = $1")
-                        .bind(user_id)
-                        .execute(&pool)
-                        .await;
-                });
-            }
+
+                    .bind(user_id)
+
+                    .execute(&pool)
+
+                    .await;
+
+            });
         }
     }
 

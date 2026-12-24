@@ -1,13 +1,19 @@
 pub mod analytics_repo;
+#[path = "persistence/article.rs"]
 pub mod article;
 pub mod auth_audit_repo;
 pub mod auth_token_repo;
 pub mod commerce_repo;
+pub mod licensing_repo;
+#[path = "persistence/media_repo.rs"]
 pub mod media_repo;
+#[path = "persistence/note.rs"]
 mod note;
 pub mod notification_repo;
 pub mod preferences_repo;
+#[path = "persistence/product_repo.rs"]
 pub mod product_repo;
+#[path = "persistence/project_repo.rs"]
 pub mod project_repo;
 pub mod resource_repo;
 pub mod settings_repo;

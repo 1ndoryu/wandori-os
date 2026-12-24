@@ -50,34 +50,16 @@ impl AnalyticsRepository {
     }
 
     pub async fn get_stats(pool: &PgPool) -> Result<AnalyticsStats, sqlx::Error> {
-        let (page_views,): (i64,) =
-            sqlx::query_as("SELECT COUNT(*) FROM analytics_events WHERE event_type = 'page_view'")
-                .fetch_one(pool)
-                .await?;
+        /* Una sola pasada con FILTER (antes: 4 COUNT + join con casts a texto). */
+        let (page_views, clicks, downloads, purchases): (i64, i64, i64, i64) = sqlx::query_as(
+            "SELECT COUNT(*) FILTER (WHERE event_type = 'page_view'), COUNT(*) FILTER (WHERE event_type = 'click'), COUNT(*) FILTER (WHERE event_type = 'download'), COUNT(*) FILTER (WHERE event_type = 'purchase') FROM analytics_events",
+        )
+        .fetch_one(pool)
+        .await?;
 
-        let (clicks,): (i64,) =
-            sqlx::query_as("SELECT COUNT(*) FROM analytics_events WHERE event_type = 'click'")
-                .fetch_one(pool)
-                .await?;
-
-        let (downloads,): (i64,) =
-            sqlx::query_as("SELECT COUNT(*) FROM analytics_events WHERE event_type = 'download'")
-                .fetch_one(pool)
-                .await?;
-
-        let (purchases,): (i64,) =
-            sqlx::query_as("SELECT COUNT(*) FROM analytics_events WHERE event_type = 'purchase'")
-                .fetch_one(pool)
-                .await?;
-
-        /* Top articulos por page views */
+        /* Top articulos por page views: join uuid = uuid, sin casts. */
         let top_articles = sqlx::query_as::<_, (Uuid, String, i64)>(
-            "SELECT a.id, a.title, COUNT(e.id) as views \
-             FROM analytics_events e \
-             JOIN articles a ON a.id::text = e.target_id::text \
-             WHERE e.event_type = 'page_view' AND e.target_type = 'article' \
-             GROUP BY a.id, a.title \
-             ORDER BY views DESC LIMIT 10",
+            "SELECT a.id, a.title, COUNT(e.id) as views FROM analytics_events e JOIN articles a ON a.id = e.target_id WHERE e.event_type = 'page_view' AND e.target_type = 'article' GROUP BY a.id, a.title ORDER BY views DESC LIMIT 10",
         )
         .fetch_all(pool)
         .await?
@@ -85,11 +67,9 @@ impl AnalyticsRepository {
         .map(|(id, title, views)| TopArticle { id, title, views })
         .collect();
 
-        /* Eventos recientes */
         let recent_events =
             sqlx::query_as::<_, (String, Option<String>, chrono::DateTime<chrono::Utc>)>(
-                "SELECT event_type, target_type, created_at \
-             FROM analytics_events ORDER BY created_at DESC LIMIT 20",
+                "SELECT event_type, target_type, created_at FROM analytics_events ORDER BY created_at DESC LIMIT 20",
             )
             .fetch_all(pool)
             .await?

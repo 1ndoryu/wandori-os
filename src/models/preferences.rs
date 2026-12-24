@@ -51,6 +51,12 @@ impl UpdateUserPreferencesRequest {
                 return Err("Fuente no válida");
             }
         }
+        if let Some(wallpaper) = &self.wallpaper {
+            let w = wallpaper.trim();
+            if w.len() > 500 || !(w.is_empty() || w.starts_with("https://") || w.starts_with('/')) {
+                return Err("Fondo no válido");
+            }
+        }
         if let Some(scale) = self.scale {
             if !(0.5..=2.0).contains(&scale) {
                 return Err("Escala fuera de rango (0.5–2.0)");

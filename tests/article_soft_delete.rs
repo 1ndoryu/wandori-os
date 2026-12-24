@@ -18,8 +18,6 @@ use glory_backend::handlers::create_router_with_state;
 use glory_backend::services::SessionService;
 use glory_backend::AppState;
 
-const TEST_SECRET: &str = "article-soft-delete-test-secret";
-
 async fn test_state() -> AppState {
     let database_url = std::env::var("DATABASE_URL")
         .expect("DATABASE_URL es obligatorio para las pruebas HTTP de artículos");
@@ -37,6 +35,10 @@ async fn test_state() -> AppState {
         stripe_secret_key: None,
         stripe_webhook_secret: None,
         site_url: "http://localhost:3000".to_string(),
+        site_name: "Wandori.OS".to_string(),
+        app_env: "dev".to_string(),
+        http_client: reqwest::Client::new(),
+        release_cache: Arc::new(Mutex::new(None)),
         login_rate_limit: Arc::new(Mutex::new(
             HashMap::<String, (u8, std::time::Instant)>::new(),
         )),
@@ -45,6 +47,7 @@ async fn test_state() -> AppState {
         )),
         api_rate_limit: Arc::new(Mutex::new(HashMap::new())),
         dev_mailbox: Arc::new(Mutex::new(Vec::new())),
+            licensing: glory_backend::config::LicensingConfig::default(),
     }
 }
 
@@ -111,8 +114,7 @@ fn admin_request(
     }
     let mut request = builder
         .body(
-            body.map(|value| Body::from(value.to_string()))
-                .unwrap_or_else(Body::empty),
+            body.map_or_else(Body::empty, |value| Body::from(value.to_string())),
         )
         .expect("request admin válida");
     request
@@ -165,6 +167,7 @@ async fn debug_create_error() {
 /// [028A-12] Ciclo completo: crear → soft delete (papelera + envelope) →
 /// restaurar (artículo y envelope vuelven juntos).
 #[tokio::test]
+#[allow(clippy::too_many_lines)] // recorrido E2E de soft-delete/restore en un solo test
 async fn soft_delete_moves_article_and_envelope_to_trash_and_restore_recovers_both() {
     let state = test_state().await;
     let admin_id = create_admin(&state).await;

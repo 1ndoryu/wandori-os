@@ -11,7 +11,7 @@
  * Evento principal: checkout.session.completed → marca orden como pagada y
  * encola la entrega; el correo se procesa fuera del request. */
 
-use axum::extract::State;
+use axum::extract::{DefaultBodyLimit, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::post;
 use axum::Router;
@@ -70,15 +70,55 @@ fn verify_stripe_signature(
         .map_err(|e| AppError::Internal(format!("Error inicializando HMAC: {e}")))?;
     mac.update(signed_payload.as_bytes());
 
-    let expected_hex = hex::encode(mac.finalize().into_bytes());
-
-    if expected_hex != signature {
+    let provided = hex::decode(signature)
+        .map_err(|_| AppError::BadRequest("Firma de webhook invalida".into()))?;
+    /* Comparación en tiempo constante: nunca == sobre la firma. */
+    if mac.verify_slice(&provided).is_err() {
         return Err(AppError::BadRequest("Firma de webhook invalida".into()));
     }
 
     Ok(())
 }
 
+/// Exige pago confirmado e importe/moneda coincidentes con el producto.
+/// `permitir_mock` (sin secreto, solo dev) tolera campos ausentes, nunca un
+/// pago explicitamente no realizado o un importe distinto.
+fn validar_pago(
+    session: &serde_json::Value,
+    precio_cents: i32,
+    currency: &str,
+    permitir_mock: bool,
+) -> Result<(), AppError> {
+    match session.get("payment_status").and_then(|v| v.as_str()) {
+        Some("paid") => {}
+        Some(otro) => {
+            return Err(AppError::BadRequest(format!(
+                "checkout.session.completed con payment_status={otro}"
+            )));
+        }
+        None if !permitir_mock => {
+            return Err(AppError::BadRequest(
+                "checkout.session.completed sin payment_status".into(),
+            ));
+        }
+        None => {}
+    }
+    if let Some(total) = session.get("amount_total").and_then(serde_json::Value::as_i64) {
+        if total != i64::from(precio_cents) {
+            return Err(AppError::BadRequest(
+                "amount_total no coincide con el precio del producto".into(),
+            ));
+        }
+    }
+    if let Some(moneda) = session.get("currency").and_then(|v| v.as_str()) {
+        if !moneda.eq_ignore_ascii_case(currency) {
+            return Err(AppError::BadRequest(
+                "currency no coincide con la del producto".into(),
+            ));
+        }
+    }
+    Ok(())
+}
 async fn handle_completed(state: &AppState, session: &serde_json::Value) -> Result<(), AppError> {
     let order_id_raw = session["metadata"]["order_id"].as_str().unwrap_or("");
     if order_id_raw.is_empty() {
@@ -90,8 +130,9 @@ async fn handle_completed(state: &AppState, session: &serde_json::Value) -> Resu
         return Ok(());
     };
 
-    let payment_intent = session["payment_intent"].as_str();
-    OrderRepository::mark_paid(&state.pool, order_id, payment_intent).await?;
+    /* Validar ANTES de marcar pagada: pago real, importe y moneda contra el
+     * producto. Sin firma valida (mock dev) se toleran campos ausentes; con
+     * secreto configurado son obligatorios. */
     let Some(order) = OrderRepository::find_by_id(&state.pool, order_id).await? else {
         tracing::warn!("Orden pagada no encontrada: {order_id}");
         return Ok(());
@@ -100,6 +141,15 @@ async fn handle_completed(state: &AppState, session: &serde_json::Value) -> Resu
         tracing::warn!("Producto de orden no encontrado: {}", order.product_id);
         return Ok(());
     };
+    validar_pago(
+        session,
+        product.price_cents,
+        &product.currency,
+        state.stripe_webhook_secret.is_none(),
+    )?;
+
+    let payment_intent = session["payment_intent"].as_str();
+    OrderRepository::mark_paid(&state.pool, order_id, payment_intent).await?;
 
     /* Un webhook reintentado no rota un grant que ya podría estar en un correo
      * en tránsito. Los reintentos de entrega quedan para el worker outbox, que
@@ -259,6 +309,11 @@ pub async fn stripe_webhook(
             .and_then(|value| value.to_str().ok())
             .ok_or_else(|| AppError::BadRequest("Missing stripe-signature header".into()))?;
         verify_stripe_signature(&body, signature_header, webhook_secret)?;
+    } else if state.app_env != "dev" {
+        /* Fail-closed: fuera de dev, sin secreto no se procesa ningún evento. */
+        return Err(AppError::Internal(
+            "Webhook de Stripe no configurado".into(),
+        ));
     } else {
         if event["livemode"].as_bool().unwrap_or(true) {
             return Err(AppError::BadRequest(
@@ -278,6 +333,20 @@ pub async fn stripe_webhook(
     }
     let session = &event["data"]["object"];
     match event_type {
+        /* [UNIF-2026-12-24] Suscripciones VST: checkout en modo subscription
+         * y eventos de suscripcion/factura reusan stripe_events (ya
+         * reclamado arriba); la compra unica sigue handle_completed. */
+        "checkout.session.completed" if session["mode"].as_str() == Some("subscription") => {
+            crate::handlers::billing::aplicar_evento_suscripcion(&state, event_type, session)
+                .await
+                .map_err(|e| AppError::Internal(format!("suscripcion: {}", e.detalle)))?;
+        }
+        "customer.subscription.created" | "customer.subscription.updated"
+        | "customer.subscription.deleted" | "invoice.paid" | "invoice.payment_failed" => {
+            crate::handlers::billing::aplicar_evento_suscripcion(&state, event_type, session)
+                .await
+                .map_err(|e| AppError::Internal(format!("suscripcion: {}", e.detalle)))?;
+        }
         "checkout.session.completed" => handle_completed(&state, session).await?,
         "checkout.session.expired" => handle_expired(&state, session).await?,
         "charge.refunded" => handle_refunded(&state, session).await?,
@@ -289,5 +358,43 @@ pub async fn stripe_webhook(
 }
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/webhook/stripe", post(stripe_webhook))
+    Router::new()
+        .route("/webhook/stripe", post(stripe_webhook))
+        /* [UNIF] Alias plural que ya usa/instala el entorno de WANDORIUS;
+         * mismo handler y misma idempotencia. Se retira tras el corte. */
+        .route("/webhooks/stripe", post(stripe_webhook))
+        .layer(DefaultBodyLimit::max(64 * 1024))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{validar_pago, verify_stripe_signature};
+
+    #[test]
+    fn pago_exige_paid_importe_y_moneda() {
+        let ok = serde_json::json!({"payment_status": "paid", "amount_total": 1000, "currency": "usd"});
+        assert!(validar_pago(&ok, 1000, "USD", false).is_ok());
+        let unpaid = serde_json::json!({"payment_status": "unpaid", "amount_total": 1000});
+        assert!(validar_pago(&unpaid, 1000, "USD", false).is_err());
+        let distinto = serde_json::json!({"payment_status": "paid", "amount_total": 1});
+        assert!(validar_pago(&distinto, 1000, "USD", false).is_err());
+        let sin_estado = serde_json::json!({"amount_total": 1000});
+        assert!(validar_pago(&sin_estado, 1000, "USD", false).is_err());
+        assert!(validar_pago(&sin_estado, 1000, "USD", true).is_ok());
+    }
+
+    #[test]
+    fn firma_valida_pasa_y_manipulada_falla() {
+        use hmac::{Hmac, Mac};
+        use sha2::Sha256;
+        let body = "{\"id\":\"evt_1\"}";
+        let ts = chrono::Utc::now().timestamp().to_string();
+        let mut mac = Hmac::<Sha256>::new_from_slice(b"whsec_test").expect("hmac");
+        mac.update(format!("{ts}.{body}").as_bytes());
+        let sig = hex::encode(mac.finalize().into_bytes());
+        let header = format!("t={ts},v1={sig}");
+        assert!(verify_stripe_signature(body, &header, "whsec_test").is_ok());
+        assert!(verify_stripe_signature(body, &header, "otro_secreto").is_err());
+        assert!(verify_stripe_signature("{\"id\":\"evt_2\"}", &header, "whsec_test").is_err());
+    }
 }

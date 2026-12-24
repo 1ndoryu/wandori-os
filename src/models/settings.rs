@@ -64,6 +64,7 @@ pub struct TrackEvent {
     pub event_id: Option<Uuid>,
     #[validate(length(min = 1, max = 50, message = "Tipo de evento inválido"))]
     pub event_type: String,
+    #[validate(length(max = 50, message = "Tipo de destino inválido"))]
     pub target_type: Option<String>,
     pub target_id: Option<Uuid>,
     #[schema(value_type = Object)]

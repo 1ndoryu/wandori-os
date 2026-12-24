@@ -129,6 +129,45 @@ impl ArticleRepository {
         Ok((articles, total))
     }
 
+    /// Listado publico sin cuerpo: misma paginacion que list, sin content.
+    pub async fn list_summaries(
+        pool: &PgPool,
+        status: Option<&str>,
+        page: i64,
+        per_page: i64,
+    ) -> Result<(Vec<crate::models::article::ArticleSummary>, i64), sqlx::Error> {
+        let offset = (page - 1) * per_page;
+        let cols = "id, title, slug, excerpt, cover_image, is_pinned, published_at, created_at, updated_at";
+        let articulos = if let Some(sf) = status {
+            sqlx::query_as::<_, crate::models::article::ArticleSummary>(
+                &format!("SELECT {cols} FROM articles WHERE status = $1 AND trashed = FALSE ORDER BY is_pinned DESC, COALESCE(published_at, created_at) DESC LIMIT $2 OFFSET $3"),
+            )
+            .bind(sf)
+            .bind(per_page)
+            .bind(offset)
+            .fetch_all(pool)
+            .await?
+        } else {
+            sqlx::query_as::<_, crate::models::article::ArticleSummary>(
+                &format!("SELECT {cols} FROM articles WHERE trashed = FALSE ORDER BY is_pinned DESC, COALESCE(published_at, created_at) DESC LIMIT $1 OFFSET $2"),
+            )
+            .bind(per_page)
+            .bind(offset)
+            .fetch_all(pool)
+            .await?
+        };
+        let (total,): (i64,) = if let Some(sf) = status {
+            sqlx::query_as("SELECT COUNT(*) FROM articles WHERE status = $1 AND trashed = FALSE")
+                .bind(sf)
+                .fetch_one(pool)
+                .await?
+        } else {
+            sqlx::query_as("SELECT COUNT(*) FROM articles WHERE trashed = FALSE")
+                .fetch_one(pool)
+                .await?
+        };
+        Ok((articulos, total))
+    }
     /// [038A-2] Update dentro de una transacción (el service sincroniza el
     /// envelope `resources` en la misma tx al publicar/despublicar).
     pub async fn update(
@@ -276,7 +315,7 @@ impl ArticleRepository {
     ) -> Result<Vec<(String, chrono::DateTime<chrono::Utc>)>, sqlx::Error> {
         sqlx::query_as::<_, (String, chrono::DateTime<chrono::Utc>)>(
             "SELECT slug, COALESCE(published_at, created_at) as date \
-             FROM articles WHERE status = 'published' ORDER BY published_at DESC",
+             FROM articles WHERE status = 'published' AND trashed = FALSE ORDER BY published_at DESC",
         )
         .fetch_all(pool)
         .await

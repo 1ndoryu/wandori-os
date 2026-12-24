@@ -58,19 +58,33 @@ impl SessionService {
 
         let expires_at = Utc::now() + Duration::hours(SESSION_DURATION_HOURS);
 
-        let session = sqlx::query_as::<_, Session>(
-            "INSERT INTO auth_sessions (id, user_id, token_hash, expires_at, ip_address, user_agent) \
-             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5) \
-             RETURNING id, user_id, expires_at, created_at, last_used_at, ip_address, user_agent",
+        /* Esquema nuevo: token_hash y csrf_hash separados. Pre-migracion la
+         * columna csrf_hash no existe y se cae al formato legado combinado. */
+        let nuevo = sqlx::query_as::<_, Session>(
+            "INSERT INTO auth_sessions (id, user_id, token_hash, csrf_hash, expires_at, ip_address, user_agent) VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6) RETURNING id, user_id, expires_at, created_at, last_used_at, ip_address, user_agent",
         )
         .bind(user_id)
-        .bind(format!("{token_hash}:{csrf_hash}"))
+        .bind(&token_hash)
+        .bind(&csrf_hash)
         .bind(expires_at)
         .bind(ip_address)
         .bind(user_agent)
         .fetch_one(pool)
-        .await
-        .map_err(|e| AppError::Internal(format!("Error creando sesión: {e}")))?;
+        .await;
+        let session = match nuevo {
+            Ok(s) => s,
+            Err(_) => sqlx::query_as::<_, Session>(
+                "INSERT INTO auth_sessions (id, user_id, token_hash, expires_at, ip_address, user_agent) VALUES (gen_random_uuid(), $1, $2, $3, $4, $5) RETURNING id, user_id, expires_at, created_at, last_used_at, ip_address, user_agent",
+            )
+            .bind(user_id)
+            .bind(format!("{token_hash}:{csrf_hash}"))
+            .bind(expires_at)
+            .bind(ip_address)
+            .bind(user_agent)
+            .fetch_one(pool)
+            .await
+            .map_err(|e| AppError::Internal(format!("Error creando sesión: {e}")))?,
+        };
 
         Ok(SessionResult {
             raw_token,
@@ -86,7 +100,7 @@ impl SessionService {
 
         let session = sqlx::query_as::<_, Session>(
             "SELECT id, user_id, expires_at, created_at, last_used_at, ip_address, user_agent \
-             FROM auth_sessions WHERE token_hash LIKE $1 || '%'",
+             FROM auth_sessions WHERE token_hash = $1 OR token_hash LIKE $1 || ':%'",
         )
         .bind(&token_hash)
         .fetch_optional(pool)
@@ -104,40 +118,61 @@ impl SessionService {
             return Ok(None);
         }
 
-        // Extender expiración (sliding window)
-        let new_expires = Utc::now() + Duration::hours(SESSION_DURATION_HOURS);
+        // Sliding window con throttle: solo escribir si han pasado 5 min
+        // desde el último uso (cada request no debe escribir en la tabla).
+        if session.last_used_at < Utc::now() - Duration::minutes(5) {
+            let new_expires = Utc::now() + Duration::hours(SESSION_DURATION_HOURS);
         sqlx::query("UPDATE auth_sessions SET last_used_at = NOW(), expires_at = $1 WHERE id = $2")
             .bind(new_expires)
             .bind(session.id)
             .execute(pool)
             .await
             .map_err(|e| AppError::Internal(format!("Error actualizando sesión: {e}")))?;
+        }
 
         Ok(Some(session))
     }
 
-    /// Valida el token CSRF contra el almacenado en la sesión
+    /// Valida el token `CSRF` contra el almacenado en la sesión.
+    /// Esquema nuevo: columna `csrf_hash` con match exacto por `token_hash`.
+    /// Legado: `token_hash` combinado "hash:hash" separado por dos puntos.
+    /// La comparación del hash CSRF es en tiempo constante.
     pub async fn validate_csrf(
         pool: &PgPool,
         raw_token: &str,
         csrf_token: &str,
     ) -> Result<bool, AppError> {
         let token_hash = hash_token(raw_token);
+        let csrf_hash = hash_token(csrf_token);
 
-        let stored: Option<(String,)> =
-            sqlx::query_as("SELECT token_hash FROM auth_sessions WHERE token_hash LIKE $1 || '%'")
-                .bind(&token_hash)
-                .fetch_optional(pool)
-                .await
-                .map_err(|e| AppError::Internal(format!("Error validando CSRF: {e}")))?;
+        let nuevo = sqlx::query_as::<_, (String,)>(
+            "SELECT csrf_hash FROM auth_sessions WHERE token_hash = $1",
+        )
+        .bind(&token_hash)
+        .fetch_optional(pool)
+        .await;
+        if let Ok(Some((stored,))) = nuevo {
+            return Ok(crate::services::totp::comparacion_constante(
+                stored.as_bytes(),
+                csrf_hash.as_bytes(),
+            ));
+        }
+
+        let stored: Option<(String,)> = sqlx::query_as(
+            "SELECT token_hash FROM auth_sessions WHERE token_hash = $1 OR token_hash LIKE $1 || ':%'",
+        )
+        .bind(&token_hash)
+        .fetch_optional(pool)
+        .await
+        .map_err(|e| AppError::Internal(format!("Error validando CSRF: {e}")))?;
 
         let Some((stored_hash,)) = stored else {
             return Ok(false);
         };
-
-        // stored_hash es "token_hash:csrf_hash"
-        let csrf_hash = hash_token(csrf_token);
-        Ok(stored_hash.ends_with(&csrf_hash))
+        Ok(stored_hash
+            .split(':')
+            .nth(1)
+            .is_some_and(|s| crate::services::totp::comparacion_constante(s.as_bytes(), csrf_hash.as_bytes())))
     }
 
     /// Revoca una sesión por ID
@@ -153,7 +188,7 @@ impl SessionService {
     /// Revoca una sesión por token opaco
     pub async fn revoke_by_token(pool: &PgPool, raw_token: &str) -> Result<(), AppError> {
         let token_hash = hash_token(raw_token);
-        sqlx::query("DELETE FROM auth_sessions WHERE token_hash LIKE $1 || '%'")
+        sqlx::query("DELETE FROM auth_sessions WHERE token_hash = $1 OR token_hash LIKE $1 || ':%'")
             .bind(&token_hash)
             .execute(pool)
             .await

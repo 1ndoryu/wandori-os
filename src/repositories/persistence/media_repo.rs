@@ -77,6 +77,8 @@ impl MediaRepository {
         pool: &PgPool,
         file_type: Option<&str>,
         article_id: Option<Uuid>,
+        limit: i64,
+        offset: i64,
     ) -> Result<Vec<Media>, sqlx::Error> {
         let mut qb = QueryBuilder::new(format!(
             "SELECT {LIST_COLS} FROM media m \
@@ -91,7 +93,10 @@ impl MediaRepository {
         if let Some(aid) = article_id {
             qb.push(" AND m.article_id = ").push_bind(aid);
         }
-        qb.push(" ORDER BY m.created_at DESC");
+        qb.push(" ORDER BY m.created_at DESC LIMIT ")
+            .push_bind(limit)
+            .push(" OFFSET ")
+            .push_bind(offset);
         qb.build_query_as::<Media>().fetch_all(pool).await
     }
 
@@ -101,6 +106,8 @@ impl MediaRepository {
         file_type: Option<&str>,
         article_id: Option<Uuid>,
         asset_state: Option<&str>,
+        limit: i64,
+        offset: i64,
     ) -> Result<Vec<Media>, sqlx::Error> {
         let mut qb = QueryBuilder::new(format!(
             "SELECT {LIST_COLS} FROM media m \
@@ -118,7 +125,10 @@ impl MediaRepository {
                 .push_bind(state)
                 .push("::asset_processing_state");
         }
-        qb.push(" ORDER BY m.created_at DESC");
+        qb.push(" ORDER BY m.created_at DESC LIMIT ")
+            .push_bind(limit)
+            .push(" OFFSET ")
+            .push_bind(offset);
         qb.build_query_as::<Media>().fetch_all(pool).await
     }
 

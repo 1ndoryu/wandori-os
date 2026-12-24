@@ -147,4 +147,8 @@ pub struct CreateMediaRequest {
 pub struct MediaQueryParams {
     pub file_type: Option<String>,
     pub article_id: Option<Uuid>,
+    /// Máximo de resultados (defecto 100, techo 500 en el handler).
+    pub limit: Option<i64>,
+    /// Desplazamiento para paginar.
+    pub offset: Option<i64>,
 }

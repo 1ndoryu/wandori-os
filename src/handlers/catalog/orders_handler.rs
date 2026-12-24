@@ -14,7 +14,6 @@ use crate::middleware::{AdminUser, AuthUser};
 use crate::models::product::{DownloadHistoryItem, OrderHistoryItem, RefundResponse};
 use crate::repositories::commerce_repo::EntitlementRepository;
 use crate::repositories::product_repo::OrderRepository;
-use crate::repositories::UserRepository;
 use crate::AppState;
 
 /// Historial de órdenes de la cuenta autenticada.
@@ -31,11 +30,7 @@ pub async fn my_orders(
     State(state): State<AppState>,
     auth: AuthUser,
 ) -> Result<Json<Vec<OrderHistoryItem>>, AppError> {
-    let user = UserRepository::find_by_id(&state.pool, auth.user_id)
-        .await
-        .map_err(|e| AppError::Internal(format!("Error buscando usuario: {e}")))?
-        .ok_or(AppError::Unauthorized)?;
-    let orders = OrderRepository::list_for_account(&state.pool, Some(auth.user_id), &user.email)
+    let orders = OrderRepository::list_for_account(&state.pool, Some(auth.user_id), &auth.email)
         .await
         .map_err(|e| AppError::Internal(format!("Error listando órdenes: {e}")))?;
     Ok(Json(orders))
@@ -55,11 +50,7 @@ pub async fn my_downloads(
     State(state): State<AppState>,
     auth: AuthUser,
 ) -> Result<Json<Vec<DownloadHistoryItem>>, AppError> {
-    let user = UserRepository::find_by_id(&state.pool, auth.user_id)
-        .await
-        .map_err(|e| AppError::Internal(format!("Error buscando usuario: {e}")))?
-        .ok_or(AppError::Unauthorized)?;
-    let grants = EntitlementRepository::list_for_account(&state.pool, &user.email)
+    let grants = EntitlementRepository::list_for_account(&state.pool, &auth.email)
         .await
         .map_err(|e| AppError::Internal(format!("Error listando descargas: {e}")))?;
     Ok(Json(grants))
@@ -68,12 +59,13 @@ pub async fn my_downloads(
 /// Llama al proveedor para devolver el dinero. Solo se usa con clave real
 /// (producción); en modo mock la revocación server-side es la única autoridad.
 async fn call_provider_refund(
+    state: &AppState,
     stripe_key: &str,
     payment_intent: &str,
     order_id: Uuid,
 ) -> Result<(), AppError> {
     let params = [("payment_intent", payment_intent)];
-    let response = reqwest::Client::new()
+    let response = state.http_client.clone()
         .post("https://api.stripe.com/v1/refunds")
         .header("Authorization", format!("Bearer {stripe_key}"))
         .header("Idempotency-Key", format!("refund:{order_id}"))
@@ -143,7 +135,7 @@ pub async fn refund_order(
             .stripe_payment_intent
             .as_deref()
             .ok_or_else(|| AppError::Conflict("La orden no tiene intent de pago".into()))?;
-        call_provider_refund(stripe_key, payment_intent, order_id).await?;
+        call_provider_refund(&state, stripe_key, payment_intent, order_id).await?;
     }
 
     /* 2. Revocar el grant y cerrar la orden (idempotente por guard de estado). */
