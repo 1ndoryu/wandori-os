@@ -143,27 +143,6 @@ fn create_body(title: &str) -> Value {
     })
 }
 
-/// [028A-12] DEBUG temporal: revela el error real de la creación.
-#[tokio::test]
-async fn debug_create_error() {
-    let state = test_state().await;
-    let admin_id = create_admin(&state).await;
-    let result = glory_backend::services::article::ArticleService::create(
-        &state.pool,
-        glory_backend::models::article::CreateArticleRequest {
-            title: "Debug create".to_string(),
-            content: json!({ "type": "doc" }),
-            excerpt: String::new(),
-            cover_image: None,
-            status: "published".to_string(),
-            is_pinned: false,
-        },
-    )
-    .await;
-    eprintln!("SERVICE RESULT: {result:?}");
-    cleanup(&state, admin_id).await;
-}
-
 /// [028A-12] Ciclo completo: crear → soft delete (papelera + envelope) →
 /// restaurar (artículo y envelope vuelven juntos).
 #[tokio::test]
