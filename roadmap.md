@@ -34,7 +34,7 @@ Escritorio retro minimalista con blog, portfolio y tienda digital (Rust/Axum + P
 
 ## Planes activos
 
-- `Agente/planes/plan-consola-unkernel-glory-2026-12-24.md` — Consola unkernel + glory-harness (UNK-2026-12-24, F0 pendiente de aprobación del plan).
+- `Agente/planes/plan-consola-unkernel-glory-2026-12-24.md` — Consola unkernel + glory-harness (UNK-2026-12-24, F0–F2 verificadas el 2026-12-24; siguiente F3).
 
 - `Agente/planes/plan-unificacion-wandorius-en-wandori-os-2026-12-24.md` — `UNIF-2026-12-24` — unificación de suscripciones, licencias VST y marca `wandori.us` en `WANDORI-OS` (retiro de `WANDORIUS-legacy`).
 - `Agente/planes/plan-vst-gramo-programa-2026-12-24.md` O�� `GRAMO-2026-12-24` O�� traer Gramo a Wandori.OS como programa (VST WASM + AudioWorklet), calcando la plantilla validada por R�rplica. (en ejecución 2026-12-24: crate gramo-wasm + worklet creados, tests en verde).

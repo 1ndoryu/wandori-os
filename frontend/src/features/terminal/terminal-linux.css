@@ -1,0 +1,32 @@
+.terminal-linux {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: #070707;
+  color: #e8e8e8;
+}
+
+.terminal-linux__estado {
+  flex: none;
+  padding: 6px 10px;
+  border-bottom: 1px solid #7a7a7a;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.terminal-linux__pantalla {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+}
+
+.terminal-linux__pantalla .xterm {
+  height: 100%;
+}
+
+.terminal-linux__aviso {
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}

@@ -13,6 +13,7 @@ import { Calavera, CalaveraMac1Bit } from './calavera';
 import { Granos, GranosMac1Bit } from './gramos';
 import { Separador, SeparadorMac1Bit } from './separador';
 import { Task, TaskMac1Bit } from './task';
+import { Terminal, TerminalMac1Bit } from './terminal';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -31,6 +32,7 @@ const PROPIOS = new Map<IconNode, { v16: unknown; v24: unknown }>([
   [Granos, GranosMac1Bit],
   [Separador, SeparadorMac1Bit],
   [Task, TaskMac1Bit],
+  [Terminal, TerminalMac1Bit],
 ]);
 
 const nombrePorNodo = new Map<IconNode, string>();

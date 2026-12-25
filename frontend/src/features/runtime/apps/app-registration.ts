@@ -15,6 +15,7 @@ import type { MountedView, RenderContext } from '../../../core/lifecycle';
 import { mountAccountView } from './account-view';
 import { createDownloadsView, createOrdersView, createStoreView } from '../../commerce/store-view';
 import { initMediaGallerySync } from '../workspace/sync/media-gallery-sync';
+import { Terminal } from '../../../components/ui/icons/terminal';
 import './app-registration-admin';
 import { registerContentApps } from './app-registration-content';
 
@@ -145,6 +146,36 @@ for (const commerceApp of [
 }
 
 registerContentApps();
+
+/* === Terminal Linux (POC UNK-2026-12-24) === */
+AppRegistry.registerLazy({
+  id: 'terminal-linux',
+  title: 'Terminal',
+  icon: Terminal,
+  iconType: 'application',
+  singleton: true,
+  /* POC: solo admin mientras no haya veredicto F6 (plan UNK). */
+  requires: 'admin',
+  routePatterns: ['/terminal'],
+  deepLink: createPathDeepLink('/terminal'),
+  layout: 'full-bleed',
+  grupoAside: 'programming',
+  enMenuAplicaciones: true,
+  tamanoInicial: { ancho: 860, alto: 540 },
+  load: () => import('../../terminal/terminal-linux').then(m => ({
+    render: (ctx: RenderContext): MountedView => {
+      dispatchEvent({ type: 'app_opened', appId: 'terminal-linux' });
+      const view = m.renderTerminalLinux(ctx);
+      return {
+        element: view.element,
+        destroy: () => {
+          view.destroy?.();
+          dispatchEvent({ type: 'app_closed', appId: 'terminal-linux' });
+        },
+      };
+    },
+  })),
+});
 
 /* === Projects === */
 AppRegistry.registerLazy({

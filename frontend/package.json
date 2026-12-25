@@ -21,7 +21,10 @@
     "@tiptap/extension-link": "^3.31.4",
     "@tiptap/extension-placeholder": "^3.31.4",
     "@tiptap/starter-kit": "^3.31.4",
-    "lucide": "^1.27.0"
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "lucide": "^1.27.0",
+    "unkernel": "^0.3.0-261211-8c60aa6"
   },
   "devDependencies": {
     "jsdom": "^29.1.1",

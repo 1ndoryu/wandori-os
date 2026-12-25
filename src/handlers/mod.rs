@@ -406,7 +406,7 @@ fn es_ruta_privada(ruta: &str) -> bool {
     ruta.split('/').any(|seg| {
         matches!(
             seg,
-            "admin" | "login" | "checkout" | "verify-email" | "reset-password" | "orders" | "downloads" | "me" | "auth"
+            "admin" | "login" | "checkout" | "verify-email" | "reset-password" | "orders" | "downloads" | "me" | "auth" | "terminal"
         )
     })
 }
@@ -416,7 +416,7 @@ fn es_ruta_privada(ruta: &str) -> bool {
 const SEGMENTOS_CONOCIDOS: &[&str] = &[
     "", "article", "about", "gallery", "projects", "login", "verify-email", "reset-password",
     "checkout", "admin", "store", "orders", "downloads", "task", "replica", "gramo",
-    "separador", "cuenta", "registro", "assets", "vst", "uploads", "auth",
+    "separador", "cuenta", "registro", "assets", "vst", "uploads", "auth", "terminal", "linux",
 ];
 
 fn es_ruta_spa_conocida(ruta: &str) -> bool {
@@ -432,7 +432,14 @@ async fn inyectar_marca_spa(
     let ruta = req.uri().path().to_string();
     let mut resp = next.run(req).await;
     let nonce = generar_nonce();
-    let csp = format!("{CSP_SPA}; script-src 'self' 'nonce-{nonce}';");
+    /* La Terminal (unkernel) compila WASM y levanta un module worker: solo en su ruta se
+     * permite 'wasm-unsafe-eval' y worker-src blob; el resto del OS no se relaja. */
+    let es_terminal = ruta.trim_start_matches('/').split('/').next() == Some("terminal");
+    let csp = if es_terminal {
+        format!("{CSP_SPA}; script-src 'self' 'nonce-{nonce}' 'wasm-unsafe-eval'; worker-src 'self' blob:;")
+    } else {
+        format!("{CSP_SPA}; script-src 'self' 'nonce-{nonce}';")
+    };
     cabeceras_comunes(resp.headers_mut(), &csp, &marca.site_url);
     if es_ruta_privada(&ruta) {
         resp.headers_mut().insert(
