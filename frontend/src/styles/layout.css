@@ -202,16 +202,38 @@
   color: var(--color-texto-secundario);
 }
 
-/* Guía vertical de los ítems del grupo (como el árbol de mektxt):
- * hairline en el color principal, entrante unos px del título. */
+/* Ítems del grupo: caja a todo el ancho y texto entrante 20px, como el
+ * tree-link de mektxt; el conector por elemento lo pinta el ::after. */
 .sidebar-grupo-cuerpo {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   width: 100%;
-  padding-left: var(--espacio-sm);
-  margin-left: var(--espacio-xs);
-  border-left: 1px solid var(--color-principal);
+}
+
+.sidebar-grupo-cuerpo > * {
+  position: relative;
+  padding-left: 20px;
+}
+
+/* Conector por elemento (réplica del ::after de .tree-link en mektxt):
+ * vertical de 1px a 11px del borde, altura de la fila (al apilarse se lee
+ * continua), y rayita horizontal de 7px a media altura hacia el texto;
+ * en el color principal en vez del gris de la referencia. */
+.sidebar-grupo-cuerpo > *::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  background-image:
+    linear-gradient(var(--color-principal), var(--color-principal)),
+    linear-gradient(var(--color-principal), var(--color-principal));
+  background-size: 1px 100%, 7px 1px;
+  background-position: 0 0, 0 center;
+  background-repeat: no-repeat;
+  pointer-events: none;
 }
 
 .sidebar-grupo-cuerpo[hidden] {
