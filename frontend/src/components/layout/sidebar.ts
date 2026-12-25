@@ -140,9 +140,11 @@ export function createSidebar(): HTMLElement {
       .catch((error: unknown) => { console.error('[aside] no se pudo abrir la aplicación', error); });
   }
 
-  function crearItemApp(titulo: string, icono: Parameters<typeof crearIcono>[0], alAbrir: () => void): HTMLButtonElement {
+  /* Sin icono junto al título (2026-12-25): el árbol se lee solo con
+   * texto, alineado con el resto de ítems, como la referencia. */
+  function crearItemApp(titulo: string, alAbrir: () => void): HTMLButtonElement {
     const boton = createEl('button', { type: 'button', className: 'sidebar-nav-link sidebar-accion sidebar-app' });
-    boton.append(crearIcono(icono, 14), createEl('span', { textContent: titulo }));
+    boton.append(createEl('span', { textContent: titulo }));
     boton.addEventListener('click', alAbrir);
     return boton;
   }
@@ -226,7 +228,7 @@ export function createSidebar(): HTMLElement {
         if (!app.enMenuAplicaciones) continue;
         if ((app.grupoAside ?? 'music') !== grupo) continue;
         if (consulta && !app.title.toLowerCase().includes(consulta)) continue;
-        cuerpo.appendChild(crearItemApp(app.title, app.icon, () => abrirApp(app.id)));
+        cuerpo.appendChild(crearItemApp(app.title, () => abrirApp(app.id)));
       }
     };
 

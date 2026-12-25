@@ -42,8 +42,9 @@
   background: var(--color-sidebar-fondo);
   color: var(--color-sidebar-texto);
   border-right: 1px solid var(--color-borde);
-  /* Fuente del aside: 2px mayor que el texto del OS, solo dentro del aside. */
-  --tamano-aside: calc(var(--tamano-texto) + 1px);
+  /* Fuente del aside: 2px mayor que el texto del OS, solo dentro del aside
+   * (+1px desde el 2026-12-25; este token alimenta todo el texto del aside). */
+  --tamano-aside: calc(var(--tamano-texto) + 2px);
 }
 
 .sidebar-scroll {
@@ -168,15 +169,10 @@
   text-align: left;
 }
 
-/* Apps con su icono en el aside (calavera de Réplica). */
+/* Apps del aside: solo texto (sin icono junto al título, 2026-12-25). */
 .sidebar-app {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.sidebar-app svg {
-  flex: none;
 }
 
 /* Categorías: título gris muted al tamaño de los ítems, con [+]/[–]. */
