@@ -15,6 +15,7 @@ import { GranosMac1Bit } from './gramos';
 import { SeparadorMac1Bit } from './separador';
 import { TaskMac1Bit } from './task';
 import { TerminalMac1Bit } from './terminal';
+import { NavegadorMac1Bit } from './navegador';
 
 export type VarianteIcono = 'v16' | 'v24';
 
@@ -39,6 +40,7 @@ export const CATALOGO_BASE: Readonly<Record<string, IconoMac1Bit>> = {
   Separador: SeparadorMac1Bit as unknown as IconoMac1Bit,
   Task: TaskMac1Bit as unknown as IconoMac1Bit,
   Terminal: TerminalMac1Bit as unknown as IconoMac1Bit,
+  Navegador: NavegadorMac1Bit,
 };
 
 function almacenamiento(): Storage | null {

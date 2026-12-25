@@ -1,0 +1,75 @@
+/* Navegador: barra propia (atras, delante, recargar, direccion) y pagina. */
+.navegador {
+  --nv-borde-direccion: color-mix(in srgb, var(--sistema-texto) 32%, transparent);
+  --nv-texto-direccion: color-mix(in srgb, var(--sistema-texto) 76%, transparent);
+  --nv-fuente-barra: var(--fuente-menu, var(--fuente-sistema));
+  --nv-tam-direccion: var(--entrada-title-size);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--sistema-fondo);
+  color: var(--sistema-texto);
+}
+.navegador__barra {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  padding: 0 8px;
+  border-bottom: var(--sistema-borde);
+  background: var(--sistema-superficie);
+}
+.navegador__boton {
+  flex: none;
+  width: 28px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.navegador__boton:hover:not(:disabled),
+.navegador__boton:focus-visible {
+  background: var(--sistema-texto);
+  color: var(--sistema-fondo);
+  outline: none;
+}
+.navegador__boton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.navegador__direccion {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 6px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--nv-borde-direccion);
+  font-family: var(--nv-fuente-barra);
+  font-size: var(--nv-tam-direccion);
+  letter-spacing: 0.04em;
+  color: var(--nv-texto-direccion);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+.navegador__pagina {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.navegador__pagina > * {
+  position: absolute;
+  inset: 0;
+}

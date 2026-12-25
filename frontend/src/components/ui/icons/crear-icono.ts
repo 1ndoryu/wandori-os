@@ -15,6 +15,7 @@ import { Granos, GranosMac1Bit } from './gramos';
 import { Separador, SeparadorMac1Bit } from './separador';
 import { Task, TaskMac1Bit } from './task';
 import { Terminal, TerminalMac1Bit } from './terminal';
+import { Navegador, NavegadorMac1Bit } from './navegador';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -34,6 +35,7 @@ const PROPIOS = new Map<IconNode, IconoMac1Bit & { id: string }>([
   [Separador, { id: 'Separador', ...(SeparadorMac1Bit as unknown as IconoMac1Bit) }],
   [Task, { id: 'Task', ...(TaskMac1Bit as unknown as IconoMac1Bit) }],
   [Terminal, { id: 'Terminal', ...(TerminalMac1Bit as unknown as IconoMac1Bit) }],
+  [Navegador, { id: 'Navegador', ...NavegadorMac1Bit }],
 ]);
 
 const nombrePorNodo = new Map<IconNode, string>();

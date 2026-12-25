@@ -17,6 +17,12 @@ describe('page-meta rutas públicas [297A-17]', () => {
     expect(metaForPath('/checkout/cancel')?.title).toBe('pedido cancelado');
   });
 
+  it('mapea las ventanas de programa (task, VST y Navegador) a su título', () => {
+    expect(metaForPath('/task')?.title).toBe('task');
+    expect(metaForPath('/replica')?.title).toBe('replica');
+    expect(metaForPath('/navegador')?.title).toBe('navegador');
+  });
+
   it('deja las rutas de contenido sin meta propia (las cubren sus páginas)', () => {
     expect(metaForPath('/article/mi-post')).toBeNull();
     expect(metaForPath('/about')).toBeNull();

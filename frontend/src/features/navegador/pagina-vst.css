@@ -1,0 +1,204 @@
+/* Página «Todos los VST» del Navegador: escena 3D al centro y dock abajo.
+ * Monocroma, con los tokens del OS (claro y oscuro) y Departure Mono como la
+ * portada antigua. */
+@font-face {
+  /* sentinela-ok(css-valor-hardcoded): @font-face exige el nombre literal de la familia; el uso va por --pv-fuente. */
+  font-family: 'Departure Mono';
+  src: url('/fonts/DepartureMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.pagina-vst {
+  --pv-tinta: var(--sistema-texto);
+  --pv-fondo: var(--sistema-fondo);
+  --pv-tenue: color-mix(in srgb, var(--pv-tinta) 58%, transparent);
+  --pv-fondo-pagina: radial-gradient(120% 90% at 50% 34%, color-mix(in srgb, var(--pv-tinta) 5%, var(--pv-fondo)) 0%, var(--pv-fondo) 68%);
+  --pv-fondo-dock: color-mix(in srgb, var(--pv-fondo) 86%, transparent);
+  --pv-fuente: 'Departure Mono', ui-monospace, Consolas, monospace;
+  --pv-tam-marca: var(--tamano-grande);
+  --pv-tam-pequeno: var(--tamano-pequeno);
+  --pv-tam-boton: var(--entrada-title-size);
+  --pv-tam-flecha: 22px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+  color: var(--pv-tinta);
+  background: var(--pv-fondo-pagina);
+  font-family: var(--pv-fuente);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.pagina-vst__nav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 14px 26px 4px;
+}
+.pagina-vst__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--pv-tam-marca);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.pagina-vst__marca-cuadro {
+  width: 13px;
+  height: 13px;
+  border: 1px solid currentColor;
+  position: relative;
+  display: inline-block;
+}
+.pagina-vst__marca-cuadro::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: currentColor;
+}
+
+.pagina-vst__escena {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.pagina-vst__lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.pagina-vst__lienzo:active {
+  cursor: grabbing;
+}
+.pagina-vst__cargando,
+.pagina-vst__aviso {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 24px;
+  text-align: center;
+  font-size: var(--pv-tam-pequeno);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pv-tenue);
+  pointer-events: none;
+}
+
+.pagina-vst__pie {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 20px 18px;
+}
+.vst-dock {
+  display: flex;
+  align-items: stretch;
+  height: 42px;
+  border: 1px solid var(--pv-tinta);
+  background: var(--pv-fondo-dock);
+  backdrop-filter: blur(8px);
+}
+.vst-dock__flecha {
+  width: 42px;
+  border: 0;
+  background: transparent;
+  color: var(--pv-tinta);
+  font: inherit;
+  font-size: var(--pv-tam-flecha);
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.vst-dock__flecha:hover:not(:disabled),
+.vst-dock__flecha:focus-visible {
+  background: var(--pv-tinta);
+  color: var(--pv-fondo);
+  outline: none;
+}
+.vst-dock__flecha:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.vst-dock__centro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 214px;
+  padding: 0 20px;
+  border-left: 1px solid var(--pv-tinta);
+  border-right: 1px solid var(--pv-tinta);
+}
+.vst-dock__nombre {
+  font-size: var(--pv-tam-marca);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.vst-dock__indice {
+  font-size: var(--pv-tam-pequeno);
+  letter-spacing: 0.1em;
+  color: var(--pv-tenue);
+}
+.vst-dock__descargar {
+  border: 0;
+  border-right: 1px solid var(--pv-tinta);
+  padding: 0 20px;
+  background: var(--pv-tinta);
+  color: var(--pv-fondo);
+  font: inherit;
+  font-size: var(--pv-tam-boton);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vst-dock__descargar:hover:not(:disabled),
+.vst-dock__descargar:focus-visible {
+  background: var(--pv-fondo);
+  color: var(--pv-tinta);
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--pv-tinta);
+}
+.vst-dock__descargar:disabled {
+  background: transparent;
+  color: var(--pv-tenue);
+  cursor: default;
+}
+.pagina-vst__pista {
+  margin: 0;
+  font-size: var(--pv-tam-pequeno);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pv-tenue);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .pagina-vst__nav {
+    padding: 12px 16px 4px;
+  }
+  .vst-dock__centro {
+    min-width: 0;
+    padding: 0 12px;
+  }
+  .vst-dock__descargar {
+    padding: 0 12px;
+  }
+}

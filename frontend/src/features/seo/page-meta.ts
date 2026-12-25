@@ -61,6 +61,9 @@ function metaForPath(pathname: string): PageMeta | null {
   if (pathname === '/separador') {
     return { title: 'separador', description: desc(`separador en ${nombre}`) };
   }
+  if (pathname === '/navegador') {
+    return { title: 'navegador', description: desc(`navegador en ${nombre}`) };
+  }
   /* Rutas de contenido: las cubren sus paginas (article/about/gallery/projects). */
   if (['/article', '/about', '/gallery', '/projects'].some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return null;

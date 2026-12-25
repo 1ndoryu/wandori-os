@@ -9,6 +9,8 @@ import './styles/desktop-styles';
 import './features/runtime/apps/app-registration';
 /* VST embebidos (plan VSTREP F3): registro lazy fuera del fan-out de app-registration */
 import './features/runtime/apps/app-registration-vst';
+/* Navegador: programa con la portada 3D de todos los VST (tambien lazy) */
+import './features/runtime/apps/app-registration-navegador';
 import './features/runtime/commands';
 import { initApp } from './app/bootstrap';
 

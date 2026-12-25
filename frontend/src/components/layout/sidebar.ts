@@ -233,14 +233,15 @@ export function createSidebar(): HTMLElement {
     };
 
     const grupoMusic = crearGrupo('music', 'cat.music', (cuerpo) => {
-      /* «Todos los VST» abre la carpeta VST del escritorio en el Finder. Réplica y los
+      /* «Todos los VST» abre el Navegador en la página wandori.us/vst: la
+       * portada 3D con los instrumentos y sus descargas. Réplica y los
        * productos viven sueltos en esta categoría, sin subgrupo propio. */
       const todos = createEl('button', {
         type: 'button',
         className: 'sidebar-nav-link sidebar-accion',
         textContent: translate('vst.all'),
       });
-      todos.addEventListener('click', () => abrirApp('finder', { folderId: 'carpeta-vst' }));
+      todos.addEventListener('click', () => abrirApp('navegador'));
       cuerpo.appendChild(todos);
       anadirAppsDeMenu(cuerpo, 'music');
       agregarLista(cuerpo, 'vsts', contenido.vsts, (elemento) =>
