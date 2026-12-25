@@ -9,6 +9,7 @@ import type { MountedView, RenderContext } from '../../core/lifecycle';
 import './terminal-linux.css';
 
 const ALPINE_URL = '/linux/alpine.erofs';
+const GLORY_URL = '/linux/glory-harness';
 
 function hayJspi(): boolean {
   const wa = (globalThis as unknown as { WebAssembly?: { Suspending?: unknown } }).WebAssembly;
@@ -34,7 +35,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
       return;
     }
 
-    const [{ Terminal }, { FitAddon }, { createKernel }] = await Promise.all([
+    const [{ Terminal }, { FitAddon }, { createKernel, MemoryFs }] = await Promise.all([
       import('@xterm/xterm'),
       import('@xterm/addon-fit'),
       import('unkernel/web'),
@@ -53,14 +54,34 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     fit.fit();
     term.focus();
 
+    /* glory-harness aarch64-musl se monta en /usr/local/bin del guest (9p, solo lectura
+     * logica): si la descarga o el montaje fallan, la consola arranca igual sin el. */
+    let montajes: { readonly '/usr/local/bin': InstanceType<typeof MemoryFs> } | undefined;
+    try {
+      estado.textContent = 'descargando glory-harness para el guest…';
+      const respuesta = await fetch(GLORY_URL);
+      if (!respuesta.ok) throw new Error('glory-harness no disponible (' + respuesta.status + ')');
+      const bytes = new Uint8Array(await respuesta.arrayBuffer());
+      const fs = new MemoryFs();
+      fs.writeFile('glory-harness', bytes, { mode: 0o755 });
+      montajes = { '/usr/local/bin': fs };
+    } catch {
+      montajes = undefined;
+    }
+    if (ctx.signal.aborted) return;
+
     let vm: Awaited<ReturnType<typeof createKernel>> | undefined;
     const opcionesBase = { worker: true, shared: false, cpus: 1 } as const;
     try {
-      vm = await createKernel({ ...opcionesBase, distro: ALPINE_URL });
+      vm = await createKernel({ ...opcionesBase, distro: ALPINE_URL, ...(montajes ? { mounts: montajes } : {}) });
     } catch {
-      if (ctx.signal.aborted) return;
-      estado.textContent = 'la imagen Alpine no cargo; arranca la base integrada…';
-      vm = await createKernel(opcionesBase);
+      try {
+        vm = await createKernel({ ...opcionesBase, distro: ALPINE_URL });
+      } catch {
+        if (ctx.signal.aborted) return;
+        estado.textContent = 'la imagen Alpine no cargo; arranca la base integrada…';
+        vm = await createKernel(opcionesBase);
+      }
     }
     if (ctx.signal.aborted) {
       void vm.stop().catch(() => undefined);
@@ -69,7 +90,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
 
     const maquina = vm;
     estado.textContent = maquina.distro
-      ? 'Linux aarch64 en el navegador (Alpine) · escribe uname -a'
+      ? 'Linux aarch64 en el navegador (Alpine)' + (montajes ? ' · glory-harness listo en /usr/local/bin' : ' · escribe uname -a')
       : 'Linux aarch64 en el navegador (base integrada) · la imagen Alpine no esta disponible';
 
     const desuscribir = maquina.onOutput((bytes) => term.write(bytes));
