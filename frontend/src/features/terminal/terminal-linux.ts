@@ -7,6 +7,9 @@
  * descarga nada. */
 import { createEl } from '../../utils/dom';
 import type { MountedView, RenderContext } from '../../core/lifecycle';
+/* La CSS de xterm es obligatoria: sin ella el textarea interno queda en
+ * flujo y empuja las filas ~41px, cortando las ultimas bajo el borde. */
+import '@xterm/xterm/css/xterm.css';
 import './terminal-linux.css';
 
 const ALPINE_URL = '/linux/alpine.erofs';
@@ -98,22 +101,9 @@ function hayJspi(): boolean {
 
 export function renderTerminalLinux(ctx: RenderContext): MountedView {
   const textoEstado = createEl('span', { textContent: 'arrancando Linux…' });
-  const botonBorrar = createEl('button', {
-    className: 'terminal-linux__borrar',
-    textContent: 'borrar datos del guest',
-  });
-  botonBorrar.addEventListener('click', async () => {
-    try {
-      const bases = await indexedDB.databases();
-      for (const base of bases) {
-        if (base.name && /kwdata|wandori-terminal|unkernel/.test(base.name)) indexedDB.deleteDatabase(base.name);
-      }
-      textoEstado.textContent = 'datos del guest borrados; cierra y reabre la consola';
-    } catch {
-      textoEstado.textContent = 'no se pudieron borrar los datos del guest';
-    }
-  });
-  const estado = createEl('div', { className: 'terminal-linux__estado' }, textoEstado, botonBorrar);
+  /* Sin barra de estado ni boton de borrado en pantalla (peticion expresa).
+   * textoEstado sigue recibiendo los mensajes, sin montarse en pantalla. */
+  const estado = createEl('div', { className: 'terminal-linux__estado' });
   const pantalla = createEl('div', { className: 'terminal-linux__pantalla' });
   const elemento = createEl('div', { className: 'terminal-linux' }, estado, pantalla);
 
@@ -139,13 +129,17 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     if (ctx.signal.aborted) return;
 
     const term = new Terminal({
-      cursorBlink: true,
+      /* Bloque fijo con el caracter invertido: parpadeante no se ve donde se escribe. */
+      cursorStyle: 'block',
+      cursorBlink: false,
+      scrollOnUserInput: true,
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
       fontSize: 13,
       theme: {
         background: '#ffffff',
         foreground: '#000000',
         cursor: '#000000',
+        cursorAccent: '#ffffff',
         selectionBackground: 'rgba(0, 0, 0, 0.18)',
         black: '#000000',
         red: '#b00020',
@@ -170,6 +164,9 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     term.open(pantalla);
     fit.fit();
     term.focus();
+    /* Clic en cualquier parte de la pantalla: foco a la terminal (sin foco el
+     * teclado escribe en el OS y no en el guest, y el cursor se apaga). */
+    pantalla.addEventListener('pointerdown', () => term.focus());
 
     /* glory-harness aarch64-musl se monta en /usr/local/bin del guest (9p, solo lectura
      * logica): si la descarga o el montaje fallan, la consola arranca igual sin el. */
@@ -229,7 +226,10 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
      * ~/.glory-harness.env escritas por la usuaria dentro de la consola). */
     const oyenteVsock = maquina.vsock?.listen(PUERTO_VSOCK, (conn) => { void atenderRelay(conn); });
     const entornoEscapado = ENTORNO_GUEST.replace(/"/g, '\\"');
-    const setupGuest = 'sudo mkdir -p /data; sudo mount -t ext4 /dev/wdb /data 2>/dev/null || sudo mount -t ext4 /dev/wda /data 2>/dev/null; sudo chmod 777 /data 2>/dev/null; '
+    /* Sin montar nada: el kernel ya monta wdb en /data al arrancar (log EXT4).
+     * Reintentar el montaje de wda metia un aviso del kernel tras el prompt y
+     * la entrada tecleada salia en la linea siguiente, no tras el prompt. */
+    const setupGuest = 'sudo mkdir -p /data/home/.local/share/glory-harness 2>/dev/null; sudo chmod 777 /data 2>/dev/null; '
       + 'sudo mkdir -p /data/home/.local/share/glory-harness; sudo chown -R user:user /data/home 2>/dev/null; '
       + '[ -f /data/home/.glory-harness.env ] || printf %s "' + entornoEscapado + '" > /data/home/.glory-harness.env; '
       + 'grep -q "^GLORY_URL_DEEPSEEK=" /data/home/.glory-harness.env 2>/dev/null || printf %s "' + entornoEscapado + '" >> /data/home/.glory-harness.env; '
@@ -237,13 +237,54 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
       + 'nohup /usr/local/bin/vsock-forwarder >/tmp/vsock-forwarder.log 2>&1 &';
     void maquina.exec('sh', ['-c', setupGuest]).catch(() => undefined);
 
-    const desuscribir = maquina.onOutput((bytes) => term.write(bytes));
-    const alEscribir = term.onData((data) => maquina.write(data));
+    /* El guest abre con una linea de banner (#####..., =====..., ⇒⇒⇒...): es ruido, fuera. Se
+     * filtra por lineas completas; una parcial de solo almohadillas se retiene
+     * hasta su salto y el resto pasa al momento (el prompt no lleva salto y
+     * ha de verse tal cual llega). */
+    const decodificador = new TextDecoder();
+    let restoBanner = '';
+    const filtrarSalida = (bytes: Uint8Array): string => {
+      const texto = restoBanner + decodificador.decode(bytes, { stream: true });
+      restoBanner = '';
+      const lineas = texto.split('\n');
+      const parcial = lineas.pop() ?? '';
+      let salida = '';
+      for (const linea of lineas) {
+        if (!/^[=#\u21D2]{10,}\r?$/.test(linea)) salida += linea + '\n';
+      }
+      if (/^[=#\u21D2]{3,}\r?$/.test(parcial)) restoBanner = parcial;
+      else salida += parcial;
+      return salida;
+    };
+    const desuscribir = maquina.onOutput((bytes) => {
+      /* El prompt ha de quedar a la vista: sin esto, la salida deja el cursor
+       * 2-3 filas bajo el borde visible y se teclea fuera de pantalla. El
+       * scroll va en el callback de write: antes de procesarse las lineas
+       * nuevas aun no existen en el buffer y el salto no agarra. */
+      term.write(filtrarSalida(bytes), () => term.scrollToBottom());
+    });
+    const alEscribir = term.onData((data) => {
+      /* Al escribir, el prompt ha de verse: si el scroll interno subio a leer
+       * historial, vuelve abajo en vez de teclear a ciegas fuera de pantalla. */
+      term.scrollToBottom();
+      maquina.write(data);
+    });
 
     const ajustar = (): void => {
       try {
         fit.fit();
+        /* FitAddon deja filas de mas (mide la celda mas fina que la real:
+         * caben menos filas de 17px que las que calcula, y el prompt queda
+         * cortado bajo el borde). Se recorta a las que caben en la caja real
+         * segun la altura de fila ya pintada. */
+        const filaPintada = pantalla.querySelector('.xterm-rows > div');
+        const altoFila = filaPintada ? filaPintada.getBoundingClientRect().height : 0;
+        if (altoFila > 0) {
+          const filasQueCaben = Math.max(1, Math.floor((pantalla.clientHeight - 16) / altoFila));
+          if (term.rows > filasQueCaben) term.resize(term.cols, filasQueCaben);
+        }
         maquina.resize(term.cols, term.rows);
+        term.scrollToBottom();
       } catch {
         /* la maquina puede estar saliendo */
       }

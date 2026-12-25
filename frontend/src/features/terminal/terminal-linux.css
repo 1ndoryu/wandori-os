@@ -1,4 +1,5 @@
 .terminal-linux {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -8,12 +9,14 @@
   color: #000000;
 }
 
+/* Sin franja de estado: la barra de arriba fuera (el boton va flotante). */
 .terminal-linux__estado {
-  flex: none;
-  padding: 6px 10px;
-  border-bottom: 1px solid #7a7a7a;
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  display: none;
+}
+
+/* Sin la barra «Ventana» del escritorio en esta ventana (solo en la Terminal). */
+.desktop-window--terminal-linux .desktop-app-toolbar {
+  display: none;
 }
 
 .terminal-linux__pantalla {
@@ -25,17 +28,33 @@
 
 .terminal-linux__pantalla .xterm {
   height: 100%;
+  box-sizing: border-box;
 }
 
-.terminal-linux__borrar {
-  float: right;
-  background: transparent;
-  color: inherit;
-  border: 1px solid #7a7a7a;
-  font-size: 11px;
-  padding: 2px 8px;
-  cursor: pointer;
+/* Un solo scroll visual: el interior del xterm sigue respondiendo a la
+ * rueda, pero su barra no se pinta (la ventana del OS tampoco desplaza). */
+.terminal-linux__pantalla .xterm-viewport {
+  scrollbar-width: none;
+  /* La CSS de xterm pinta este fondo negro: en el hueco bajo las filas se
+   * veria una raya negra al final de la consola. */
+  background: #ffffff;
 }
+
+.terminal-linux__pantalla .xterm-scrollable-element,
+.terminal-linux__pantalla .xterm-screen {
+  background: #ffffff;
+}
+
+.terminal-linux__pantalla .xterm-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+/* El xterm pinta ademas su scrollbar tipo VSCode (visible vertical): fuera,
+ * la rueda sigue desplazando el historial. */
+.terminal-linux__pantalla .xterm-scrollable-element > .scrollbar {
+  display: none !important;
+}
+
 
 .terminal-linux__aviso {
   padding: 16px;
