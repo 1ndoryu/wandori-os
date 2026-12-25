@@ -161,6 +161,19 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
+    /* AltGr (Ctrl+Alt) en teclado ES compone el caracter en el propio evento
+     * (AltGr+7 = '/'): el xterm le antepondria ESC y al guest llegaria una
+     * secuencia de escape en vez del caracter. Esos simbolos van tal cual;
+     * Alt+letra/digito sigue pasando como ESC+tecla, como siempre. */
+    let enviarAlGuest: ((data: string) => void) | undefined;
+    term.attachCustomKeyEventHandler((e) => {
+      if (e.type === 'keydown' && e.altKey && e.key.length === 1 && !/[a-zA-Z0-9]/.test(e.key) && enviarAlGuest) {
+        e.preventDefault();
+        enviarAlGuest(e.key);
+        return false;
+      }
+      return true;
+    });
     term.open(pantalla);
     fit.fit();
     term.focus();
@@ -255,6 +268,10 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
       if (/^[=#\u21D2]{3,}\r?$/.test(parcial)) restoBanner = parcial;
       else salida += parcial;
       return salida;
+    };
+    enviarAlGuest = (data) => {
+      term.scrollToBottom();
+      maquina.write(data);
     };
     const desuscribir = maquina.onOutput((bytes) => {
       /* El prompt ha de quedar a la vista: sin esto, la salida deja el cursor
