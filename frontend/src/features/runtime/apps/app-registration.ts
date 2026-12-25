@@ -154,8 +154,10 @@ AppRegistry.registerLazy({
   icon: Terminal,
   iconType: 'application',
   singleton: true,
-  /* POC: solo admin mientras no haya veredicto F6 (plan UNK). */
-  requires: 'admin',
+  /* POC (plan UNK): en el taller (localhost) abre tambien sin sesion, como
+   * invitada; en produccion sigue exigiendo admin. El relay LLM del backend
+   * mantiene su propia exigencia de sesion admin en servidor. */
+  requires: location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'public' : 'admin',
   routePatterns: ['/terminal'],
   deepLink: createPathDeepLink('/terminal'),
   layout: 'full-bleed',
