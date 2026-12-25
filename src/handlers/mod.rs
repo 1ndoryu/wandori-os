@@ -6,6 +6,7 @@ pub mod auth;
 pub mod auth_totp;
 pub mod billing;
 pub mod plugin_catalog;
+pub mod llm_relay;
 pub mod plugins;
 pub mod reports;
 pub mod dev_mail;
@@ -623,6 +624,7 @@ fn api_routes() -> Router<AppState> {
         .merge(billing::routes())
         .merge(plugin_catalog::routes())
         .merge(reports::routes())
+        .merge(llm_relay::routes())
         .merge(workspace_handler::routes())
         .merge(workspace_overlay_handler::routes())
 }

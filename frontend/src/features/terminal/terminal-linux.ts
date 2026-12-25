@@ -1,7 +1,8 @@
 /* wandori.os — Terminal Linux (unkernel)
  * Consola Linux real en el navegador: kernel wasm (worker, 1 CPU, sin
  * SharedArrayBuffer) + imagen Alpine autoalojada en /linux/alpine.erofs.
- * POC UNK-2026-12-24: sin red ni disco persistente todavia (F4/F5 del plan).
+ * POC UNK-2026-12-24: red solo via forwarder vsock del guest al relay
+ * /api/llm-relay (F4); disco persistente todavia no (F5 del plan).
  * JSPI se comprueba ANTES de importar unkernel/xterm: sin soporte no se
  * descarga nada. */
 import { createEl } from '../../utils/dom';
@@ -10,6 +11,85 @@ import './terminal-linux.css';
 
 const ALPINE_URL = '/linux/alpine.erofs';
 const GLORY_URL = '/linux/glory-harness';
+const FORWARDER_URL = '/linux/vsock-forwarder';
+const PUERTO_VSOCK = 18081;
+
+/* Guest sin red directa: glory llama al forwarder local (127.0.0.1:18080) por
+ * HTTP plano y el host lo traduce por vsock al relay mismo-origen
+ * /api/llm-relay (allowlist en el backend). fetchRoutes no sirve: solo
+ * acepta GET/HEAD (verificado en su codigo: bad(405)). */
+const ENTORNO_GUEST = [
+  'GLORY_URL_DEEPSEEK=http://127.0.0.1:18080/deepseek/chat/completions',
+  'GLORY_URL_GROQ=http://127.0.0.1:18080/groq/chat/completions',
+  'GLORY_URL_CEREBRAS=http://127.0.0.1:18080/cerebras/chat/completions',
+  'GLORY_URL_COMMANDCODE=http://127.0.0.1:18080/commandcode/chat/completions',
+  'GLORY_URL_OPENCODE_GO=http://127.0.0.1:18080/opencode-go/chat/completions',
+].join('\n') + '\n';
+
+type ConexionVsock = {
+  readonly readable: ReadableStream<Uint8Array>;
+  readonly writable: WritableStream<Uint8Array | string>;
+  close(): void;
+  reset(): void;
+};
+
+async function leerTodo(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
+  const lector = stream.getReader();
+  const partes: Uint8Array[] = [];
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    if (value) partes.push(value);
+  }
+  const total = partes.reduce((n, p) => n + p.length, 0);
+  const salida = new Uint8Array(total);
+  let desplazamiento = 0;
+  for (const parte of partes) {
+    salida.set(parte, desplazamiento);
+    desplazamiento += parte.length;
+  }
+  return salida;
+}
+
+/* Atiende una peticion HTTP plano del forwarder: la reenvia al relay
+ * mismo-origen (con la sesion del navegador, credentials include) y
+ * devuelve la respuesta tal cual (estado, content-type y cuerpo). */
+async function atenderRelay(conn: ConexionVsock): Promise<void> {
+  try {
+    const datos = await leerTodo(conn.readable);
+    let finCabecera = -1;
+    for (let i = 0; i + 3 < datos.length; i++) {
+      if (datos[i] === 13 && datos[i + 1] === 10 && datos[i + 2] === 13 && datos[i + 3] === 10) { finCabecera = i; break; }
+    }
+    if (finCabecera < 0) { conn.reset(); return; }
+    const cabecera = new TextDecoder().decode(datos.subarray(0, finCabecera));
+    const [linea, ...lineas] = cabecera.split('\r\n');
+    const [metodo = 'POST', ruta = '/'] = linea.split(' ');
+    const cabeceras = new Headers();
+    for (const lineaCabecera of lineas) {
+      const dos = lineaCabecera.indexOf(':');
+      if (dos > 0) cabeceras.set(lineaCabecera.slice(0, dos).trim(), lineaCabecera.slice(dos + 1).trim());
+    }
+    cabeceras.delete('host');
+    cabeceras.delete('content-length');
+    const cuerpo = datos.subarray(finCabecera + 4);
+    const respuesta = await fetch('/api/llm-relay' + ruta, {
+      method: metodo,
+      headers: cabeceras,
+      credentials: 'include',
+      body: metodo === 'GET' || metodo === 'HEAD' ? undefined : (cuerpo as unknown as BodyInit),
+    });
+    const bytes = new Uint8Array(await respuesta.arrayBuffer());
+    const tipo = respuesta.headers.get('content-type') ?? 'application/json';
+    const escritor = conn.writable.getWriter();
+    await escritor.write('HTTP/1.1 ' + respuesta.status + ' ' + (respuesta.statusText || 'OK') + '\r\nContent-Type: ' + tipo + '\r\nContent-Length: ' + bytes.length + '\r\nConnection: close\r\n\r\n');
+    await escritor.write(bytes);
+    await escritor.close();
+    conn.close();
+  } catch {
+    conn.reset();
+  }
+}
 
 function hayJspi(): boolean {
   const wa = (globalThis as unknown as { WebAssembly?: { Suspending?: unknown } }).WebAssembly;
@@ -64,6 +144,14 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
       const bytes = new Uint8Array(await respuesta.arrayBuffer());
       const fs = new MemoryFs();
       fs.writeFile('glory-harness', bytes, { mode: 0o755 });
+      try {
+        const respFwd = await fetch(FORWARDER_URL);
+        if (respFwd.ok) {
+          fs.writeFile('vsock-forwarder', new Uint8Array(await respFwd.arrayBuffer()), { mode: 0o755 });
+        }
+      } catch {
+        /* sin forwarder la consola sigue; glory no tendra red */
+      }
       montajes = { '/usr/local/bin': fs };
     } catch {
       montajes = undefined;
@@ -71,18 +159,21 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     if (ctx.signal.aborted) return;
 
     let vm: Awaited<ReturnType<typeof createKernel>> | undefined;
-    const opcionesBase = { worker: true, shared: false, cpus: 1 } as const;
-    try {
-      vm = await createKernel({ ...opcionesBase, distro: ALPINE_URL, ...(montajes ? { mounts: montajes } : {}) });
-    } catch {
+    const opcionesBase = { cpus: 1 } as const;
+    const intentos: Parameters<typeof createKernel>[0][] = [
+      { ...opcionesBase, distro: ALPINE_URL, ...(montajes ? { mounts: montajes } : {}) },
+      { ...opcionesBase, distro: ALPINE_URL },
+      opcionesBase,
+    ];
+    for (const intento of intentos) {
       try {
-        vm = await createKernel({ ...opcionesBase, distro: ALPINE_URL });
+        vm = await createKernel(intento);
+        break;
       } catch {
         if (ctx.signal.aborted) return;
-        estado.textContent = 'la imagen Alpine no cargo; arranca la base integrada…';
-        vm = await createKernel(opcionesBase);
       }
     }
+    if (!vm) throw new Error('ningun modo de arranque de la consola funciono');
     if (ctx.signal.aborted) {
       void vm.stop().catch(() => undefined);
       return;
@@ -92,6 +183,11 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     estado.textContent = maquina.distro
       ? 'Linux aarch64 en el navegador (Alpine)' + (montajes ? ' · glory-harness listo en /usr/local/bin' : ' · escribe uname -a')
       : 'Linux aarch64 en el navegador (base integrada) · la imagen Alpine no esta disponible';
+
+    /* Deja las URLs del relay en el entorno del guest (sin claves: esas van en
+     * ~/.glory-harness.env escritas por la usuaria dentro de la consola). */
+    const oyenteVsock = maquina.vsock?.listen(PUERTO_VSOCK, (conn) => { void atenderRelay(conn); });
+    void maquina.exec('sh', ['-c', 'printf %s "' + ENTORNO_GUEST.replace(/"/g, '\\"') + '" > ~/.glory-harness.env; nohup /usr/local/bin/vsock-forwarder >/tmp/vsock-forwarder.log 2>&1 &']).catch(() => undefined);
 
     const desuscribir = maquina.onOutput((bytes) => term.write(bytes));
     const alEscribir = term.onData((data) => maquina.write(data));
@@ -118,6 +214,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     destruir = (): void => {
       ctx.signal.removeEventListener('abort', alAbortar);
       observador.disconnect();
+      oyenteVsock?.close();
       desuscribir();
       alEscribir.dispose();
       void maquina.stop().catch(() => undefined);
