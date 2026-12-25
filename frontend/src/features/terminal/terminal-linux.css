@@ -25,6 +25,16 @@
   height: 100%;
 }
 
+.terminal-linux__borrar {
+  float: right;
+  background: transparent;
+  color: inherit;
+  border: 1px solid #7a7a7a;
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
 .terminal-linux__aviso {
   padding: 16px;
   font-size: 14px;

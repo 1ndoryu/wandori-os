@@ -97,7 +97,23 @@ function hayJspi(): boolean {
 }
 
 export function renderTerminalLinux(ctx: RenderContext): MountedView {
-  const estado = createEl('div', { className: 'terminal-linux__estado', textContent: 'arrancando Linux…' });
+  const textoEstado = createEl('span', { textContent: 'arrancando Linux…' });
+  const botonBorrar = createEl('button', {
+    className: 'terminal-linux__borrar',
+    textContent: 'borrar datos del guest',
+  });
+  botonBorrar.addEventListener('click', async () => {
+    try {
+      const bases = await indexedDB.databases();
+      for (const base of bases) {
+        if (base.name && /kwdata|wandori-terminal|unkernel/.test(base.name)) indexedDB.deleteDatabase(base.name);
+      }
+      textoEstado.textContent = 'datos del guest borrados; cierra y reabre la consola';
+    } catch {
+      textoEstado.textContent = 'no se pudieron borrar los datos del guest';
+    }
+  });
+  const estado = createEl('div', { className: 'terminal-linux__estado' }, textoEstado, botonBorrar);
   const pantalla = createEl('div', { className: 'terminal-linux__pantalla' });
   const elemento = createEl('div', { className: 'terminal-linux' }, estado, pantalla);
 
@@ -107,7 +123,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
 
   void (async (): Promise<void> => {
     if (!hayJspi()) {
-      estado.textContent = 'sin soporte';
+      textoEstado.textContent = 'sin soporte';
       pantalla.appendChild(createEl('div', {
         className: 'terminal-linux__aviso',
         textContent: 'esta consola necesita un navegador con JSPI (Chrome o Edge 137 o superior). no se ha descargado nada.',
@@ -138,7 +154,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
      * logica): si la descarga o el montaje fallan, la consola arranca igual sin el. */
     let montajes: { readonly '/usr/local/bin': InstanceType<typeof MemoryFs> } | undefined;
     try {
-      estado.textContent = 'descargando glory-harness para el guest…';
+      textoEstado.textContent = 'descargando glory-harness para el guest…';
       const respuesta = await fetch(GLORY_URL);
       if (!respuesta.ok) throw new Error('glory-harness no disponible (' + respuesta.status + ')');
       const bytes = new Uint8Array(await respuesta.arrayBuffer());
@@ -160,7 +176,11 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
 
     let vm: Awaited<ReturnType<typeof createKernel>> | undefined;
     const opcionesBase = { cpus: 1 } as const;
+    /* Disco persistente del guest (IndexedDB en browsers, kwdata/wdb): HOME y el
+     * .env de glory viven ahi entre sesiones (F5). Sin el, todo era volátil. */
+    const discoDatos = { kind: 'data', template: 'bundled', name: 'wandori-terminal' } as const;
     const intentos: Parameters<typeof createKernel>[0][] = [
+      { ...opcionesBase, distro: ALPINE_URL, disks: [discoDatos], ...(montajes ? { mounts: montajes } : {}) },
       { ...opcionesBase, distro: ALPINE_URL, ...(montajes ? { mounts: montajes } : {}) },
       { ...opcionesBase, distro: ALPINE_URL },
       opcionesBase,
@@ -180,14 +200,21 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     }
 
     const maquina = vm;
-    estado.textContent = maquina.distro
+    textoEstado.textContent = maquina.distro
       ? 'Linux aarch64 en el navegador (Alpine)' + (montajes ? ' · glory-harness listo en /usr/local/bin' : ' · escribe uname -a')
       : 'Linux aarch64 en el navegador (base integrada) · la imagen Alpine no esta disponible';
 
     /* Deja las URLs del relay en el entorno del guest (sin claves: esas van en
      * ~/.glory-harness.env escritas por la usuaria dentro de la consola). */
     const oyenteVsock = maquina.vsock?.listen(PUERTO_VSOCK, (conn) => { void atenderRelay(conn); });
-    void maquina.exec('sh', ['-c', 'printf %s "' + ENTORNO_GUEST.replace(/"/g, '\\"') + '" > ~/.glory-harness.env; nohup /usr/local/bin/vsock-forwarder >/tmp/vsock-forwarder.log 2>&1 &']).catch(() => undefined);
+    const entornoEscapado = ENTORNO_GUEST.replace(/"/g, '\\"');
+    const setupGuest = 'sudo mkdir -p /data; sudo mount -t ext4 /dev/wdb /data 2>/dev/null || sudo mount -t ext4 /dev/wda /data 2>/dev/null; sudo chmod 777 /data 2>/dev/null; '
+      + 'sudo mkdir -p /data/home/.local/share/glory-harness; sudo chown -R user:user /data/home 2>/dev/null; '
+      + '[ -f /data/home/.glory-harness.env ] || printf %s "' + entornoEscapado + '" > /data/home/.glory-harness.env; '
+      + 'grep -q "^GLORY_URL_DEEPSEEK=" /data/home/.glory-harness.env 2>/dev/null || printf %s "' + entornoEscapado + '" >> /data/home/.glory-harness.env; '
+      + 'rm -rf ~/.local; ln -sfn /data/home/.local ~/.local; rm -f ~/.glory-harness.env; ln -sfn /data/home/.glory-harness.env ~/.glory-harness.env; '
+      + 'nohup /usr/local/bin/vsock-forwarder >/tmp/vsock-forwarder.log 2>&1 &';
+    void maquina.exec('sh', ['-c', setupGuest]).catch(() => undefined);
 
     const desuscribir = maquina.onOutput((bytes) => term.write(bytes));
     const alEscribir = term.onData((data) => maquina.write(data));
@@ -207,7 +234,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
 
     void maquina.exited.then((salida) => {
       if (!ctx.signal.aborted) {
-        estado.textContent = 'sesion terminada (' + salida.code + (salida.kind ? ', ' + salida.kind : '') + ')';
+        textoEstado.textContent = 'sesion terminada (' + salida.code + (salida.kind ? ', ' + salida.kind : '') + ')';
       }
     });
 
@@ -223,7 +250,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     if (ctx.signal.aborted) destruir();
   })().catch((error: unknown) => {
     if (!ctx.signal.aborted) {
-      estado.textContent = 'no se pudo arrancar la consola';
+      textoEstado.textContent = 'no se pudo arrancar la consola';
       pantalla.appendChild(createEl('div', {
         className: 'terminal-linux__aviso',
         textContent: error instanceof Error ? error.message : String(error),
