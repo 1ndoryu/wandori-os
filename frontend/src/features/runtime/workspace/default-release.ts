@@ -49,6 +49,21 @@ export const TASK_NODES: Record<string, WorkspaceNode> = {
   },
 };
 
+/** Icono de la Terminal Linux en el escritorio: hasta ahora la app solo
+ * existía en el aside y en la ruta /terminal, sin nodo en el escritorio.
+ * Se inyecta siempre como TASK_NODES (catálogo de programas, no contenido
+ * editorial) y su `requires` replica la puerta del registro de la app: en
+ * localhost es pública (invitada) y en producción exige admin; así el
+ * icono nunca se muestra a quien no puede abrirla. */
+export const TERMINAL_NODES: Record<string, WorkspaceNode> = {
+  'prog-terminal': {
+    id: 'prog-terminal', parentId: 'desktop', type: 'app', label: 'Terminal', refId: 'terminal-linux',
+    position: { col: 2, row: 0 }, mobilePosition: { col: 2, row: 0 }, mobileOrder: 6,
+    /* typeof: en tests Node (sin DOM) el modulo se importa sin location. */
+    requires: typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'public' : 'admin',
+  },
+};
+
 /** Nodos exclusivos de admin — NO incluidos en DEFAULT_RELEASE.
  *  Se añaden dinámicamente en stores.ts cuando capability = 'admin'. */
 export const ADMIN_NODES: Record<string, WorkspaceNode> = {
