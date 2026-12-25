@@ -166,7 +166,21 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
      * secuencia de escape en vez del caracter. Esos simbolos van tal cual;
      * Alt+letra/digito sigue pasando como ESC+tecla, como siempre. */
     let enviarAlGuest: ((data: string) => void) | undefined;
+    /* Shift+digito en teclado ES: ! " · $ % & / ( ) = (en Windows Shift+7
+     * es '/'); el xterm lo traduce con el mapa US y sale '&' en su lugar. */
+    const SHIFT_DIGITO_ES: Record<string, string> = {
+      Digit1: '!', Digit2: '"', Digit3: '\u00B7', Digit4: '$', Digit5: '%',
+      Digit6: '&', Digit7: '/', Digit8: '(', Digit9: ')', Digit0: '=',
+    };
     term.attachCustomKeyEventHandler((e) => {
+      if (e.type === 'keydown' && e.shiftKey && !e.ctrlKey && !e.altKey && enviarAlGuest) {
+        const simboloEs = SHIFT_DIGITO_ES[e.code];
+        if (simboloEs) {
+          e.preventDefault();
+          enviarAlGuest(simboloEs);
+          return false;
+        }
+      }
       if (e.type === 'keydown' && e.altKey && e.key.length === 1 && !/[a-zA-Z0-9]/.test(e.key) && enviarAlGuest) {
         e.preventDefault();
         enviarAlGuest(e.key);
