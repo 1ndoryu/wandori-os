@@ -32,7 +32,11 @@
 }
 
 :root {
-  /* === COLOR — Solo blanco y negro === */
+  /* === COLOR — Blanco y negro + un único color principal === */
+  /* [2026-12-25] Color principal de marca: naranja. Sustituye al gris de
+   * los separadores del aside (el de mektxt es rgb(220,220,220)); el resto
+   * de la UI sigue en B/N — este token es el único color del sistema. */
+  --color-principal: #f97316;
   --color-fondo: #dcdcdc;
   --color-texto: #000000;
   --color-sidebar-fondo: #ffffff;

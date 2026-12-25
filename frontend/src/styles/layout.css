@@ -23,7 +23,9 @@
  * categoría se leen en gris muted, al mismo tamaño que los ítems. Banda
  * superior fija (.sidebar-cabecera, 34px como la barra del escritorio) con
  * el nombre de la página, fuera del scroll; un separador vertical
- * (border-right) despega todo el aside —banda incluida— del escritorio.
+ * (border-right, en el color principal) despega todo el aside —banda
+ * incluida— del escritorio, como el separador gris del panel izquierdo
+ * de mektxt.
  * Bio y árbol en .sidebar-scroll. El reproductor y el toggle de idioma
  * viven fuera del aside (corrección de pliego). */
 .sidebar {
@@ -39,7 +41,7 @@
   overflow: hidden;
   background: var(--color-sidebar-fondo);
   color: var(--color-sidebar-texto);
-  border-right: 1px solid var(--color-borde);
+  border-right: 1px solid var(--color-principal);
   /* Fuente del aside: 2px mayor que el texto del OS, solo dentro del aside. */
   --tamano-aside: calc(var(--tamano-texto) + 1px);
 }
@@ -200,12 +202,16 @@
   color: var(--color-texto-secundario);
 }
 
+/* Guía vertical de los ítems del grupo (como el árbol de mektxt):
+ * hairline en el color principal, entrante unos px del título. */
 .sidebar-grupo-cuerpo {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   width: 100%;
   padding-left: var(--espacio-sm);
+  margin-left: var(--espacio-xs);
+  border-left: 1px solid var(--color-principal);
 }
 
 .sidebar-grupo-cuerpo[hidden] {
