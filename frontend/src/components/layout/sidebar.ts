@@ -159,8 +159,13 @@ export function createSidebar(): HTMLElement {
       type: 'button',
       className: 'sidebar-categoria',
       'aria-expanded': cerrado ? 'false' : 'true',
-      textContent: (cerrado ? '[+]' : '[–]') + ' ' + translate(claveTitulo),
     });
+    /* El signo va en su propio span para pintarlo del color principal;
+     * el textContent del botón sigue siendo «[–] Título». */
+    cabeceraGrupo.append(
+      createEl('span', { className: 'sidebar-categoria-signo', textContent: cerrado ? '[+]' : '[–]' }),
+      document.createTextNode(' ' + translate(claveTitulo)),
+    );
     cabeceraGrupo.addEventListener('click', () => {
       if (busqueda.trim() !== '') {
         busqueda = '';
