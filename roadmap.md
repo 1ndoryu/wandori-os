@@ -34,6 +34,7 @@ Escritorio retro minimalista con blog, portfolio y tienda digital (Rust/Axum + P
 
 ## Planes activos
 
+
 - `Agente/planes/plan-consola-unkernel-glory-2026-12-24.md` — Consola unkernel + glory-harness (UNK-2026-12-24, F0–F2 verificadas el 2026-12-24; siguiente F3).
 
 - `Agente/planes/plan-unificacion-wandorius-en-wandori-os-2026-12-24.md` — `UNIF-2026-12-24` — unificación de suscripciones, licencias VST y marca `wandori.us` en `WANDORI-OS` (retiro de `WANDORIUS-legacy`).

@@ -3,7 +3,7 @@
  * Cada app define su id, título, icono, capacidades y render function.
  * Las apps solo devuelven contenido; el shell crea la ventana. */
 
-import { Folder, FileText, FolderCode, UserRound, Store, ClipboardList, Download } from 'lucide';
+import { Folder, FileText, FolderCode, UserRound, Store, ClipboardList, Download, Pencil } from 'lucide';
 import { createEl } from '../../../utils/dom';
 import { AppRegistry } from './app-registry';
 import { createPathDeepLink } from '../session/deep-links';
@@ -174,6 +174,35 @@ AppRegistry.registerLazy({
           view.destroy?.();
           dispatchEvent({ type: 'app_closed', appId: 'terminal-linux' });
         },
+      };
+    },
+  })),
+});
+
+/* === Editor de iconos (plan ICONEDIT-2026-12-25) === */
+AppRegistry.registerLazy({
+  id: 'icon-editor',
+  title: 'Editor de iconos',
+  icon: Pencil,
+  iconType: 'application',
+  singleton: true,
+  /* Misma puerta que la Terminal: en el taller (localhost) abre tambien
+   * sin sesion; en produccion exige admin. Las ediciones viven solo en
+   * el localStorage de este navegador. */
+  requires: location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'public' : 'admin',
+  routePatterns: ['/icon-editor'],
+  deepLink: createPathDeepLink('/icon-editor'),
+  layout: 'padded',
+  grupoAside: 'programming',
+  enMenuAplicaciones: true,
+  tamanoInicial: { ancho: 620, alto: 480 },
+  load: () => import('../../icon-editor/icon-editor').then(m => ({
+    render: (): MountedView => {
+      dispatchEvent({ type: 'app_opened', appId: 'icon-editor' });
+      const view = m.renderIconEditor();
+      return {
+        element: view.element,
+        destroy: () => { dispatchEvent({ type: 'app_closed', appId: 'icon-editor' }); },
       };
     },
   })),

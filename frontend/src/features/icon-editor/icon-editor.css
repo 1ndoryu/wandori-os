@@ -1,0 +1,186 @@
+/* wandori.os — Editor de iconos: mismo lenguaje que el resto del OS
+ * (1px, B/N, color principal solo en el punto de editado y el fondo). */
+
+/* Sin la barra superior de la ventana (como la Terminal): el programa
+ * es solo la ventana normal, sin franja extra. */
+.desktop-window--icon-editor .desktop-app-toolbar {
+  display: none;
+}
+
+.icon-editor {
+  display: flex;
+  gap: var(--espacio-md);
+  height: 100%;
+  min-height: 0;
+  color: var(--sistema-texto);
+}
+
+.icon-editor-lista-columna {
+  width: 176px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-xs);
+  min-height: 0;
+}
+
+.icon-editor-buscador {
+  border: 1px solid var(--color-borde);
+  background: var(--sistema-superficie);
+  color: inherit;
+  font: inherit;
+  padding: 4px 8px;
+}
+
+.icon-editor-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-borde);
+  display: flex;
+  flex-direction: column;
+  background: var(--sistema-superficie);
+}
+
+.icon-editor-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-borde);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.icon-editor-item.activo {
+  background: var(--color-seleccion);
+  color: var(--color-seleccion-texto);
+}
+
+.icon-editor-punto {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin-left: auto;
+  background: var(--color-principal);
+}
+
+.icon-editor-columna {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-sm);
+  overflow-y: auto;
+}
+
+.icon-editor-nombre {
+  font-weight: var(--peso-medio, 600);
+}
+
+.icon-editor-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-xs);
+  flex-wrap: wrap;
+}
+
+.icon-editor-boton {
+  border: 1px solid var(--color-borde);
+  background: var(--sistema-superficie);
+  color: inherit;
+  font: inherit;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.icon-editor-boton.activo {
+  background: var(--color-seleccion);
+  color: var(--color-seleccion-texto);
+}
+
+/* Lienzo = rejilla + rail lateral de acciones solo icono. */
+.icon-editor-lienzo {
+  display: flex;
+  gap: var(--espacio-sm);
+  align-items: flex-start;
+}
+
+.icon-editor-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-xs);
+}
+
+.icon-editor-boton-icono {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-borde);
+  background: var(--sistema-superficie);
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.icon-editor-mover {
+  display: grid;
+  grid-template-columns: repeat(3, 30px);
+  gap: var(--espacio-xs);
+  margin-top: var(--espacio-sm);
+}
+
+.icon-editor-estado {
+  color: var(--color-principal);
+  margin-left: auto;
+}
+
+.icon-editor-vista {
+  border: 1px solid var(--color-borde);
+  background: var(--sistema-superficie);
+  display: grid;
+  place-items: center;
+  padding: var(--espacio-sm);
+  flex: none;
+}
+
+.icon-editor-rejilla {
+  display: grid;
+  gap: 1px;
+  padding: 1px;
+  border: 1px solid var(--color-borde);
+  background: var(--color-texto-secundario);
+  width: fit-content;
+  flex: none;
+}
+
+.icon-editor-celda {
+  width: 14px;
+  height: 14px;
+  border: none;
+  padding: 0;
+  background: var(--sistema-superficie);
+  cursor: pointer;
+}
+
+.icon-editor-celda--tinta {
+  background: var(--color-texto);
+}
+
+/* Fondo (W): misma superficie que el vacío, marcada con el anillo del
+ * color principal para distinguir la capa sin pintar de más. */
+.icon-editor-celda--fondo {
+  background: var(--sistema-superficie);
+  box-shadow: inset 0 0 0 1px var(--color-principal);
+}
+
+.icon-editor-ayuda {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--tamano-pequeno);
+}

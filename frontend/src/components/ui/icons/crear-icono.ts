@@ -8,7 +8,8 @@
 
 import { createElement, icons, type IconNode } from 'lucide';
 import { getConjuntoIconos } from './icon-set-store';
-import { iconosMac1Bit, type VarianteMac1Bit } from './mac1bit-data';
+import { iconosMac1Bit, type IconoMac1Bit, type VarianteMac1Bit } from './mac1bit-data';
+import { matrizAVariante, obtenerOverride } from './icon-editor-store';
 import { Calavera, CalaveraMac1Bit } from './calavera';
 import { Granos, GranosMac1Bit } from './gramos';
 import { Separador, SeparadorMac1Bit } from './separador';
@@ -27,12 +28,12 @@ const aliasDeDatos: Readonly<Record<string, string>> = { LayoutPanelLeft: 'Panel
 
 /* Iconos propios de app (sin entrada en el catalogo Lucide): su version Mac 1-Bit vive junto a
  * su nodo en calavera.ts, gramos.ts, separador.ts y task.ts (espejo de plugin-base). */
-const PROPIOS = new Map<IconNode, { v16: unknown; v24: unknown }>([
-  [Calavera, CalaveraMac1Bit],
-  [Granos, GranosMac1Bit],
-  [Separador, SeparadorMac1Bit],
-  [Task, TaskMac1Bit],
-  [Terminal, TerminalMac1Bit],
+const PROPIOS = new Map<IconNode, IconoMac1Bit & { id: string }>([
+  [Calavera, { id: 'Calavera', ...(CalaveraMac1Bit as unknown as IconoMac1Bit) }],
+  [Granos, { id: 'Granos', ...(GranosMac1Bit as unknown as IconoMac1Bit) }],
+  [Separador, { id: 'Separador', ...(SeparadorMac1Bit as unknown as IconoMac1Bit) }],
+  [Task, { id: 'Task', ...(TaskMac1Bit as unknown as IconoMac1Bit) }],
+  [Terminal, { id: 'Terminal', ...(TerminalMac1Bit as unknown as IconoMac1Bit) }],
 ]);
 
 const nombrePorNodo = new Map<IconNode, string>();
@@ -52,7 +53,7 @@ function rect(x: number, y: number, ancho: number, alto: number, fill: string): 
   return el;
 }
 
-function svgMac1Bit(variante: VarianteMac1Bit, tamano: number): SVGElement {
+export function svgMac1Bit(variante: VarianteMac1Bit, tamano: number): SVGElement {
   const lado = tamano > 24 ? 24 : 16;
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 ' + lado + ' ' + lado);
@@ -71,12 +72,22 @@ function svgMac1Bit(variante: VarianteMac1Bit, tamano: number): SVGElement {
 
 export function crearIcono(icono: IconNode, tamano = 24): SVGElement {
   if (getConjuntoIconos() === 'mac1bit') {
+    const clave = tamano > 24 ? 'v24' : 'v16';
     const propio = PROPIOS.get(icono);
-    if (propio) return svgMac1Bit((tamano > 24 ? propio.v24 : propio.v16) as VarianteMac1Bit, tamano);
+    if (propio) {
+      const overridePropio = obtenerOverride(propio.id, clave);
+      if (overridePropio) return svgMac1Bit(matrizAVariante(overridePropio), tamano);
+      return svgMac1Bit(propio[clave], tamano);
+    }
     const nombre = nombrePorNodo.get(icono) ?? nombrePorFirma.get(JSON.stringify(icono));
     const alias = nombre ? aliasDeDatos[nombre] : undefined;
     const datos = (nombre ? iconosMac1Bit[nombre] : undefined) ?? (alias ? iconosMac1Bit[alias] : undefined);
-    if (datos) return svgMac1Bit(tamano > 24 ? datos.v24 : datos.v16, tamano);
+    if (datos) {
+      const idDatos = nombre && iconosMac1Bit[nombre] ? nombre : alias;
+      const override = idDatos ? obtenerOverride(idDatos, clave) : undefined;
+      if (override) return svgMac1Bit(matrizAVariante(override), tamano);
+      return svgMac1Bit(datos[clave], tamano);
+    }
     /* Sin datos Mac 1-Bit (los iconos propios de app): cae a Lucide, pero el
      * trazo del sistema (1 unidad sobre 24) se ve fino junto al píxel del
      * conjunto (1 unidad sobre 16); en los tamaños v16 se iguala el peso a

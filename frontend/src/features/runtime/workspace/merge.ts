@@ -3,7 +3,7 @@
  * campo + LWW del overlay local contra el remoto ([297A-13]). */
 
 import { hasCapability, type Capability } from '../apps/capability';
-import { ADMIN_NODES, TERMINAL_NODES } from './default-release';
+import { ADMIN_NODES, TERMINAL_NODES, EDITOR_NODES } from './default-release';
 import type {
   NodeId,
   WorkspaceNode,
@@ -188,7 +188,7 @@ export function rebaseOverlay(
    * descartaba del overlay remoto y producía un falso conflicto ("workspace
    * actualizado") al comparar con el local, y fetchWorkspaceRelease perdía
    * el override local (movimiento del icono) de ese nodo. */
-  const releaseIds = new Set([...Object.keys(newRelease.nodes), ...Object.keys(ADMIN_NODES), ...Object.keys(TERMINAL_NODES)]);
+  const releaseIds = new Set([...Object.keys(newRelease.nodes), ...Object.keys(ADMIN_NODES), ...Object.keys(TERMINAL_NODES), ...Object.keys(EDITOR_NODES)]);
 
   const validTombstones = currentOverlay.tombstones.filter((id) => releaseIds.has(id));
 
