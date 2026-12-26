@@ -133,6 +133,11 @@ function aplicarBotonGrupo(id, estado, botones) {
   return true;
 }
 
+function repintarPlacaGramo(caja, fctx, estado, tintaLetras, blancoVst) {
+  pintarPlacaGramo(fctx, estado, tintaLetras.valor, blancoVst.valor);
+  if (caja.matPlaca.map) caja.matPlaca.map.needsUpdate = true;
+}
+
 export function crearGramo3D(THREE, opciones = {}) {
   const escala = opciones.escala ?? ESCALA_UI;
   const estado = {
@@ -188,16 +193,8 @@ export function crearGramo3D(THREE, opciones = {}) {
     D: caja.D,
     H: caja.H,
     matPlaca: caja.matPlaca,
-    setContrasteLetras: (tinta) => {
-      tintaLetras.valor = tinta;
-      pintarPlacaGramo(fctx, estado, tinta, blancoVst.valor);
-      if (caja.matPlaca.map) caja.matPlaca.map.needsUpdate = true;
-    },
-    setBlancoVst: (blanco) => {
-      blancoVst.valor = blanco;
-      pintarPlacaGramo(fctx, estado, tintaLetras.valor, blanco);
-      if (caja.matPlaca.map) caja.matPlaca.map.needsUpdate = true;
-    },
+    setContrasteLetras: (tinta) => { tintaLetras.valor = tinta; repintarPlacaGramo(caja, fctx, estado, tintaLetras, blancoVst); },
+    setBlancoVst: (blanco) => { blancoVst.valor = blanco; repintarPlacaGramo(caja, fctx, estado, tintaLetras, blancoVst); },
     estado,
     perillas,
     botones,
