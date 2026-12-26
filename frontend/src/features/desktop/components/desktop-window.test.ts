@@ -136,6 +136,18 @@ describe('createDesktopWindow (slot de acciones)', () => {
     document.body.innerHTML = '';
   });
 
+  it('sinToolbar omite la toolbar pero conserva la barra de título', () => {
+    const content = createEl('div', { className: 'contenido-prueba' });
+    const win = createDesktopWindow({ title: 'Navegador', content, layout: 'full-bleed', sinToolbar: true });
+
+    expect(win.element.querySelector('.desktop-app-toolbar')).toBeNull();
+    expect(win.element.querySelector('.desktop-window__titlebar')).not.toBeNull();
+    expect(win.element.querySelector('.desktop-window__body')).not.toBeNull();
+
+    win.destroy();
+    document.body.innerHTML = '';
+  });
+
   it('sin actions no crea franja alguna', () => {
     const content = createEl('div', { className: 'contenido-prueba' });
     const win = createDesktopWindow({ title: 'Prueba', content });

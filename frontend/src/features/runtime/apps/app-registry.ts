@@ -40,6 +40,8 @@ export interface AppDefinition {
   /** La app aporta su propio marco de ventana (un VST embebido con su barra propia,
    * como el programa independiente en Windows): el escritorio no dibuja título ni barra. */
   readonly sinMarco?: boolean;
+  /** Conserva la barra de título pero omite la toolbar «Ventana» del escritorio. */
+  readonly sinToolbar?: boolean;
   readonly toolbar?: AppToolbarGroup[];
   /** Aparece en el menu Aplicaciones aunque no tenga nodo de escritorio (p. ej. VST embebidos). */
   readonly enMenuAplicaciones?: boolean;

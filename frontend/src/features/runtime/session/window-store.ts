@@ -49,6 +49,8 @@ export interface WindowContent {
   readonly layout?: 'padded' | 'full-bleed';
   /** Sin marco del escritorio: la app dibuja su propia barra de ventana. */
   readonly sinMarco?: boolean;
+  /** Conserva la barra de título pero omite la toolbar «Ventana». */
+  readonly sinToolbar?: boolean;
   readonly toolbar?: AppToolbarGroup[];
   readonly params?: Readonly<Record<string, string>>;
   readonly _paramKey?: string;

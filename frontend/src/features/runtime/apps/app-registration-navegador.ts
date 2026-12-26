@@ -39,6 +39,8 @@ AppRegistry.registerLazy({
   routePatterns: ['/navegador'],
   deepLink: createPathDeepLink('/navegador'),
   layout: 'full-bleed',
+  /* La página 3D no usa la toolbar «Ventana»: barra propia de navegador y nada más. */
+  sinToolbar: true,
   /* Programa de utilidad, como la Terminal; no es un VST de Música. */
   grupoAside: 'programming',
   enMenuAplicaciones: true,

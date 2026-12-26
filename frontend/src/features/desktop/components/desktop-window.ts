@@ -18,6 +18,8 @@ export interface DesktopWindowLayout {
   layout?: 'padded' | 'full-bleed';
   /* Sin marco: ni barra de título ni toolbar del escritorio (la app trae la suya). */
   sinMarco?: boolean;
+  /* Sin toolbar «Ventana», pero conserva la barra de título con sus controles. */
+  sinToolbar?: boolean;
   toolbar?: AppToolbarGroup[];
   /* [018A-1] Franja de acciones inferior de la ventana: hija directa de
    * .desktop-window, debajo del body padded. La provee la app. */
@@ -81,8 +83,9 @@ export function createDesktopWindow(options: DesktopWindowOptions): { element: H
     windowElement.append(titleBar);
   }
 
-  /* App toolbar */
-  const allGroups: AppToolbarGroup[] = options.sinMarco ? [] : [
+  /* App toolbar: las apps pueden pedir ocultarla (sinToolbar) sin perder el marco. */
+  const conToolbar = !options.sinMarco && !options.sinToolbar;
+  const allGroups: AppToolbarGroup[] = conToolbar ? [
     {
       label: 'Ventana',
       items: [
@@ -94,8 +97,8 @@ export function createDesktopWindow(options: DesktopWindowOptions): { element: H
       ],
     },
     ...(options.toolbar ?? []),
-  ];
-  if (!options.sinMarco) {
+  ] : [];
+  if (conToolbar) {
     const toolbar = createAppToolbar(allGroups, {
       onClose: options.onClose, onMinimize: options.onMinimize, onMaximize: options.onMaximize,
     });
