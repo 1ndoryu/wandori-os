@@ -18,7 +18,7 @@ describe('page-meta rutas públicas [297A-17]', () => {
   });
 
   it('mapea las ventanas de programa (task, VST y Navegador) a su título', () => {
-    expect(metaForPath('/task')?.title).toBe('task');
+    expect(metaForPath('/task')?.title).toBe('Task');
     expect(metaForPath('/replica')?.title).toBe('replica');
     expect(metaForPath('/navegador')?.title).toBe('navegador');
   });

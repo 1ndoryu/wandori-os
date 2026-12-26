@@ -75,8 +75,8 @@ describe('sidebar', () => {
     const raiz = montar();
     const grupos = [...raiz.querySelectorAll<HTMLElement>('.sidebar-grupo')];
     expect(grupos).toHaveLength(4);
-    expect(itemsConTexto(grupos[0] as HTMLElement, 'task')).toHaveLength(0);
-    expect(itemsConTexto(grupos[1] as HTMLElement, 'task')).toHaveLength(1);
+    expect(itemsConTexto(grupos[0] as HTMLElement, 'Task')).toHaveLength(0);
+    expect(itemsConTexto(grupos[1] as HTMLElement, 'Task')).toHaveLength(1);
     expect(itemsConTexto(grupos[0] as HTMLElement, 'Gramo')).toHaveLength(1);
   });
 

@@ -4,7 +4,7 @@
  * [Auditoría v2 — fix ciclo de imports] */
 
 import { createStore, authStore } from '../../../store';
-import { DEFAULT_RELEASE, ADMIN_NODES, VST_NODES, TASK_NODES, TERMINAL_NODES, EDITOR_NODES } from './default-release';
+import { DEFAULT_RELEASE, ADMIN_NODES, VST_NODES, TASK_NODES, TERMINAL_NODES, EDITOR_NODES, NAVEGADOR_NODES } from './default-release';
 import { mergeWorkspace } from './merge';
 import type { Capability } from '../apps/capability';
 import type {
@@ -76,7 +76,7 @@ function scheduleRecompute(): void {
     /* [Auditoría v4 §5.4] Inyectar nodos admin dinámicamente. La carpeta VST
      * (con Réplica dentro) es estructural y pública: entra siempre, haya la
      * release que haya publicada en el backend. */
-    const nodeMap: Record<NodeId, WorkspaceNode> = { ...release.nodes, ...VST_NODES, ...TASK_NODES, ...TERMINAL_NODES, ...EDITOR_NODES };
+    const nodeMap: Record<NodeId, WorkspaceNode> = { ...release.nodes, ...VST_NODES, ...TASK_NODES, ...TERMINAL_NODES, ...EDITOR_NODES, ...NAVEGADOR_NODES };
     if (capability === 'admin') {
       for (const [id, node] of Object.entries(ADMIN_NODES)) {
         nodeMap[id] = { ...node, requires: 'admin' as const };

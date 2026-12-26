@@ -105,7 +105,7 @@ registrarVst('separador', 'Separador', Separador, { ancho: 896, alto: 688 });
  * el tamano de su ventana de escritorio (tauri.conf); el OS lo reduce si no cabe. */
 AppRegistry.registerLazy({
   id: 'task',
-  title: 'task',
+  title: 'Task',
   icon: Task,
   iconType: 'application',
   singleton: true,

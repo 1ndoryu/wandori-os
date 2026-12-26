@@ -50,7 +50,7 @@ function metaForPath(pathname: string): PageMeta | null {
     return { title: 'mis descargas', description: 'descargas de tu cuenta', robots: NOINDEX };
   }
   if (pathname === '/task') {
-    return { title: 'task', description: desc(`task en ${nombre}`) };
+    return { title: 'Task', description: desc(`Task en ${nombre}`) };
   }
   if (pathname === '/replica') {
     return { title: 'replica', description: desc(`replica en ${nombre}`) };

@@ -44,7 +44,7 @@ export const VST_NODES: Record<string, WorkspaceNode> = {
  * programas, no contenido editorial dependiente de la release activa. */
 export const TASK_NODES: Record<string, WorkspaceNode> = {
   'prog-task': {
-    id: 'prog-task', parentId: 'desktop', type: 'app', label: 'task', refId: 'task',
+    id: 'prog-task', parentId: 'desktop', type: 'app', label: 'Task', refId: 'task',
     position: { col: 1, row: 0 }, mobilePosition: { col: 1, row: 0 }, mobileOrder: 3, requires: 'public',
   },
 };
@@ -72,6 +72,15 @@ export const EDITOR_NODES: Record<string, WorkspaceNode> = {
     id: 'prog-icon-editor', parentId: 'desktop', type: 'app', label: 'Iconos', refId: 'icon-editor',
     position: { col: 3, row: 0 }, mobilePosition: { col: 3, row: 0 }, mobileOrder: 9,
     requires: typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'public' : 'admin',
+  },
+};
+
+/** Icono del Navegador en el escritorio: programa del OS (página «Todos los VST»),
+ * tras Iconos en la fila superior. Su icono es un planeta con anillo. */
+export const NAVEGADOR_NODES: Record<string, WorkspaceNode> = {
+  'prog-navegador': {
+    id: 'prog-navegador', parentId: 'desktop', type: 'app', label: 'Navegador', refId: 'navegador',
+    position: { col: 4, row: 0 }, mobilePosition: { col: 4, row: 0 }, mobileOrder: 10, requires: 'public',
   },
 };
 
