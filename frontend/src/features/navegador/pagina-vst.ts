@@ -16,6 +16,8 @@ interface Ficha {
   readonly slug: string;
   readonly nombre: string;
   readonly pista: string;
+  /* Imagen a fondo completo del hueco central; sin ella se muestra el nombre. */
+  readonly imagen?: string;
 }
 
 /* Mismo orden y textos que la portada antigua (primero Gramo, luego Réplica). */
@@ -29,6 +31,7 @@ const FICHAS: readonly Ficha[] = [
     slug: 'replica',
     nombre: 'REPLICA',
     pista: 'SINTETIZADOR ADITIVO',
+    imagen: '/imagenes/synth1.jpg',
   },
 ];
 
@@ -46,6 +49,7 @@ interface VersionPublicada {
 interface Nodos {
   readonly raiz: HTMLDivElement;
   readonly imagen: HTMLDivElement;
+  readonly imagenFoto: HTMLImageElement;
   readonly imagenNombre: HTMLSpanElement;
   readonly flechaAnt: HTMLButtonElement;
   readonly flechaSig: HTMLButtonElement;
@@ -84,15 +88,20 @@ function crearNodos(): Nodos {
       createEl('span', { textContent: 'WANDORI.US' }),
     ),
   );
+  const imagenFoto = document.createElement('img');
+  imagenFoto.className = 'pagina-vst__fondo';
+  imagenFoto.alt = '';
+  imagenFoto.hidden = true;
   const imagenNombre = createEl('span', { className: 'pagina-vst__imagen-nombre', textContent: FICHAS[0].nombre });
   const imagen = createEl(
     'div',
     { className: 'pagina-vst__imagen', role: 'img' },
+    imagenFoto,
     imagenNombre,
     createEl('span', { className: 'pagina-vst__imagen-aviso', textContent: 'Imagen próximamente' }),
   );
   imagen.setAttribute('aria-label', `Imagen de ${FICHAS[0].nombre}`);
-  const escena = createEl('div', { className: 'pagina-vst__escena' }, imagen);
+  const escena = createEl('div', { className: 'pagina-vst__escena' });
 
   const flechaAnt = crearFlecha('‹', 'Instrumento anterior');
   const flechaSig = crearFlecha('›', 'Instrumento siguiente');
@@ -105,8 +114,9 @@ function crearNodos(): Nodos {
   const pista = createEl('p', { className: 'pagina-vst__pista', textContent: FICHAS[0].pista });
   const pie = createEl('footer', { className: 'pagina-vst__pie' }, dock, pista);
 
-  raiz.append(nav, escena, pie);
-  return { raiz, imagen, imagenNombre, flechaAnt, flechaSig, botonDescargar, nombreDock, indiceDock, pista };
+  /* La imagen va a fondo completo de la página, bajo cabecera y dock. */
+  raiz.append(imagen, nav, escena, pie);
+  return { raiz, imagen, imagenFoto, imagenNombre, flechaAnt, flechaSig, botonDescargar, nombreDock, indiceDock, pista };
 }
 
 function abrirCuenta(): void {
@@ -188,6 +198,14 @@ function pintarImagen(estado: EstadoVst): void {
   const ficha = FICHAS[estado.indice] ?? FICHAS[0];
   estado.imagenNombre.textContent = ficha.nombre;
   estado.imagen.setAttribute('aria-label', `Imagen de ${ficha.nombre}`);
+  if (ficha.imagen) {
+    estado.imagenFoto.src = ficha.imagen;
+    estado.imagenFoto.hidden = false;
+    estado.imagen.classList.add('pagina-vst__imagen--con-foto');
+  } else {
+    estado.imagenFoto.hidden = true;
+    estado.imagen.classList.remove('pagina-vst__imagen--con-foto');
+  }
 }
 
 function cambiarInstrumento(estado: EstadoVst, delta: number): void {

@@ -36,6 +36,8 @@
 }
 
 .pagina-vst__nav {
+  position: relative;
+  z-index: 1;
   flex: none;
   display: flex;
   align-items: center;
@@ -78,6 +80,18 @@
   justify-content: center;
   gap: 12px;
 }
+/* Foto a fondo completo dentro del hueco (object-fit cover). */
+.pagina-vst__fondo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pagina-vst__imagen--con-foto .pagina-vst__imagen-nombre,
+.pagina-vst__imagen--con-foto .pagina-vst__imagen-aviso {
+  display: none;
+}
 .pagina-vst__imagen-nombre {
   padding-left: 0.3em;
   font-size: calc(var(--tamano-grande) * 2.2);
@@ -91,6 +105,8 @@
   opacity: 0.55;
 }
 .pagina-vst__pie {
+  position: relative;
+  z-index: 1;
   flex: none;
   display: flex;
   flex-direction: column;
