@@ -3,7 +3,8 @@
  */
 
 export const ANCHO = 1120;
-export const ALTO = 820;
+/* Sin teclado visual: el alto termina tras la última sección (~672). */
+export const ALTO = 700;
 export const DPR = 2;
 export const TINTA = '#1a1a1d';
 

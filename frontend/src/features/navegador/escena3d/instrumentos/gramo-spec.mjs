@@ -3,7 +3,8 @@
  */
 
 export const ANCHO = 1120;
-export const ALTO = 720;
+/* Sin teclado visual: el alto termina tras las etiquetas de la fila VOZ (~592). */
+export const ALTO = 620;
 export const DPR = 2;
 
 export const PERILLAS_GRAMO = [
