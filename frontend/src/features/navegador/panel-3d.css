@@ -1,0 +1,103 @@
+/* Panel temporal de ajuste 3D: compacto y minimalista sobre la escena. */
+.panel-3d, .panel-3d__chip {
+  --p3d-fondo: color-mix(in srgb, var(--pv-fondo) 88%, transparent);
+  --p3d-borde: color-mix(in srgb, var(--pv-tinta) 22%, transparent);
+  --p3d-borde-fuerte: color-mix(in srgb, var(--pv-tinta) 35%, transparent);
+  --p3d-hover: color-mix(in srgb, var(--pv-tinta) 12%, transparent);
+}
+.panel-3d {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  z-index: 6;
+  width: 208px;
+  padding: 8px 10px 10px;
+  color: var(--pv-tinta);
+  background: var(--p3d-fondo);
+  border: 1px solid var(--p3d-borde);
+  backdrop-filter: blur(6px);
+  font-family: var(--pv-fuente);
+  user-select: none;
+}
+.panel-3d:not(.panel-3d--abierto) { display: none; }
+.panel-3d__cerrar {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  padding: 2px 4px;
+  color: var(--pv-tinta);
+  background: none;
+  border: none;
+  font-family: var(--pv-fuente);
+  font-size: var(--pv-tam-boton);
+  cursor: pointer;
+}
+.panel-3d__chip {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  z-index: 6;
+  padding: 4px 8px;
+  color: var(--pv-tinta);
+  background: var(--p3d-fondo);
+  border: 1px solid var(--p3d-borde);
+  font-family: var(--pv-fuente);
+  font-size: var(--pv-tam-pequeno);
+  cursor: pointer;
+}
+.panel-3d--abierto + .panel-3d__chip { display: none; }
+.panel-3d__seccion {
+  margin: 8px 0 4px;
+  font-size: var(--pv-tam-pequeno);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+.panel-3d__seccion:first-child { margin-top: 0; }
+.panel-3d__fila {
+  display: block;
+  margin-bottom: 5px;
+  cursor: pointer;
+}
+.panel-3d__etiqueta {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--pv-tam-pequeno);
+}
+.panel-3d__valor { opacity: 0.7; }
+.panel-3d__rango {
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--pv-tinta);
+  cursor: pointer;
+}
+.panel-3d__fila--color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel-3d__color {
+  width: 34px;
+  height: 18px;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--p3d-borde-fuerte);
+  cursor: pointer;
+}
+.panel-3d__botones {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.panel-3d__boton {
+  flex: 1;
+  padding: 4px 6px;
+  color: var(--pv-tinta);
+  background: none;
+  border: 1px solid var(--p3d-borde-fuerte);
+  font-family: var(--pv-fuente);
+  font-size: var(--pv-tam-pequeno);
+  cursor: pointer;
+}
+.panel-3d__boton:hover { background: var(--p3d-hover); }

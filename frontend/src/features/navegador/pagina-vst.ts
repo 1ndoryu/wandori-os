@@ -13,6 +13,7 @@ import { crearEscenaWandorius } from './escena3d/escena-wandorius-3d.mjs';
 import type { EscenaWandorius, ItemCatalogoVst } from './escena3d/escena';
 import { crearGramo3D } from './escena3d/instrumentos/gramo-3d.mjs';
 import { crearReplica3D } from './escena3d/instrumentos/replica-3d.mjs';
+import { montarPanel3d, type Panel3d } from './panel-3d';
 import './pagina-vst.css';
 
 export interface VistaPagina {
@@ -77,6 +78,7 @@ interface EstadoVst extends Nodos {
   readonly bancoAudio: ReturnType<typeof crearBancoAudio>;
   indice: number;
   escena3d: EscenaWandorius | null;
+  panel3d: Panel3d | null;
   versionesListas: boolean;
   destruida: boolean;
 }
@@ -217,6 +219,8 @@ function montarEscena(estado: EstadoVst): void {
       },
     });
     estado.cargando.remove();
+    /* Panel temporal de ajuste 3D (retirar con panel-3d.ts cuando se fije la config). */
+    estado.panel3d = montarPanel3d(estado.raiz, (parcial) => estado.escena3d?.setApariencia(parcial));
   } catch (err) {
     console.warn('[navegador] no se pudo montar la escena 3D', err);
     mostrarSinWebgl(estado);
@@ -254,6 +258,7 @@ export function montarPaginaVst(contenedor: HTMLElement, opciones: { signal?: Ab
     bancoAudio: crearBancoAudio(),
     indice: 0,
     escena3d: null,
+    panel3d: null,
     versionesListas: false,
     destruida: false,
   };
@@ -269,6 +274,8 @@ export function montarPaginaVst(contenedor: HTMLElement, opciones: { signal?: Ab
     estado.destruida = true;
     dejarAuth();
     opciones.signal?.removeEventListener('abort', destroy);
+    estado.panel3d?.destroy();
+    estado.panel3d = null;
     estado.escena3d?.destruir();
     estado.escena3d = null;
     estado.raiz.remove();
