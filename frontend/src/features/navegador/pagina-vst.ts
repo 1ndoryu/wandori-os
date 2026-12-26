@@ -26,6 +26,7 @@ const FICHAS: readonly Ficha[] = [
     slug: 'gramo',
     nombre: 'GRAMO',
     pista: 'INSTRUMENTO GRANULAR',
+    imagen: '/imagenes/synth2.jpg',
   },
   {
     slug: 'replica',
