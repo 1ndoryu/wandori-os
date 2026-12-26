@@ -32,7 +32,7 @@ const FICHAS: readonly Ficha[] = [
     slug: 'replica',
     nombre: 'REPLICA',
     pista: 'SINTETIZADOR ADITIVO',
-    imagen: '/imagenes/synth1.jpg',
+    imagen: '/imagenes/synth1nueva.jpg',
   },
 ];
 
