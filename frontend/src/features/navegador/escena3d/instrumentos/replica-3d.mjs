@@ -165,8 +165,18 @@ function tickReplica(ctx, t, dt) {
 function crearTecladoReplica(THREE, caja, escala) {
   const pos = uiA3D(ANCHO / 2, 738, ANCHO, ALTO, escala);
   const teclado = crearTeclado3D(THREE, { xCentro: pos.x, zCentro: pos.z, anchoPx: 1072, altoPx: 92, yBase: caja.placaY, escala });
-  caja.raiz.add(teclado.grupo);
+  /* Sin teclado visual (petición de la usuaria): se construye para la demo pero no se monta en la escena. */
   return teclado;
+}
+
+function aplicarAcordeEn(teclado, acordes, idx) {
+  teclado.limpiar();
+  acordes[idx % acordes.length].forEach((m) => teclado.setNota(m, true));
+}
+
+function repintarPlacaReplica(caja, lienzos, tinta) {
+  pintarPlacaReplica(lienzos.fctx, tinta);
+  if (caja.matPlaca.map) caja.matPlaca.map.needsUpdate = true;
 }
 
 export function crearReplica3D(THREE, opciones = {}) {
@@ -203,10 +213,7 @@ export function crearReplica3D(THREE, opciones = {}) {
 
   const acordes = [[50, 57, 60, 64, 69], [48, 55, 59, 62, 67], [53, 57, 60, 64, 67], [45, 52, 55, 59, 64]];
   const ui = { idxAcorde: 0, acumAcorde: 0, acumEsp: 0, filtroSucio: false };
-  const aplicarAcorde = (idx) => {
-    teclado.limpiar();
-    acordes[idx % acordes.length].forEach((m) => teclado.setNota(m, true));
-  };
+  const aplicarAcorde = (idx) => aplicarAcordeEn(teclado, acordes, idx);
   aplicarAcorde(0);
 
   const pantallas = { pantallaEsp, pantallaFlt, ectx: lienzos.ectx, lienzoEsp: lienzos.lienzoEsp, lienzoFlt: lienzos.lienzoFlt };
@@ -219,6 +226,7 @@ export function crearReplica3D(THREE, opciones = {}) {
     D: caja.D,
     H: caja.H,
     matPlaca: caja.matPlaca,
+    setContrasteLetras: (tinta) => repintarPlacaReplica(caja, lienzos, tinta),
     estado,
     perillas,
     faders,

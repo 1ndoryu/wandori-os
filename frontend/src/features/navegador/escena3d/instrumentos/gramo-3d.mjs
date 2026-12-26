@@ -152,7 +152,8 @@ export function crearGramo3D(THREE, opciones = {}) {
   };
 
   const { lienzoFrontal, fctx, lienzoOnda, octx, lienzoOndaBase } = prepararLienzosGramo();
-  pintarPlacaGramo(fctx, estado);
+  const tintaLetras = { valor: opciones.tintaLetras ?? '#1a1a1d' };
+  pintarPlacaGramo(fctx, estado, tintaLetras.valor);
   pintarPantallaOndaGramo(octx, ONDA_W, ONDA_H, lienzoOndaBase, estado, 0);
 
   const caja = construirCajaVst(THREE, {
@@ -177,7 +178,7 @@ export function crearGramo3D(THREE, opciones = {}) {
 
   const reloj = { acumPaso: 0, acumOnda: 0, notaActivaDemo: -1, sucioFrontal: false };
   const fijarPaso = (indice) => fijarPasoGramo(reloj, estado, pads, indice);
-  const pintar = { fctx, caja, pintarPlacaGramo };
+  const pintar = { fctx, caja, pintarPlacaGramo, tintaLetras };
   const pantalla = { pantallaOnda, octx, lienzoOndaBase };
 
   return {
@@ -186,6 +187,11 @@ export function crearGramo3D(THREE, opciones = {}) {
     D: caja.D,
     H: caja.H,
     matPlaca: caja.matPlaca,
+    setContrasteLetras: (tinta) => {
+      tintaLetras.valor = tinta;
+      pintarPlacaGramo(fctx, estado, tinta);
+      if (caja.matPlaca.map) caja.matPlaca.map.needsUpdate = true;
+    },
     estado,
     perillas,
     botones,
@@ -268,7 +274,7 @@ function tickGramo(ctx, t, dt, alDispararGrano) {
     pantalla.pantallaOnda.actualizar();
   }
   if (reloj.sucioFrontal) {
-    pintar.pintarPlacaGramo(pintar.fctx, estado);
+    pintar.pintarPlacaGramo(pintar.fctx, estado, pintar.tintaLetras.valor);
     pintar.caja.actualizarPlaca();
     reloj.sucioFrontal = false;
   }
@@ -292,7 +298,7 @@ function crearPantallaOnda(THREE, caja, escala, lienzoOnda) {
 function crearTecladoGramo(THREE, caja, escala) {
   const posTeclado = uiA3D(32 + 1056 / 2, 600 + 92 / 2, ANCHO, ALTO, escala);
   const teclado = crearTeclado3D(THREE, { xCentro: posTeclado.x, zCentro: posTeclado.z, anchoPx: 1056, altoPx: 92, yBase: caja.placaY, escala });
-  caja.raiz.add(teclado.grupo);
+  /* Sin teclado visual (petición de la usuaria): se construye para la demo pero no se monta en la escena. */
   return teclado;
 }
 

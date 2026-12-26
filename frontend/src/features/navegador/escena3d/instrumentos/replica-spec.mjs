@@ -130,12 +130,12 @@ function franjaVertical(c, x, y, h, titulo, estadoOn = null) {
   }
 }
 
-export function pintarPlacaReplica(c) {
+export function pintarPlacaReplica(c, tintaLetras = TINTA) {
   c.save();
   c.scale(DPR, DPR);
   pintarMarcoReplica(c);
   pintarFranjasReplica(c);
-  pintarEtiquetasReplica(c);
+  pintarEtiquetasReplica(c, tintaLetras);
   c.restore();
 }
 
@@ -210,7 +210,7 @@ function pintarFranjasReplica(c) {
   franjaVertical(c, 910, 534, 138, 'COMP', false);
 }
 
-function pintarEtiquetasReplica(c) {
+function pintarEtiquetasReplica(c, tintaLetras = TINTA) {
   c.fillStyle = TINTA;
   c.font = 'bold 8.5px "Departure Mono", monospace';
   c.textAlign = 'center';
@@ -226,7 +226,7 @@ function pintarEtiquetasReplica(c) {
   c.fillText('VAR', 987, 386);
   PERILLAS_REPLICA.forEach((p) => {
     const offY = p.hero ? 33 : p.tam >= 32 ? 25 : p.tam >= 26 ? 21 : 18;
-    c.fillStyle = TINTA;
+    c.fillStyle = tintaLetras;
     c.font = `bold ${p.hero ? 10.5 : p.tam >= 28 ? 9 : 8}px "Departure Mono", monospace`;
     c.fillText(p.etiqueta, p.px, p.py + offY);
   });

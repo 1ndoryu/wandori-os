@@ -38,14 +38,14 @@ export function generarOndaDemo(n = 512) {
   return pts;
 }
 
-export function pintarPlacaGramo(c, estado) {
+export function pintarPlacaGramo(c, estado, tintaLetras = '#1a1a1d') {
   c.save();
   c.scale(DPR, DPR);
   pintarFondoGramo(c);
   pintarCabeceraGramo(c);
   pintarZonasGramo(c);
   pintarCurvasGramo(c, estado);
-  pintarEtiquetasGramo(c, estado);
+  pintarEtiquetasGramo(c, estado, tintaLetras);
   c.restore();
 }
 
@@ -112,7 +112,7 @@ function pintarZonasGramo(c) {
   c.fillText('<    GAUSS    >', 155, 305.5);
 }
 
-function pintarEtiquetasGramo(c, estado) {
+function pintarEtiquetasGramo(c, estado, tintaLetras = '#1a1a1d') {
   c.fillStyle = '#1a1a1d';
   c.font = 'bold 10.5px "Departure Mono", monospace';
   c.textAlign = 'left';
@@ -136,7 +136,7 @@ function pintarEtiquetasGramo(c, estado) {
   PERILLAS_GRAMO.forEach((p) => {
     if (p.id === 'tempo') return;
     const offsetY = p.hero ? 41 : 33;
-    c.fillStyle = '#1a1a1d';
+    c.fillStyle = tintaLetras;
     c.font = `bold ${p.hero ? 12.5 : 11.5}px "Departure Mono", monospace`;
     c.fillText(p.etiqueta, p.px, p.py + offsetY);
     c.font = '10.5px "Departure Mono", monospace';

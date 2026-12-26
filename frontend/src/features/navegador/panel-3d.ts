@@ -10,6 +10,7 @@ export interface Config3d {
   reflejoPlaca: number;
   rugosidad: number;
   contrasteNegros: string;
+  contrasteLetras: string;
   exposicion: number;
   distanciaCamara: number;
   flotar: number;
@@ -26,8 +27,9 @@ export const CONFIG_3D_DEFECTO: Config3d = {
   reflejoPlaca: 0.42,
   rugosidad: 0.19,
   contrasteNegros: '#1a1a1d',
+  contrasteLetras: '#1a1a1d',
   exposicion: 1,
-  distanciaCamara: 1.22,
+  distanciaCamara: 1.05,
   flotar: 1,
 };
 
@@ -88,14 +90,14 @@ function crearDeslizador(
   );
 }
 
-function crearColor(ctx: Contexto): HTMLElement {
+function crearColor(ctx: Contexto, clave: 'contrasteNegros' | 'contrasteLetras', etiqueta: string): HTMLElement {
   const input = document.createElement('input');
   input.type = 'color';
   input.className = 'panel-3d__color';
-  input.setAttribute('aria-label', 'Negros (contraste)');
-  const pintar = (): void => { input.value = ctx.cfg.contrasteNegros; };
+  input.setAttribute('aria-label', etiqueta);
+  const pintar = (): void => { input.value = ctx.cfg[clave]; };
   input.addEventListener('input', () => {
-    ctx.cfg.contrasteNegros = input.value;
+    ctx.cfg[clave] = input.value;
     ctx.emitir();
   });
   ctx.sincrolizar.push(pintar);
@@ -103,7 +105,7 @@ function crearColor(ctx: Contexto): HTMLElement {
   return createEl(
     'label',
     { className: 'panel-3d__fila panel-3d__fila--color' },
-    createEl('span', { className: 'panel-3d__etiqueta', textContent: 'Negros' }),
+    createEl('span', { className: 'panel-3d__etiqueta', textContent: etiqueta }),
     input,
   );
 }
@@ -138,7 +140,8 @@ function crearCuerpo(
     crearDeslizador(ctx, 'Placa', 'reflejoPlaca', 0, 1.5, 0.01),
     crearSeccion('Textura'),
     crearDeslizador(ctx, 'Rugosidad', 'rugosidad', 0.05, 0.8, 0.01),
-    crearColor(ctx),
+    crearColor(ctx, 'contrasteNegros', 'Negros'),
+    crearColor(ctx, 'contrasteLetras', 'Letras perillas'),
     crearSeccion('Imagen'),
     crearDeslizador(ctx, 'Exposición', 'exposicion', 0.4, 1.8, 0.01),
     crearSeccion('Cámara'),

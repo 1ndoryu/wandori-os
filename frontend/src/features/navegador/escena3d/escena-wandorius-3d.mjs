@@ -90,6 +90,7 @@ function obtenerOInstanciar(ctx, idx) {
   vst.setDemoActiva?.(false);
   vst.teclado?.limpiar();
   aplicarAparienciaMateriales(THREE, ap, vst.matPlaca);
+  if (ap.contrasteLetras) vst.setContrasteLetras?.(ap.contrasteLetras);
   vst.raiz.visible = false;
   pivoteFlotar.add(vst.raiz);
   instancias.set(meta.slug, vst);
@@ -417,6 +418,9 @@ export function crearEscenaWandorius(THREE, OrbitControls, opciones) {
       if (parcial.exposicion !== undefined) renderer.toneMappingExposure = ap.exposicion;
       if (parcial.distanciaCamara !== undefined) encuadreHero(ctx, est.activo);
       for (const [, v] of ctx.instancias) aplicarAparienciaMateriales(THREE, ap, v.matPlaca);
+      if (parcial.contrasteLetras !== undefined) {
+        for (const [, v] of ctx.instancias) v.setContrasteLetras?.(ap.contrasteLetras);
+      }
       renderer.shadowMap.needsUpdate = true;
     },
   };

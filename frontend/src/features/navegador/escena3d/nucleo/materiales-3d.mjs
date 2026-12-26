@@ -11,8 +11,11 @@ export const APARIENCIA_DEFECTO = {
   rugosidad: 0.19,
   reflejoPlaca: 0.42,
   contrasteNegros: 0x1a1a1d,
+  /* Tinta de las letras serigrafiadas bajo las perillas (color CSS). */
+  contrasteLetras: '#1a1a1d',
   exposicion: 1.0,
-  distanciaCamara: 1.22,
+  /* 1.05 (antes 1.22): el instrumento llena más el hueco inferior. */
+  distanciaCamara: 1.05,
   flotar: 1.0,
   fpsReposo: 28,
   /* Mejora: render mas nitido en pantallas HiDPI (antes 1,25). */

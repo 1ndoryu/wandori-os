@@ -15,6 +15,19 @@ describe('panel-3d temporal', () => {
     document.body.innerHTML = '';
   });
 
+  it('el color de letras de perillas se emite como color CSS', () => {
+    const aplicar = vi.fn();
+    const panel = montarPanel3d(document.body, aplicar);
+    const color = panelRef('input[aria-label="Letras perillas"]');
+    color.value = '#ff0000';
+    color.dispatchEvent(new Event('input'));
+
+    expect(aplicar).toHaveBeenCalledWith(expect.objectContaining({ contrasteLetras: '#ff0000' }));
+    expect(panel.obtener().contrasteLetras).toBe('#ff0000');
+    panel.destroy();
+    document.body.innerHTML = '';
+  });
+
   it('restablecer vuelve a la configuración por defecto', () => {
     const aplicar = vi.fn();
     const panel = montarPanel3d(document.body, aplicar);
