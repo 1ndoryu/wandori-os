@@ -239,5 +239,16 @@ describe('router', () => {
       expect(first).not.toHaveBeenCalled();
       setRouteInterceptor(null);
     });
+
+    it('permite interceptar rutas de app (deep links) sin entrada documental en routes', async () => {
+      const interceptor = vi.fn((path: string) => path === '/navegador');
+      const stop = setRouteInterceptor(interceptor);
+      navigate('/navegador');
+      await new Promise(r => setTimeout(r, 10));
+      expect(interceptor).toHaveBeenCalledWith('/navegador', {});
+      expect(outlet.textContent).not.toContain('no encontrada');
+      stop();
+      setRouteInterceptor(null);
+    });
   });
 });

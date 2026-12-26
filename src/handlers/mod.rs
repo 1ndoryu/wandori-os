@@ -418,6 +418,7 @@ const SEGMENTOS_CONOCIDOS: &[&str] = &[
     "", "article", "about", "gallery", "projects", "login", "verify-email", "reset-password",
     "checkout", "admin", "store", "orders", "downloads", "task", "replica", "gramo",
     "separador", "cuenta", "registro", "assets", "vst", "uploads", "auth", "terminal", "linux",
+    "navegador",
 ];
 
 fn es_ruta_spa_conocida(ruta: &str) -> bool {

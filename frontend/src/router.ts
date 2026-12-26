@@ -177,6 +177,13 @@ async function handleRoute(): Promise<void> {
   const matched = matchRoute(pathname);
 
   if (!matched) {
+    if (routeInterceptor) {
+      const handled = await routeInterceptor(pathname, {});
+      if (handled) {
+        for (const listener of listeners) listener(currentPath);
+        return;
+      }
+    }
     /* También notificamos rutas desconocidas: los adaptadores deben poder
      * liberar estado de presentación antes de mostrar el fallback 404. */
     for (const listener of listeners) listener(currentPath);
