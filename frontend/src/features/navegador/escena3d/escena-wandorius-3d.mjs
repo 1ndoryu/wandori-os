@@ -37,7 +37,7 @@ function crearRenderizador(THREE, canvas, ap) {
    * lienzo sigue a la ventana del OS al redimensionarla. */
   renderer.setSize(winInit.ancho, winInit.alto, false);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -50,7 +50,7 @@ function crearCamara(THREE, OrbitControls, canvas, winInit) {
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
-  controls.minDistance = 5.0;
+  controls.minDistance = 2.0;
   controls.maxDistance = 30;
   controls.maxPolarAngle = Math.PI * 0.86;
   controls.enablePan = false;
@@ -58,9 +58,9 @@ function crearCamara(THREE, OrbitControls, canvas, winInit) {
 }
 
 function crearLuces(THREE, scene) {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xc8c8ce, 0.78));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
-  keyLight.position.set(5.2, 10.5, 5.8);
+  scene.add(new THREE.HemisphereLight(0xf8faff, 0xb6bac4, 0.72));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.72);
+  keyLight.position.set(5.4, 10.8, 5.6);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.camera.near = 2;
@@ -70,26 +70,40 @@ function crearLuces(THREE, scene) {
   keyLight.shadow.camera.right = d;
   keyLight.shadow.camera.top = d;
   keyLight.shadow.camera.bottom = -d;
-  keyLight.shadow.bias = -0.0003;
-  keyLight.shadow.normalBias = 0.015;
+  keyLight.shadow.bias = -0.00025;
+  keyLight.shadow.normalBias = 0.014;
   scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight(0xeef3ff, 0.7);
-  rimLight.position.set(-7.5, 5.5, -6.5);
+
+  const rimLight = new THREE.DirectionalLight(0xeef4ff, 0.85);
+  rimLight.position.set(-7.8, 5.2, -6.2);
   scene.add(rimLight);
-  /* Mejora: luz de relleno suave que abre las sombras del frontal izquierdo. */
-  const relleno = new THREE.DirectionalLight(0xffffff, 0.32);
-  relleno.position.set(-4.5, 3.2, 7.5);
+
+  /* Luz de relleno suave para abrir las sombras del frontal izquierdo sin lavar el contraste. */
+  const relleno = new THREE.DirectionalLight(0xfff9f2, 0.36);
+  relleno.position.set(-4.5, 3.0, 7.6);
   scene.add(relleno);
+  return { keyLight };
+}
+
+function ajustarFrustumSombra(keyLight, vst) {
+  if (!keyLight || !vst) return;
+  const d = Math.max(2.2, Math.max(vst.W, vst.D) * 0.72);
+  keyLight.shadow.camera.left = -d;
+  keyLight.shadow.camera.right = d;
+  keyLight.shadow.camera.top = d;
+  keyLight.shadow.camera.bottom = -d;
+  keyLight.shadow.camera.updateProjectionMatrix();
 }
 
 function obtenerOInstanciar(ctx, idx) {
   const { THREE, catalogo, ap, pivoteFlotar, instancias } = ctx;
   const meta = catalogo[idx];
   if (instancias.has(meta.slug)) return instancias.get(meta.slug);
-  const vst = meta.crearVst(THREE, { grosor: ap.grosorCaja });
+  const vst = meta.crearVst(THREE, { grosor: ap.grosorCaja, moleteado: ap.moleteado });
   vst.setDemoActiva?.(false);
   vst.teclado?.limpiar();
   aplicarAparienciaMateriales(THREE, ap, vst.matPlaca);
+  vst.setMoleteado?.(ap.moleteado);
   vst.raiz.visible = false;
   pivoteFlotar.add(vst.raiz);
   instancias.set(meta.slug, vst);
@@ -102,15 +116,17 @@ function encuadreHero(ctx, vst, suave = false) {
   const { aspecto } = medidasVentana(canvas);
   const factorTam = Math.max(vst.W / 8.0, vst.D / 5.15);
   const k = Math.max(1, 1.48 / aspecto) * ap.distanciaCamara * factorTam;
-  const pos = new ctx.THREE.Vector3(0.35 * k, 7.5 * k, 8.2 * k);
-  const blanco = new ctx.THREE.Vector3(0, -0.08, 0.12);
+  controls.minDistance = Math.max(1.8, 3.6 * factorTam);
+  controls.maxDistance = Math.max(14, 28 * factorTam);
+  const pos = new ctx.THREE.Vector3(0.42 * k, 7.2 * k, 8.0 * k);
+  const blanco = new ctx.THREE.Vector3(0, -0.06, 0.08);
   if (!suave) {
     camera.position.copy(pos);
     controls.target.copy(blanco);
     est.encuadrando = 1;
     return;
   }
-  /* Mejora: transicion suave (0,5 s) a la nueva pose al cambiar de instrumento. */
+  /* Transicion suave (0,5 s) a la nueva pose al cambiar de instrumento. */
   est.camInicio = camera.position.clone();
   est.blancoInicio = controls.target.clone();
   est.camDestino = pos;
@@ -119,7 +135,7 @@ function encuadreHero(ctx, vst, suave = false) {
 }
 
 function mostrar(ctx, nuevoIdx, direccion = 1) {
-  const { THREE, catalogo, scene, pivoteFlotar, renderer, alCambiarVst, est } = ctx;
+  const { THREE, catalogo, scene, pivoteFlotar, renderer, alCambiarVst, est, luces } = ctx;
   const n = catalogo.length;
   const siguienteIdx = ((nuevoIdx % n) + n) % n;
   if (est.activo) est.activo.raiz.visible = false;
@@ -130,10 +146,12 @@ function mostrar(ctx, nuevoIdx, direccion = 1) {
     est.sombra = crearSombraFlotante(THREE, est.activo.W, est.activo.D);
     scene.add(est.sombra.plano);
   }
+  est.sombra.ajustarTamano(est.activo.W, est.activo.D);
+  ajustarFrustumSombra(luces.keyLight, est.activo);
+
   const primeraVez = !est.mostrado;
   est.mostrado = true;
   est.desplazamientoX = direccion * 2.4;
-  /* Mejora: el instrumento entra girando un poco y creciendo hasta su sitio. */
   est.giroEntrada = direccion * 0.22;
   est.escalaEntrada = 0.92;
   pivoteFlotar.position.x = est.desplazamientoX;
@@ -151,7 +169,7 @@ function actualizarMouse(ctx, e) {
 }
 
 function despertar(ctx) {
-  ctx.est.activoHasta = performance.now() + 800;
+  ctx.est.activoHasta = performance.now() + 850;
 }
 
 function dispararTecla(ctx, midi) {
@@ -165,7 +183,7 @@ function dispararTecla(ctx, midi) {
   setTimeout(() => {
     est.activo?.teclado?.setNota(midi, false);
     renderer.shadowMap.needsUpdate = true;
-  }, 260);
+  }, 240);
 }
 
 function alPulsar(ctx, e) {
@@ -206,6 +224,7 @@ function iniciarArrastre(ctx, tipo, obj, e) {
   est.encuadrando = 1;
   obj.setActivo(true);
   est.controlArrastrado = { tipo, obj };
+  est.ultimoX = e.clientX;
   est.ultimoY = e.clientY;
   controls.enabled = false;
   renderer.shadowMap.needsUpdate = true;
@@ -217,11 +236,15 @@ function alMoverPuntero(ctx, e) {
   actualizarMouse(ctx, e);
   despertar(ctx);
   if (!est.controlArrastrado || !est.activo) return;
+  const dx = e.clientX - est.ultimoX;
   const dy = est.ultimoY - e.clientY;
+  est.ultimoX = e.clientX;
   est.ultimoY = e.clientY;
-  const nv = est.controlArrastrado.obj.getValor() + dy * 0.0055;
-  if (est.controlArrastrado.tipo === 'perilla') est.activo.fijarPerilla?.(est.controlArrastrado.obj.id, nv);
-  else est.activo.fijarFader?.(est.controlArrastrado.obj.id, nv);
+  const { tipo, obj } = est.controlArrastrado;
+  const delta = tipo === 'fader' && obj.orientacion === 'horizontal' ? dx : dy;
+  const nv = obj.getValor() + delta * 0.0055;
+  if (tipo === 'perilla') est.activo.fijarPerilla?.(obj.id, nv);
+  else est.activo.fijarFader?.(obj.id, nv);
   renderer.shadowMap.needsUpdate = true;
 }
 
@@ -235,8 +258,7 @@ function alSoltarPuntero(ctx) {
 
 function alPulsarTecla(ctx, e) {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (['INPUT', 'TEXTAREA'].includes(e.target?.tagName)) return;
-  /* Dentro del OS las teclas solo tocan si la ventana del Navegador esta activa. */
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
   if (!ventanaActiva(ctx)) return;
   if (e.key === 'ArrowRight') {
     mostrar(ctx, ctx.est.indice + 1, 1);
@@ -275,19 +297,24 @@ function animar(ctx, ahora) {
     || Math.abs(est.desplazamientoX) > 0.02 || Math.abs(est.giroEntrada) > 0.002 || Math.abs(est.escalaEntrada - 1) > 0.002;
   const intervaloMin = interactivo ? 16 : Math.round(1000 / Math.max(12, ap.fpsReposo));
   if (est.ultimoRender && ahora - est.ultimoRender < intervaloMin) return;
-  const dt = est.ultimoRender ? Math.min(0.05, (ahora - est.ultimoRender) / 1000) : 0.016;
+  const dtReal = est.ultimoRender ? (ahora - est.ultimoRender) / 1000 : 0.016;
+  const dt = Math.min(0.05, dtReal);
   est.ultimoRender = ahora;
   est.tiempoSim += dt;
   const t = est.tiempoSim;
 
+  if (dtReal > 0.001) {
+    const fpsInst = Math.min(120, 1 / dtReal);
+    est.fpsSuave = est.fpsSuave ? est.fpsSuave * 0.85 + fpsInst * 0.15 : fpsInst;
+  }
+
   est.desplazamientoX += (0 - est.desplazamientoX) * Math.min(1, dt * 10);
   pivoteFlotar.position.x = est.desplazamientoX;
-  /* Asentar la entrada del instrumento (giro leve y escala). */
   est.giroEntrada += (0 - est.giroEntrada) * Math.min(1, dt * 9);
   est.escalaEntrada += (1 - est.escalaEntrada) * Math.min(1, dt * 12);
   pivoteFlotar.rotation.y = est.giroEntrada;
   pivoteFlotar.scale.setScalar(est.escalaEntrada);
-  /* Viaje suave de camara entre instrumentos. */
+
   if (est.encuadrando < 1 && est.camInicio && est.camDestino) {
     est.encuadrando = Math.min(1, est.encuadrando + dt / 0.5);
     const s = est.encuadrando * est.encuadrando * (3 - 2 * est.encuadrando);
@@ -295,19 +322,22 @@ function animar(ctx, ahora) {
     controls.target.lerpVectors(est.blancoInicio, est.blancoDestino, s);
   }
   const ampF = ap.flotar;
-  const yFloat = Math.sin(t * 1.15) * 0.13 * ampF;
+  const yFloat = Math.sin(t * 1.15) * 0.12 * ampF;
   pivoteFlotar.position.y += (yFloat - pivoteFlotar.position.y) * Math.min(1, dt * 6);
-  const rx = (0.05 * Math.sin(t * 0.82) - est.punteroNdc.y * 0.07) * ampF;
-  const rz = (0.04 * Math.cos(t * 0.71) - est.punteroNdc.x * 0.07) * ampF;
+  const rx = (0.045 * Math.sin(t * 0.82) - est.punteroNdc.y * 0.06) * ampF;
+  const rz = (0.038 * Math.cos(t * 0.71) - est.punteroNdc.x * 0.06) * ampF;
   pivoteFlotar.rotation.x += (rx - pivoteFlotar.rotation.x) * Math.min(1, dt * 4);
   pivoteFlotar.rotation.z += (rz - pivoteFlotar.rotation.z) * Math.min(1, dt * 4);
+
   if (est.sombra) {
-    const s = 1 - yFloat * 0.28;
-    est.sombra.plano.scale.set(s, s, 1);
+    const bw = est.sombra.plano.userData.baseW ?? est.sombra.baseW;
+    const bd = est.sombra.plano.userData.baseD ?? est.sombra.baseD;
+    const s = 1 - yFloat * 0.25;
+    est.sombra.plano.scale.set(bw * s, bd * s, 1);
     est.sombra.plano.position.x = est.desplazamientoX * 0.7;
   }
   est.acumSombra += dt;
-  if (est.acumSombra >= 0.125) {
+  if (est.acumSombra >= 0.16 && (ampF > 0.01 || interactivo)) {
     est.acumSombra = 0;
     renderer.shadowMap.needsUpdate = true;
   }
@@ -319,7 +349,6 @@ function animar(ctx, ahora) {
 function suscribirEntrada(ctx) {
   const { canvas } = ctx;
   const alBajar = (e) => alPulsar(ctx, e);
-  /* Mejora: doble clic devuelve la camara a su encuadre de presentacion. */
   const alDobleClic = () => { encuadreHero(ctx, ctx.est.activo, true); despertar(ctx); };
   canvas.addEventListener('pointerdown', alBajar);
   canvas.addEventListener('dblclick', alDobleClic);
@@ -359,12 +388,14 @@ function crearEstadoEscena() {
     blancoDestino: null,
     sucio: false,
     controlArrastrado: null,
+    ultimoX: 0,
     ultimoY: 0,
     punteroNdc: { x: 0, y: 0 },
     activoHasta: performance.now() + 1400,
     ultimoRender: 0,
     tiempoSim: 0,
     acumSombra: 0,
+    fpsSuave: 60,
     rafId: 0,
     destruida: false,
   };
@@ -375,9 +406,9 @@ export function crearEscenaWandorius(THREE, OrbitControls, opciones) {
   const ap = { ...APARIENCIA_DEFECTO, ...apariencia };
   const { renderer, winInit } = crearRenderizador(THREE, canvas, ap);
   const scene = new THREE.Scene();
-  scene.environment = crearEntornoEstudio(THREE, renderer);
+  scene.environment = crearEntornoEstudio(THREE, renderer, ap.estudio);
   const { camera, controls } = crearCamara(THREE, OrbitControls, canvas, winInit);
-  crearLuces(THREE, scene);
+  const luces = crearLuces(THREE, scene);
   const pivoteFlotar = new THREE.Group();
   scene.add(pivoteFlotar);
   const est = crearEstadoEscena();
@@ -388,6 +419,7 @@ export function crearEscenaWandorius(THREE, OrbitControls, opciones) {
     camera,
     controls,
     renderer,
+    luces,
     canvas,
     catalogo,
     bancoAudio,
@@ -410,13 +442,24 @@ export function crearEscenaWandorius(THREE, OrbitControls, opciones) {
     irA: (i) => { mostrar(ctx, i, i >= est.indice ? 1 : -1); despertar(ctx); },
     actual: () => catalogo[est.indice],
     reencuadrar: () => { encuadreHero(ctx, est.activo, true); despertar(ctx); },
+    getApariencia: () => ({ ...ap }),
+    getEstadisticas: () => ({
+      fps: Math.round(est.fpsSuave),
+      llamadas: renderer.info.render.calls,
+      triangulos: renderer.info.render.triangles,
+    }),
     destruir: () => destruir(ctx),
     setApariencia: (parcial = {}) => {
       Object.assign(ap, parcial);
       if (parcial.fondo) fijarFondoDocumento(ap.fondo);
       if (parcial.exposicion !== undefined) renderer.toneMappingExposure = ap.exposicion;
+      if (parcial.estudio) scene.environment = crearEntornoEstudio(THREE, renderer, ap.estudio);
       if (parcial.distanciaCamara !== undefined) encuadreHero(ctx, est.activo);
-      for (const [, v] of ctx.instancias) aplicarAparienciaMateriales(THREE, ap, v.matPlaca);
+      for (const [, v] of ctx.instancias) {
+        aplicarAparienciaMateriales(THREE, ap, v.matPlaca);
+        if (parcial.moleteado) v.setMoleteado?.(ap.moleteado);
+      }
+      despertar(ctx);
       renderer.shadowMap.needsUpdate = true;
     },
   };

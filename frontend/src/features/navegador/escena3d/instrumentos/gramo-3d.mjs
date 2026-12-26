@@ -190,6 +190,9 @@ export function crearGramo3D(THREE, opciones = {}) {
     perillas,
     botones,
     teclado,
+    setMoleteado: (modo) => {
+      for (const [, p] of perillas) p.setMoleteado?.(modo);
+    },
     fijarPerilla: (id, valor) => fijarPerillaGramo(estado, perillas, reloj, id, valor),
     fijarPaso,
     manejarClick: (hit) => manejarClickGramo(hit, { estado, botones, teclado, fijarPaso, reloj }),
