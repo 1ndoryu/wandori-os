@@ -90,25 +90,6 @@
   text-transform: uppercase;
   opacity: 0.55;
 }
-.pagina-vst__lienzo:active {
-  cursor: grabbing;
-}
-.pagina-vst__cargando,
-.pagina-vst__aviso {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  display: grid;
-  place-items: center;
-  padding: 0 24px;
-  text-align: center;
-  font-size: var(--pv-tam-pequeno);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--pv-tenue);
-  pointer-events: none;
-}
-
 .pagina-vst__pie {
   flex: none;
   display: flex;
