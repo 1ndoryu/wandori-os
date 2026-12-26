@@ -68,15 +68,27 @@
   flex: 1 1 auto;
   min-height: 0;
 }
-.pagina-vst__lienzo {
+/* Hueco de la imagen del instrumento a fondo completo: la imagen lo cubrirá entero (el 3D ya no se carga en esta página). */
+.pagina-vst__imagen {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  cursor: grab;
-  touch-action: none;
-  outline: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.pagina-vst__imagen-nombre {
+  padding-left: 0.3em;
+  font-size: calc(var(--tamano-grande) * 2.2);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.pagina-vst__imagen-aviso {
+  font-size: var(--pv-tam-pequeno);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.55;
 }
 .pagina-vst__lienzo:active {
   cursor: grabbing;

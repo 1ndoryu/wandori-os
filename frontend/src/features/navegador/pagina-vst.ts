@@ -1,19 +1,11 @@
 /* wandori.os — Navegador · página «Todos los VST» (wandori.us/vst)
- * Reconstruida desde cero para el OS con el escenario 3D de la antigua
- * portada de Wandorius: el VST en el centro (se gira, se pulsa, se cambia de
- * instrumento) y el dock de abajo con el botón de descarga del instalador que
- * publica la API de licencias (/api/releases/latest). */
-import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+ * El escenario 3D se ha retirado de la página (el código queda en escena3d/,
+ * sin cargarse): en el centro irá la imagen de cada instrumento y abajo el
+ * dock con el botón de descarga del instalador que publica la API de
+ * licencias (/api/releases/latest). */
 import { createEl } from '../../utils/dom';
 import { generatedFetcher, unwrapGeneratedResponse, type GeneratedResponse } from '../../api/client';
 import { authStore } from '../../store';
-import { crearBancoAudio } from './escena3d/audio-preview.mjs';
-import { crearEscenaWandorius } from './escena3d/escena-wandorius-3d.mjs';
-import type { EscenaWandorius, ItemCatalogoVst } from './escena3d/escena';
-import { crearGramo3D } from './escena3d/instrumentos/gramo-3d.mjs';
-import { crearReplica3D } from './escena3d/instrumentos/replica-3d.mjs';
-import { montarPanel3d, type Panel3d } from './panel-3d';
 import './pagina-vst.css';
 
 export interface VistaPagina {
@@ -24,7 +16,6 @@ interface Ficha {
   readonly slug: string;
   readonly nombre: string;
   readonly pista: string;
-  readonly crearVst: ItemCatalogoVst['crearVst'];
 }
 
 /* Mismo orden y textos que la portada antigua (primero Gramo, luego Réplica). */
@@ -32,23 +23,14 @@ const FICHAS: readonly Ficha[] = [
   {
     slug: 'gramo',
     nombre: 'GRAMO',
-    pista: 'INSTRUMENTO GRANULAR · PULSA LAS TECLAS PARA SONAR',
-    crearVst: crearGramo3D,
+    pista: 'INSTRUMENTO GRANULAR',
   },
   {
     slug: 'replica',
     nombre: 'REPLICA',
-    pista: 'SINTETIZADOR ADITIVO · PULSA LAS TECLAS PARA SONAR',
-    crearVst: crearReplica3D,
+    pista: 'SINTETIZADOR ADITIVO',
   },
 ];
-
-const CATALOGO: ItemCatalogoVst[] = FICHAS.map((f) => ({
-  slug: f.slug,
-  nombre: f.nombre,
-  subtitulo: f.pista,
-  crearVst: f.crearVst,
-}));
 
 interface UltimaApi {
   latest_version: string;
@@ -63,8 +45,8 @@ interface VersionPublicada {
 
 interface Nodos {
   readonly raiz: HTMLDivElement;
-  readonly lienzo: HTMLCanvasElement;
-  readonly cargando: HTMLParagraphElement;
+  readonly imagen: HTMLDivElement;
+  readonly imagenNombre: HTMLSpanElement;
   readonly flechaAnt: HTMLButtonElement;
   readonly flechaSig: HTMLButtonElement;
   readonly botonDescargar: HTMLButtonElement;
@@ -75,10 +57,7 @@ interface Nodos {
 
 interface EstadoVst extends Nodos {
   readonly versiones: Map<string, VersionPublicada | null>;
-  readonly bancoAudio: ReturnType<typeof crearBancoAudio>;
   indice: number;
-  escena3d: EscenaWandorius | null;
-  panel3d: Panel3d | null;
   versionesListas: boolean;
   destruida: boolean;
 }
@@ -105,10 +84,15 @@ function crearNodos(): Nodos {
       createEl('span', { textContent: 'WANDORI.US' }),
     ),
   );
-  const lienzo = createEl('canvas', { className: 'pagina-vst__lienzo' });
-  lienzo.setAttribute('aria-label', 'Escena 3D de los instrumentos');
-  const cargando = createEl('p', { className: 'pagina-vst__cargando', textContent: 'Cargando escena…' });
-  const escena = createEl('div', { className: 'pagina-vst__escena' }, lienzo, cargando);
+  const imagenNombre = createEl('span', { className: 'pagina-vst__imagen-nombre', textContent: FICHAS[0].nombre });
+  const imagen = createEl(
+    'div',
+    { className: 'pagina-vst__imagen', role: 'img' },
+    imagenNombre,
+    createEl('span', { className: 'pagina-vst__imagen-aviso', textContent: 'Imagen próximamente' }),
+  );
+  imagen.setAttribute('aria-label', `Imagen de ${FICHAS[0].nombre}`);
+  const escena = createEl('div', { className: 'pagina-vst__escena' }, imagen);
 
   const flechaAnt = crearFlecha('‹', 'Instrumento anterior');
   const flechaSig = crearFlecha('›', 'Instrumento siguiente');
@@ -122,7 +106,7 @@ function crearNodos(): Nodos {
   const pie = createEl('footer', { className: 'pagina-vst__pie' }, dock, pista);
 
   raiz.append(nav, escena, pie);
-  return { raiz, lienzo, cargando, flechaAnt, flechaSig, botonDescargar, nombreDock, indiceDock, pista };
+  return { raiz, imagen, imagenNombre, flechaAnt, flechaSig, botonDescargar, nombreDock, indiceDock, pista };
 }
 
 function abrirCuenta(): void {
@@ -199,52 +183,22 @@ async function cargarVersiones(estado: EstadoVst): Promise<void> {
   pintarDock(estado);
 }
 
-function mostrarSinWebgl(estado: EstadoVst): void {
-  estado.lienzo.hidden = true;
-  estado.cargando.className = 'pagina-vst__aviso';
-  estado.cargando.textContent = `WANDORI.US // ${(FICHAS[estado.indice] ?? FICHAS[0]).nombre} · Este navegador no tiene WebGL`;
+/* Hueco de la imagen del instrumento: sin 3D hasta que lleguen las imágenes. */
+function pintarImagen(estado: EstadoVst): void {
+  const ficha = FICHAS[estado.indice] ?? FICHAS[0];
+  estado.imagenNombre.textContent = ficha.nombre;
+  estado.imagen.setAttribute('aria-label', `Imagen de ${ficha.nombre}`);
 }
 
-function montarEscena(estado: EstadoVst): void {
-  if (estado.destruida) return;
-  try {
-    estado.escena3d = crearEscenaWandorius(THREE, OrbitControls, {
-      canvas: estado.lienzo,
-      catalogo: CATALOGO,
-      bancoAudio: estado.bancoAudio,
-      raiz: estado.raiz,
-      alCambiarVst: (_meta: ItemCatalogoVst, i: number) => {
-        estado.indice = i;
-        pintarDock(estado);
-      },
-    });
-    estado.cargando.remove();
-    /* Panel temporal de ajuste 3D (retirar con panel-3d.ts cuando se fije la config). */
-    estado.panel3d = montarPanel3d(estado.raiz, (parcial) => estado.escena3d?.setApariencia(parcial));
-  } catch (err) {
-    console.warn('[navegador] no se pudo montar la escena 3D', err);
-    mostrarSinWebgl(estado);
-  }
-}
-
-function arrancarEscena(estado: EstadoVst): void {
-  const arrancar = (): void => {
-    if (estado.destruida) return;
-    requestAnimationFrame(() => montarEscena(estado));
-  };
-  if (document.fonts && typeof document.fonts.ready?.then === 'function') {
-    void document.fonts.ready.then(arrancar, arrancar);
-  } else {
-    arrancar();
-  }
+function cambiarInstrumento(estado: EstadoVst, delta: number): void {
+  estado.indice = (estado.indice + delta + FICHAS.length) % FICHAS.length;
+  pintarImagen(estado);
+  pintarDock(estado);
 }
 
 function enlazarEventos(estado: EstadoVst): void {
-  const desbloquear = (): void => { estado.bancoAudio.precargar(); };
-  estado.raiz.addEventListener('pointerdown', desbloquear, { once: true });
-  estado.raiz.addEventListener('keydown', desbloquear, { once: true });
-  estado.flechaAnt.addEventListener('click', () => estado.escena3d?.anterior());
-  estado.flechaSig.addEventListener('click', () => estado.escena3d?.siguiente());
+  estado.flechaAnt.addEventListener('click', () => cambiarInstrumento(estado, -1));
+  estado.flechaSig.addEventListener('click', () => cambiarInstrumento(estado, 1));
   estado.botonDescargar.addEventListener('click', () => {
     const slug = (FICHAS[estado.indice] ?? FICHAS[0]).slug;
     if (estado.versiones.get(slug)) intentarDescarga(estado, slug);
@@ -255,10 +209,7 @@ export function montarPaginaVst(contenedor: HTMLElement, opciones: { signal?: Ab
   const estado: EstadoVst = {
     ...crearNodos(),
     versiones: new Map(),
-    bancoAudio: crearBancoAudio(),
     indice: 0,
-    escena3d: null,
-    panel3d: null,
     versionesListas: false,
     destruida: false,
   };
@@ -274,17 +225,13 @@ export function montarPaginaVst(contenedor: HTMLElement, opciones: { signal?: Ab
     estado.destruida = true;
     dejarAuth();
     opciones.signal?.removeEventListener('abort', destroy);
-    estado.panel3d?.destroy();
-    estado.panel3d = null;
-    estado.escena3d?.destruir();
-    estado.escena3d = null;
     estado.raiz.remove();
   };
   opciones.signal?.addEventListener('abort', destroy, { once: true });
 
+  pintarImagen(estado);
   pintarDock(estado);
   void cargarVersiones(estado);
-  arrancarEscena(estado);
 
   return { destroy };
 }
