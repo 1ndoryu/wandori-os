@@ -12,6 +12,8 @@ export interface Config3d {
   contrasteNegros: string;
   contrasteLetras: string;
   exposicion: number;
+  contrasteEscena: number;
+  luzAmbiente: number;
   distanciaCamara: number;
   flotar: number;
 }
@@ -29,6 +31,8 @@ export const CONFIG_3D_DEFECTO: Config3d = {
   contrasteNegros: '#1a1a1d',
   contrasteLetras: '#1a1a1d',
   exposicion: 1,
+  contrasteEscena: 1,
+  luzAmbiente: 0.78,
   distanciaCamara: 1.05,
   flotar: 1,
 };
@@ -38,7 +42,7 @@ const PRESETS: Record<string, Partial<Config3d>> = {
   Mate: { reflejo: 0.35, reflejoPlaca: 0.15, rugosidad: 0.55, exposicion: 0.95 },
 };
 
-type ClaveNum = 'reflejo' | 'reflejoPlaca' | 'rugosidad' | 'exposicion' | 'distanciaCamara' | 'flotar';
+type ClaveNum = 'reflejo' | 'reflejoPlaca' | 'rugosidad' | 'exposicion' | 'contrasteEscena' | 'luzAmbiente' | 'distanciaCamara' | 'flotar';
 type Aplicar = (parcial: Record<string, unknown>) => void;
 
 function aMotor(cfg: Config3d): Record<string, unknown> {
@@ -144,6 +148,8 @@ function crearCuerpo(
     crearColor(ctx, 'contrasteLetras', 'Letras perillas'),
     crearSeccion('Imagen'),
     crearDeslizador(ctx, 'Exposición', 'exposicion', 0.4, 1.8, 0.01),
+    crearDeslizador(ctx, 'Contraste escena', 'contrasteEscena', 0.4, 2, 0.01),
+    crearDeslizador(ctx, 'Ambiente', 'luzAmbiente', 0, 1.5, 0.01),
     crearSeccion('Cámara'),
     crearDeslizador(ctx, 'Distancia', 'distanciaCamara', 0.8, 2, 0.01),
     crearDeslizador(ctx, 'Flotación', 'flotar', 0, 2, 0.01),

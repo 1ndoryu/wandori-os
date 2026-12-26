@@ -28,6 +28,18 @@ describe('panel-3d temporal', () => {
     document.body.innerHTML = '';
   });
 
+  it('el contraste de escena se emite al motor', () => {
+    const aplicar = vi.fn();
+    const panel = montarPanel3d(document.body, aplicar);
+    const rango = panelRef('input[aria-label="Contraste escena"]');
+    rango.value = '1.8';
+    rango.dispatchEvent(new Event('input'));
+
+    expect(aplicar).toHaveBeenCalledWith(expect.objectContaining({ contrasteEscena: 1.8 }));
+    panel.destroy();
+    document.body.innerHTML = '';
+  });
+
   it('restablecer vuelve a la configuración por defecto', () => {
     const aplicar = vi.fn();
     const panel = montarPanel3d(document.body, aplicar);

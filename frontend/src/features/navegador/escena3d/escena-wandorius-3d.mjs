@@ -57,8 +57,17 @@ function crearCamara(THREE, OrbitControls, canvas, winInit) {
   return { camera, controls };
 }
 
-function crearLuces(THREE, scene) {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xc8c8ce, 0.78));
+function aplicarLucesEscena(ap, luces) {
+  const c = ap.contrasteEscena ?? 1;
+  luces.clave.intensity = 1.55 * c;
+  luces.rim.intensity = 0.7 * c;
+  luces.relleno.intensity = 0.32 * Math.sqrt(c);
+  luces.ambiente.intensity = (ap.luzAmbiente ?? 0.78) / c;
+}
+
+function crearLuces(THREE, scene, ap) {
+  const ambiente = new THREE.HemisphereLight(0xffffff, 0xc8c8ce, 0.78);
+  scene.add(ambiente);
   const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
   keyLight.position.set(5.2, 10.5, 5.8);
   keyLight.castShadow = true;
@@ -80,6 +89,9 @@ function crearLuces(THREE, scene) {
   const relleno = new THREE.DirectionalLight(0xffffff, 0.32);
   relleno.position.set(-4.5, 3.2, 7.5);
   scene.add(relleno);
+  const luces = { clave: keyLight, ambiente, rim: rimLight, relleno };
+  aplicarLucesEscena(ap, luces);
+  return luces;
 }
 
 function obtenerOInstanciar(ctx, idx) {
@@ -378,7 +390,7 @@ export function crearEscenaWandorius(THREE, OrbitControls, opciones) {
   const scene = new THREE.Scene();
   scene.environment = crearEntornoEstudio(THREE, renderer);
   const { camera, controls } = crearCamara(THREE, OrbitControls, canvas, winInit);
-  crearLuces(THREE, scene);
+  const luces = crearLuces(THREE, scene, ap);
   const pivoteFlotar = new THREE.Group();
   scene.add(pivoteFlotar);
   const est = crearEstadoEscena();
@@ -395,6 +407,7 @@ export function crearEscenaWandorius(THREE, OrbitControls, opciones) {
     alCambiarVst,
     raiz,
     pivoteFlotar,
+    luces,
     instancias: new Map(),
     est,
     raycaster: new THREE.Raycaster(),
@@ -416,6 +429,7 @@ export function crearEscenaWandorius(THREE, OrbitControls, opciones) {
       Object.assign(ap, parcial);
       if (parcial.fondo) fijarFondoDocumento(ap.fondo);
       if (parcial.exposicion !== undefined) renderer.toneMappingExposure = ap.exposicion;
+      if (parcial.contrasteEscena !== undefined || parcial.luzAmbiente !== undefined) aplicarLucesEscena(ap, ctx.luces);
       if (parcial.distanciaCamara !== undefined) encuadreHero(ctx, est.activo);
       for (const [, v] of ctx.instancias) aplicarAparienciaMateriales(THREE, ap, v.matPlaca);
       if (parcial.contrasteLetras !== undefined) {

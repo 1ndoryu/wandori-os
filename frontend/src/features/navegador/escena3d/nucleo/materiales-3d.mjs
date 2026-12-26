@@ -14,6 +14,9 @@ export const APARIENCIA_DEFECTO = {
   /* Tinta de las letras serigrafiadas bajo las perillas (color CSS). */
   contrasteLetras: '#1a1a1d',
   exposicion: 1.0,
+  /* Contraste de escena: >1 sube clave/rim y baja el ambiente (sombras más profundas). */
+  contrasteEscena: 1,
+  luzAmbiente: 0.78,
   /* 1.05 (antes 1.22): el instrumento llena más el hueco inferior. */
   distanciaCamara: 1.05,
   flotar: 1.0,
