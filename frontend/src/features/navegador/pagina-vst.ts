@@ -1,7 +1,8 @@
 /* wandori.os — Navegador · página «Todos los VST» (wandori.us/vst)
- * Escenario 3D interactivo: incluye LAB-01 (banco ligero de pruebas de materiales
- * y texturas con 1 perilla, 1 pantalla, 2 teclas y 1 fader) seguido de Gramo y
- * Réplica, más un panel plegable de ajustes 3D en vivo que aplica a los tres. */
+ * Reconstruida desde cero para el OS con el escenario 3D de la antigua
+ * portada de Wandorius: el VST en el centro (se gira, se pulsa, se cambia de
+ * instrumento) y el dock de abajo con el botón de descarga del instalador que
+ * publica la API de licencias (/api/releases/latest). */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { createEl } from '../../utils/dom';
@@ -10,10 +11,8 @@ import { authStore } from '../../store';
 import { crearBancoAudio } from './escena3d/audio-preview.mjs';
 import { crearEscenaWandorius } from './escena3d/escena-wandorius-3d.mjs';
 import type { EscenaWandorius, ItemCatalogoVst } from './escena3d/escena';
-import { crearLab3D } from './escena3d/instrumentos/lab-3d.mjs';
 import { crearGramo3D } from './escena3d/instrumentos/gramo-3d.mjs';
 import { crearReplica3D } from './escena3d/instrumentos/replica-3d.mjs';
-import { crearConfigurador3D, type PanelConfigurador3D } from './configurador-3d';
 import './pagina-vst.css';
 
 export interface VistaPagina {
@@ -24,30 +23,21 @@ interface Ficha {
   readonly slug: string;
   readonly nombre: string;
   readonly pista: string;
-  readonly descargable: boolean;
   readonly crearVst: ItemCatalogoVst['crearVst'];
 }
 
+/* Mismo orden y textos que la portada antigua (primero Gramo, luego Réplica). */
 const FICHAS: readonly Ficha[] = [
-  {
-    slug: 'lab',
-    nombre: 'LAB-01',
-    pista: 'BANCO 3D · GIRA LA PERILLA, MUEVE EL FADER O PULSA C4/G4',
-    descargable: false,
-    crearVst: crearLab3D,
-  },
   {
     slug: 'gramo',
     nombre: 'GRAMO',
     pista: 'INSTRUMENTO GRANULAR · PULSA LAS TECLAS PARA SONAR',
-    descargable: true,
     crearVst: crearGramo3D,
   },
   {
     slug: 'replica',
     nombre: 'REPLICA',
     pista: 'SINTETIZADOR ADITIVO · PULSA LAS TECLAS PARA SONAR',
-    descargable: true,
     crearVst: crearReplica3D,
   },
 ];
@@ -80,7 +70,6 @@ interface Nodos {
   readonly nombreDock: HTMLSpanElement;
   readonly indiceDock: HTMLSpanElement;
   readonly pista: HTMLParagraphElement;
-  readonly configurador: PanelConfigurador3D;
 }
 
 interface EstadoVst extends Nodos {
@@ -106,8 +95,6 @@ function crearFlecha(texto: string, etiqueta: string): HTMLButtonElement {
 function crearNodos(): Nodos {
   const raiz = createEl('div', { className: 'pagina-vst' });
   raiz.tabIndex = -1;
-  const configurador = crearConfigurador3D();
-
   const nav = createEl(
     'header',
     { className: 'pagina-vst__nav' },
@@ -115,12 +102,11 @@ function crearNodos(): Nodos {
       createEl('span', { className: 'pagina-vst__marca-cuadro', 'aria-hidden': 'true' }),
       createEl('span', { textContent: 'WANDORI.US' }),
     ),
-    configurador.botonToggle,
   );
   const lienzo = createEl('canvas', { className: 'pagina-vst__lienzo' });
   lienzo.setAttribute('aria-label', 'Escena 3D de los instrumentos');
   const cargando = createEl('p', { className: 'pagina-vst__cargando', textContent: 'Cargando escena…' });
-  const escena = createEl('div', { className: 'pagina-vst__escena' }, lienzo, cargando, configurador.panel);
+  const escena = createEl('div', { className: 'pagina-vst__escena' }, lienzo, cargando);
 
   const flechaAnt = crearFlecha('‹', 'Instrumento anterior');
   const flechaSig = crearFlecha('›', 'Instrumento siguiente');
@@ -134,7 +120,7 @@ function crearNodos(): Nodos {
   const pie = createEl('footer', { className: 'pagina-vst__pie' }, dock, pista);
 
   raiz.append(nav, escena, pie);
-  return { raiz, lienzo, cargando, flechaAnt, flechaSig, botonDescargar, nombreDock, indiceDock, pista, configurador };
+  return { raiz, lienzo, cargando, flechaAnt, flechaSig, botonDescargar, nombreDock, indiceDock, pista };
 }
 
 function abrirCuenta(): void {
@@ -165,22 +151,16 @@ function pintarDock(estado: EstadoVst): void {
   estado.nombreDock.textContent = ficha.nombre;
   estado.indiceDock.textContent = `${String(estado.indice + 1).padStart(2, '0')}/${String(FICHAS.length).padStart(2, '0')}`;
   estado.pista.textContent = ficha.pista;
-  if (!ficha.descargable) {
-    estado.botonDescargar.disabled = true;
-    estado.botonDescargar.textContent = 'Banco 3D';
-    estado.botonDescargar.title = 'Modelo de pruebas de materiales e iluminación';
+  const version = estado.versiones.get(ficha.slug) ?? null;
+  estado.botonDescargar.disabled = !version;
+  if (version) {
+    estado.botonDescargar.textContent = `Descargar v${version.version}`;
+    estado.botonDescargar.title = authStore.get().isAuthenticated
+      ? 'Descarga el instalador para Windows'
+      : 'Entra en tu cuenta para descargar';
   } else {
-    const version = estado.versiones.get(ficha.slug) ?? null;
-    estado.botonDescargar.disabled = !version;
-    if (version) {
-      estado.botonDescargar.textContent = `Descargar v${version.version}`;
-      estado.botonDescargar.title = authStore.get().isAuthenticated
-        ? 'Descarga el instalador para Windows'
-        : 'Entra en tu cuenta para descargar';
-    } else {
-      estado.botonDescargar.textContent = estado.versionesListas ? 'Próximamente' : 'Descargar';
-      estado.botonDescargar.title = estado.versionesListas ? 'Aún no hay instalador publicado' : 'Consultando descargas…';
-    }
+    estado.botonDescargar.textContent = estado.versionesListas ? 'Próximamente' : 'Descargar';
+    estado.botonDescargar.title = estado.versionesListas ? 'Aún no hay instalador publicado' : 'Consultando descargas…';
   }
   estado.flechaAnt.disabled = FICHAS.length < 2;
   estado.flechaSig.disabled = FICHAS.length < 2;
@@ -200,14 +180,14 @@ async function pedirUltima(slug: string): Promise<UltimaApi | null> {
   try {
     return await pedirJson<UltimaApi>(`/api/releases/latest?plugin=${encodeURIComponent(slug)}&os=win-x64`);
   } catch {
+    /* Sin release publicado la API responde 404; la ficha queda «Próximamente». */
     console.warn('[navegador] sin release publicado para', slug);
     return null;
   }
 }
 
 async function cargarVersiones(estado: EstadoVst): Promise<void> {
-  const descargables = FICHAS.filter((f) => f.descargable);
-  await Promise.all(descargables.map(async (ficha) => {
+  await Promise.all(FICHAS.map(async (ficha) => {
     const ultima = await pedirUltima(ficha.slug);
     if (estado.destruida) return;
     estado.versiones.set(ficha.slug, versionDe(ultima));
@@ -226,7 +206,7 @@ function mostrarSinWebgl(estado: EstadoVst): void {
 function montarEscena(estado: EstadoVst): void {
   if (estado.destruida) return;
   try {
-    const escena3d = crearEscenaWandorius(THREE, OrbitControls, {
+    estado.escena3d = crearEscenaWandorius(THREE, OrbitControls, {
       canvas: estado.lienzo,
       catalogo: CATALOGO,
       bancoAudio: estado.bancoAudio,
@@ -236,8 +216,6 @@ function montarEscena(estado: EstadoVst): void {
         pintarDock(estado);
       },
     });
-    estado.escena3d = escena3d;
-    estado.configurador.enlazarEscena(escena3d);
     estado.cargando.remove();
   } catch (err) {
     console.warn('[navegador] no se pudo montar la escena 3D', err);
@@ -291,7 +269,6 @@ export function montarPaginaVst(contenedor: HTMLElement, opciones: { signal?: Ab
     estado.destruida = true;
     dejarAuth();
     opciones.signal?.removeEventListener('abort', destroy);
-    estado.configurador.destroy();
     estado.escena3d?.destruir();
     estado.escena3d = null;
     estado.raiz.remove();

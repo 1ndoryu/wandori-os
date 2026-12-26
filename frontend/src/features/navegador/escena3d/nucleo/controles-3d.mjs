@@ -1,35 +1,41 @@
 /**
- * Controles 3D rotativos y deslizantes: perillas torneadas (con halo LED y moleteado
- * configurable) y faders ergonómicos. Re-exporta botones, keycaps y pantallas.
+ * Controles 3D reutilizables: perillas torneadas, faders, botones moldeados y pantallas planas.
  */
 
+import { crearCanvas2d } from '../../adapters/dom3d.mjs';
 import { ESCALA_UI, obtenerMateriales } from './materiales-3d.mjs';
-import { agregarAoRectangular, crearBoton3D, crearPantalla3D, crearTeclaKeycap3D } from './controles-extra-3d.mjs';
 
-export { crearBoton3D, crearPantalla3D, crearTeclaKeycap3D };
-
-function agregarAoCircular(THREE, grupo, mats, radio, y = 0.0008) {
-  const ao = new THREE.Mesh(new THREE.PlaneGeometry(radio * 2.55, radio * 2.55), mats.aoCircular);
-  ao.rotation.x = -Math.PI / 2;
-  ao.position.y = y;
-  grupo.add(ao);
+function formaRectRedondeado(THREE, w, h, r) {
+  const s = new THREE.Shape();
+  const hw = w / 2;
+  const hh = h / 2;
+  const cr = Math.min(r, hw, hh);
+  s.moveTo(-hw + cr, -hh);
+  s.lineTo(hw - cr, -hh);
+  s.quadraticCurveTo(hw, -hh, hw, -hh + cr);
+  s.lineTo(hw, hh - cr);
+  s.quadraticCurveTo(hw, hh, hw - cr, hh);
+  s.lineTo(-hw + cr, hh);
+  s.quadraticCurveTo(-hw, hh, -hw, hh - cr);
+  s.lineTo(-hw, -hh + cr);
+  s.quadraticCurveTo(-hw, -hh, -hw + cr, -hh);
+  return s;
 }
 
-function crearCuerpoPerilla(THREE, rotor, mats, id, radio, altura, segmentos) {
-  const rTop = radio * 0.91;
-  const rCh = radio * 0.98;
+function crearCuerpoPerilla(THREE, rotor, mats, id, radio, altura) {
+  const rTop = radio * 0.9;
+  const rCh = radio * 0.96;
+  const rBase = radio * 1.01;
   const perfil = [
     new THREE.Vector2(0, 0),
-    new THREE.Vector2(radio * 0.96, 0),
-    new THREE.Vector2(radio, altura * 0.08),
-    new THREE.Vector2(rCh, altura * 0.85),
-    new THREE.Vector2(rTop + (rCh - rTop) * 0.55, altura * 0.94),
+    new THREE.Vector2(rBase, 0),
+    new THREE.Vector2(rBase, altura * 0.14),
+    new THREE.Vector2(rCh, altura * 0.84),
+    new THREE.Vector2(rTop + (rCh - rTop) * 0.5, altura * 0.96),
     new THREE.Vector2(rTop, altura),
     new THREE.Vector2(0, altura),
   ];
-  const geo = new THREE.LatheGeometry(perfil, segmentos);
-  geo.computeVertexNormals();
-  const cuerpo = new THREE.Mesh(geo, mats.perillaReposo);
+  const cuerpo = new THREE.Mesh(new THREE.LatheGeometry(perfil, 26), mats.perillaReposo);
   cuerpo.castShadow = true;
   cuerpo.receiveShadow = true;
   cuerpo.userData = { tipo: 'perilla', id };
@@ -37,107 +43,90 @@ function crearCuerpoPerilla(THREE, rotor, mats, id, radio, altura, segmentos) {
   return cuerpo;
 }
 
-function crearEstriasPerilla(THREE, rotor, mats, radio, altura, numEstrias, id) {
+function crearEstriasPerilla(THREE, rotor, mats, radio, altura, numEstrias) {
   const instEstrias = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(Math.max(0.006, radio * 0.045), altura * 0.72, Math.max(0.006, radio * 0.045)),
+    new THREE.BoxGeometry(0.006, altura * 0.64, 0.005),
     mats.estriaPerilla,
-    numEstrias,
+    numEstrias
   );
   const dummy = new THREE.Object3D();
   for (let i = 0; i < numEstrias; i++) {
     const a = (i / numEstrias) * Math.PI * 2;
-    dummy.position.set(Math.sin(a) * radio * 0.99, altura * 0.46, Math.cos(a) * radio * 0.99);
+    dummy.position.set(Math.sin(a) * radio * 0.985, altura * 0.48, Math.cos(a) * radio * 0.985);
     dummy.rotation.set(0, a, 0);
     dummy.updateMatrix();
     instEstrias.setMatrixAt(i, dummy.matrix);
   }
   instEstrias.instanceMatrix.needsUpdate = true;
-  instEstrias.userData = { tipo: 'perilla', id };
   rotor.add(instEstrias);
-  return instEstrias;
 }
 
-function crearBandaPunteada(THREE, rotor, mats, radio, altura, segmentos, id) {
-  const geo = new THREE.CylinderGeometry(radio * 0.992, radio * 1.006, altura * 0.76, segmentos, 1, true);
-  const banda = new THREE.Mesh(geo, mats.perillaBordePunteado);
-  banda.position.y = altura * 0.46;
-  banda.receiveShadow = true;
-  banda.userData = { tipo: 'perilla', id };
-  rotor.add(banda);
-  return banda;
-}
-
-function agregarBasePerilla(THREE, grupo, mats, radio, segmentos, haloLed) {
-  agregarAoCircular(THREE, grupo, mats, radio, 0.0008);
-  if (haloLed) {
-    const halo = new THREE.Mesh(new THREE.PlaneGeometry(radio * 2.85, radio * 2.85), mats.haloLed);
-    halo.rotation.x = -Math.PI / 2;
-    halo.position.y = 0.0032;
-    grupo.add(halo);
-  }
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(radio * 1.04, radio * 1.09, 0.018, segmentos), mats.collarPerilla);
-  collar.position.y = 0.007;
-  collar.receiveShadow = true;
-  grupo.add(collar);
+function crearFaldonPerilla(THREE, rotor, mats, radio) {
+  const faldon = new THREE.Mesh(new THREE.CylinderGeometry(radio * 1.04, radio * 1.08, 0.046, 26), mats.faldonHero);
+  faldon.position.y = 0.023;
+  rotor.add(faldon);
 }
 
 export function crearPerilla3D(THREE, spec) {
   const {
-    id, etiqueta, x, z, yBase = 0.003, diametroPx = 46, escala = ESCALA_UI,
-    valor = 0.5, hero = false, alturaFija = null, haloLed = false, moleteado = 'punteado',
+    id,
+    etiqueta,
+    x,
+    z,
+    yBase = 0.003,
+    diametroPx = 46,
+    escala = ESCALA_UI,
+    valor = 0.5,
+    hero = false,
   } = spec;
+
   const mats = obtenerMateriales(THREE);
   const radio = (diametroPx / 2) * escala;
-  const altura = alturaFija ?? (hero ? 0.25 : diametroPx <= 30 ? 0.125 : diametroPx <= 38 ? 0.15 : 0.185);
-  const segmentos = hero || diametroPx >= 90 ? 40 : 24;
+  const altura = hero ? 0.235 : diametroPx <= 30 ? 0.125 : diametroPx <= 38 ? 0.15 : 0.185;
 
   const grupo = new THREE.Group();
   grupo.position.set(x, yBase, z);
   grupo.userData = { tipo: 'perilla', id, etiqueta };
-  agregarBasePerilla(THREE, grupo, mats, radio, segmentos, haloLed);
+
+  const collar = new THREE.Mesh(
+    new THREE.CylinderGeometry(radio * 1.07, radio * 1.12, 0.018, 22),
+    mats.collarPerilla
+  );
+  collar.position.y = 0.007;
+  collar.receiveShadow = true;
+  grupo.add(collar);
 
   const rotor = new THREE.Group();
-  rotor.position.y = 0.016;
+  rotor.position.y = 0.014;
   grupo.add(rotor);
 
-  const cuerpo = crearCuerpoPerilla(THREE, rotor, mats, id, radio, altura, segmentos);
-  const numEstrias = diametroPx >= 90 ? 36 : hero ? 24 : diametroPx <= 30 ? 14 : 18;
-  const estrias = crearEstriasPerilla(THREE, rotor, mats, radio, altura, numEstrias, id);
-  const bandaPunteada = hero || diametroPx >= 72 ? crearBandaPunteada(THREE, rotor, mats, radio, altura, segmentos, id) : null;
+  const cuerpo = crearCuerpoPerilla(THREE, rotor, mats, id, radio, altura);
+  crearEstriasPerilla(THREE, rotor, mats, radio, altura, hero ? 24 : diametroPx <= 30 ? 14 : 18);
+  if (hero) crearFaldonPerilla(THREE, rotor, mats, radio);
 
-  const aplicarMoleteado = (modo) => {
-    if (modo === 'ninguno') {
-      if (bandaPunteada) bandaPunteada.visible = false;
-      estrias.visible = false;
-      return;
-    }
-    const esPunteado = modo === 'punteado' && !!bandaPunteada;
-    if (bandaPunteada) bandaPunteada.visible = esPunteado;
-    estrias.visible = !esPunteado;
-  };
-  aplicarMoleteado(moleteado);
-
-  if (hero && diametroPx < 90) {
-    const faldon = new THREE.Mesh(new THREE.CylinderGeometry(radio * 1.03, radio * 1.06, 0.032, 32), mats.faldonHero);
-    faldon.position.y = 0.016;
-    rotor.add(faldon);
-  }
-
-  const largoMarca = radio * 0.42;
-  const marca = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.015, radio * 0.065), 0.012, largoMarca), mats.marcaReposo);
-  marca.position.set(0, altura + 0.001, -(radio * 0.42 + largoMarca * 0.35));
+  const largoMarca = radio * 0.58;
+  const marca = new THREE.Mesh(
+    new THREE.BoxGeometry(hero ? 0.024 : diametroPx <= 30 ? 0.015 : 0.019, 0.013, largoMarca),
+    mats.marcaReposo
+  );
+  marca.position.set(0, altura + 0.002, -(radio * 0.3 + largoMarca / 2));
   marca.userData = { tipo: 'perilla', id };
   rotor.add(marca);
 
   let valorActual = valor;
   const aplicarAngulo = (v) => {
     valorActual = Math.max(0, Math.min(1, v));
-    rotor.rotation.y = (-(-135 + valorActual * 270) * Math.PI) / 180;
+    const grados = -135 + valorActual * 270;
+    rotor.rotation.y = (-grados * Math.PI) / 180;
   };
   aplicarAngulo(valor);
 
   return {
-    id, grupo, rotor, setValor: aplicarAngulo, getValor: () => valorActual, setMoleteado: aplicarMoleteado,
+    id,
+    grupo,
+    rotor,
+    setValor: aplicarAngulo,
+    getValor: () => valorActual,
     setActivo: (activo) => {
       cuerpo.material = activo ? mats.perillaActiva : mats.perillaReposo;
       marca.material = activo ? mats.marcaActiva : mats.marcaReposo;
@@ -145,73 +134,200 @@ export function crearPerilla3D(THREE, spec) {
   };
 }
 
-function crearGeoCapFaderEsculpido(THREE, wCap, hCap, dCap) {
-  const s = new THREE.Shape();
-  const hw = wCap / 2;
-  s.moveTo(-hw, 0);
-  s.lineTo(hw, 0);
-  s.lineTo(hw * 0.62, hCap);
-  s.quadraticCurveTo(0, hCap * 0.72, -hw * 0.62, hCap);
-  s.closePath();
-  const bisel = Math.min(0.014, dCap * 0.16);
-  const geo = new THREE.ExtrudeGeometry(s, {
-    depth: Math.max(0.02, dCap - bisel * 2),
-    bevelEnabled: true, bevelThickness: bisel, bevelSize: bisel, bevelSegments: 2, curveSegments: 6,
-  });
-  geo.translate(0, 0, -(dCap - bisel * 2) / 2);
-  geo.computeVertexNormals();
-  return geo;
-}
-
 export function crearFader3D(THREE, spec) {
   const {
-    id, x, z, yBase = 0.003, altoPx = 62, anchoPx = 10, escala = ESCALA_UI,
-    valor = 0.5, fino = false, orientacion = 'vertical',
+    id,
+    x,
+    z,
+    yBase = 0.003,
+    altoPx = 62,
+    anchoPx = 10,
+    escala = ESCALA_UI,
+    valor = 0.5,
+    fino = false,
   } = spec;
+
   const mats = obtenerMateriales(THREE);
-  const esHorizontal = orientacion === 'horizontal';
   const largo = altoPx * escala;
-  const wCap = (fino ? Math.max(8, anchoPx) : Math.max(18, anchoPx)) * escala;
-  const dCap = (fino ? 8 : 22) * escala;
-  const hCap = fino ? 0.055 : 0.17;
+  const wCap = (fino ? Math.max(8, anchoPx) : Math.max(13, anchoPx)) * escala;
+  const dCap = (fino ? 8 : 11) * escala;
+  const hCap = fino ? 0.055 : 0.075;
 
   const grupo = new THREE.Group();
   grupo.position.set(x, yBase, z);
-  if (!fino) {
-    agregarAoRectangular(THREE, grupo, mats, esHorizontal ? largo + 0.08 : wCap + 0.1, esHorizontal ? dCap + 0.1 : largo + 0.08, 0.0008);
-  }
 
-  const anchoRiel = fino ? 0.011 : 0.036;
-  const riel = new THREE.Mesh(
-    esHorizontal ? new THREE.BoxGeometry(largo, 0.006, anchoRiel) : new THREE.BoxGeometry(anchoRiel, 0.006, largo),
-    mats.rielFader,
-  );
+  const riel = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.004, largo), mats.rielFader);
   riel.position.y = 0.002;
   grupo.add(riel);
 
   const cursor = new THREE.Group();
   grupo.add(cursor);
-  const matReposo = fino ? mats.botonReposo : mats.faderCap;
-  const matActivo = fino ? mats.botonActivo : mats.faderCapActivo;
-  const geoCap = fino ? new THREE.BoxGeometry(wCap, hCap, dCap) : crearGeoCapFaderEsculpido(THREE, esHorizontal ? dCap : wCap, hCap, esHorizontal ? wCap : dCap);
-  const cap = new THREE.Mesh(geoCap, matReposo);
-  cap.position.y = fino ? hCap / 2 + 0.003 : 0.008;
+
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(wCap, hCap, dCap), mats.botonReposo);
+  cap.position.y = hCap / 2 + 0.003;
   cap.castShadow = !fino;
   cap.receiveShadow = true;
   cap.userData = { tipo: 'fader', id };
   cursor.add(cap);
 
-  const recorrido = Math.max(0.04, largo - dCap * 1.15);
+  const recorrido = Math.max(0.04, largo - dCap * 1.1);
   let valorActual = valor;
   const aplicarPos = (v) => {
     valorActual = Math.max(0, Math.min(1, v));
-    if (esHorizontal) cursor.position.x = (valorActual - 0.5) * recorrido;
-    else cursor.position.z = (0.5 - valorActual) * recorrido;
+    cursor.position.z = (0.5 - valorActual) * recorrido;
   };
   aplicarPos(valor);
 
   return {
-    id, orientacion, grupo, setValor: aplicarPos, getValor: () => valorActual,
-    setActivo: (activo) => { cap.material = activo ? matActivo : matReposo; },
+    id,
+    grupo,
+    setValor: aplicarPos,
+    getValor: () => valorActual,
+    setActivo: (activo) => {
+      cap.material = activo ? mats.botonActivo : mats.botonReposo;
+    },
+  };
+}
+
+function pintarEtiquetaBoton(THREE, texto, anchoPx, altoPx, fuentePx, inv) {
+  const cv = crearCanvas2d(Math.max(96, Math.round(anchoPx * 3)), Math.max(64, Math.round(altoPx * 3)));
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (texto) {
+    ctx.fillStyle = inv ? '#ffffff' : '#1a1a1d';
+    const tamPx = Math.round(fuentePx * 1.08) + 6;
+    ctx.font = `bold ${tamPx}px "Departure Mono", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texto.toUpperCase(), cv.width / 2, cv.height / 2 + 1, cv.width * 0.9);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
+function crearCapaBoton(THREE, mats, opciones) {
+  const { w, d, bisel, altura, activo, tipo, id } = opciones;
+  const shapeCap = formaRectRedondeado(THREE, w - bisel * 2, d - bisel * 2, 0.014);
+  const geoCap = new THREE.ExtrudeGeometry(shapeCap, {
+    depth: altura,
+    bevelEnabled: true,
+    bevelThickness: bisel,
+    bevelSize: bisel,
+    bevelSegments: 1,
+    curveSegments: 3,
+  });
+  geoCap.rotateX(Math.PI / 2);
+  geoCap.translate(0, -bisel, 0);
+  const cuerpoCap = new THREE.Mesh(geoCap, activo ? mats.botonActivo : mats.botonReposo);
+  cuerpoCap.receiveShadow = true;
+  cuerpoCap.userData = { tipo, id };
+  return cuerpoCap;
+}
+
+export function crearBoton3D(THREE, spec) {
+  const {
+    id,
+    texto = '',
+    x,
+    z,
+    yBase = 0.003,
+    anchoPx,
+    altoPx,
+    altura = 0.052,
+    escala = ESCALA_UI,
+    activo = false,
+    tipo = 'boton',
+    fuentePx = 24,
+  } = spec;
+
+  const mats = obtenerMateriales(THREE);
+  const w = anchoPx * escala;
+  const d = altoPx * escala;
+  const grupo = new THREE.Group();
+  grupo.position.set(x, yBase, z);
+
+  const zocalo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, 0.014, d + 0.02), mats.zocaloBoton);
+  zocalo.position.y = 0.005;
+  grupo.add(zocalo);
+
+  const pivoteTecla = new THREE.Group();
+  grupo.add(pivoteTecla);
+
+  const bisel = Math.min(0.011, w * 0.09, d * 0.14);
+  const cuerpoCap = crearCapaBoton(THREE, mats, { w, d, bisel, altura, activo, tipo, id });
+  pivoteTecla.add(cuerpoCap);
+
+  const matTxtReposo = new THREE.MeshStandardMaterial({ map: pintarEtiquetaBoton(THREE, texto, anchoPx, altoPx, fuentePx, false), transparent: true, roughness: 0.56, envMapIntensity: 0.4 });
+  const matTxtActivo = new THREE.MeshStandardMaterial({ map: pintarEtiquetaBoton(THREE, texto, anchoPx, altoPx, fuentePx, true), transparent: true, roughness: 0.4, envMapIntensity: 0.25 });
+
+  const planoTxt = new THREE.Mesh(
+    new THREE.PlaneGeometry(Math.max(0.04, w - bisel * 2.2), Math.max(0.04, d - bisel * 2.2)),
+    activo ? matTxtActivo : matTxtReposo
+  );
+  planoTxt.rotation.x = -Math.PI / 2;
+  planoTxt.position.y = 0.002;
+  planoTxt.userData = { tipo, id };
+  pivoteTecla.add(planoTxt);
+
+  const yReposo = altura * 0.92;
+  const yPulsado = altura * 0.48;
+  let estadoActivo = activo;
+  let yObjetivo = activo ? yPulsado : yReposo;
+  pivoteTecla.position.y = yObjetivo;
+
+  return {
+    id,
+    grupo,
+    tecla: pivoteTecla,
+    setActivo: (on) => {
+      estadoActivo = !!on;
+      cuerpoCap.material = estadoActivo ? mats.botonActivo : mats.botonReposo;
+      planoTxt.material = estadoActivo ? matTxtActivo : matTxtReposo;
+      yObjetivo = estadoActivo ? yPulsado : yReposo;
+    },
+    isActivo: () => estadoActivo,
+    tick: (dt) => {
+      const diff = yObjetivo - pivoteTecla.position.y;
+      if (Math.abs(diff) > 0.0004) pivoteTecla.position.y += diff * Math.min(1, dt * 18);
+    },
+  };
+}
+
+export function crearPantalla3D(THREE, spec) {
+  const { xCentro, zCentro, anchoPx, altoPx, yBase = 0.003, escala = ESCALA_UI, lienzo } = spec;
+  const mats = obtenerMateriales(THREE);
+  const W = anchoPx * escala;
+  const D = altoPx * escala;
+  const grupo = new THREE.Group();
+  grupo.position.set(xCentro, yBase, zCentro);
+
+  const marco = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.014, D + 0.014), mats.marcoPantalla);
+  marco.rotation.x = -Math.PI / 2;
+  marco.position.y = 0.0012;
+  grupo.add(marco);
+
+  const textura = new THREE.CanvasTexture(lienzo);
+  textura.colorSpace = THREE.SRGBColorSpace;
+  textura.generateMipmaps = false;
+  textura.minFilter = THREE.LinearFilter;
+  textura.magFilter = THREE.LinearFilter;
+
+  const pantalla = new THREE.Mesh(
+    new THREE.PlaneGeometry(W, D),
+    new THREE.MeshStandardMaterial({ map: textura, roughness: 0.5, metalness: 0.0, envMapIntensity: 0.38 })
+  );
+  pantalla.rotation.x = -Math.PI / 2;
+  pantalla.position.y = 0.0025;
+  grupo.add(pantalla);
+
+  return {
+    grupo,
+    textura,
+    actualizar: () => {
+      textura.needsUpdate = true;
+    },
   };
 }

@@ -210,12 +210,20 @@ export function crearReplica3D(THREE, opciones = {}) {
   aplicarAcorde(0);
 
   const pantallas = { pantallaEsp, pantallaFlt, ectx: lienzos.ectx, lienzoEsp: lienzos.lienzoEsp, lienzoFlt: lienzos.lienzoFlt };
-  const ctx = { estado, botones, teclado, pantallas, pintores: { flctx: lienzos.flctx }, acordes, ui, aplicarAcorde };
+  const pintores = { flctx: lienzos.flctx };
+  const ctx = { estado, botones, teclado, pantallas, pintores, acordes, ui, aplicarAcorde };
 
   return {
-    raiz: caja.raiz, W: caja.W, D: caja.D, H: caja.H, matPlaca: caja.matPlaca,
-    estado, perillas, faders, botones, teclado,
-    setMoleteado: (modo) => { for (const [, p] of perillas) p.setMoleteado?.(modo); },
+    raiz: caja.raiz,
+    W: caja.W,
+    D: caja.D,
+    H: caja.H,
+    matPlaca: caja.matPlaca,
+    estado,
+    perillas,
+    faders,
+    botones,
+    teclado,
     fijarPerilla: (id, valor) => {
       const p = perillas.get(id);
       if (!p) return;
