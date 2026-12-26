@@ -40,6 +40,18 @@ describe('panel-3d temporal', () => {
     document.body.innerHTML = '';
   });
 
+  it('el blanco del VST se emite como color CSS', () => {
+    const aplicar = vi.fn();
+    const panel = montarPanel3d(document.body, aplicar);
+    const color = panelRef('input[aria-label="Blanco VST"]');
+    color.value = '#dbeafe';
+    color.dispatchEvent(new Event('input'));
+
+    expect(aplicar).toHaveBeenCalledWith(expect.objectContaining({ blancoVst: '#dbeafe' }));
+    panel.destroy();
+    document.body.innerHTML = '';
+  });
+
   it('restablecer vuelve a la configuración por defecto', () => {
     const aplicar = vi.fn();
     const panel = montarPanel3d(document.body, aplicar);

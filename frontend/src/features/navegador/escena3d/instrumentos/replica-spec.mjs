@@ -131,17 +131,17 @@ function franjaVertical(c, x, y, h, titulo, estadoOn = null) {
   }
 }
 
-export function pintarPlacaReplica(c, tintaLetras = TINTA) {
+export function pintarPlacaReplica(c, tintaLetras = TINTA, blanco = '#ffffff') {
   c.save();
   c.scale(DPR, DPR);
-  pintarMarcoReplica(c);
+  pintarMarcoReplica(c, blanco);
   pintarFranjasReplica(c);
   pintarEtiquetasReplica(c, tintaLetras);
   c.restore();
 }
 
-function pintarMarcoReplica(c) {
-  c.fillStyle = '#ffffff';
+function pintarMarcoReplica(c, blanco = '#ffffff') {
+  c.fillStyle = blanco;
   c.fillRect(0, 0, ANCHO, ALTO);
   c.strokeStyle = TINTA;
   c.lineWidth = 1.6;

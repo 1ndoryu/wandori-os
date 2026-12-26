@@ -11,6 +11,7 @@ export interface Config3d {
   rugosidad: number;
   contrasteNegros: string;
   contrasteLetras: string;
+  blancoVst: string;
   exposicion: number;
   contrasteEscena: number;
   luzAmbiente: number;
@@ -30,6 +31,7 @@ export const CONFIG_3D_DEFECTO: Config3d = {
   rugosidad: 0.19,
   contrasteNegros: '#1a1a1d',
   contrasteLetras: '#1a1a1d',
+  blancoVst: '#ffffff',
   exposicion: 1,
   contrasteEscena: 1,
   luzAmbiente: 0.78,
@@ -94,7 +96,7 @@ function crearDeslizador(
   );
 }
 
-function crearColor(ctx: Contexto, clave: 'contrasteNegros' | 'contrasteLetras', etiqueta: string): HTMLElement {
+function crearColor(ctx: Contexto, clave: 'contrasteNegros' | 'contrasteLetras' | 'blancoVst', etiqueta: string): HTMLElement {
   const input = document.createElement('input');
   input.type = 'color';
   input.className = 'panel-3d__color';
@@ -146,6 +148,7 @@ function crearCuerpo(
     crearDeslizador(ctx, 'Rugosidad', 'rugosidad', 0.05, 0.8, 0.01),
     crearColor(ctx, 'contrasteNegros', 'Negros'),
     crearColor(ctx, 'contrasteLetras', 'Letras perillas'),
+    crearColor(ctx, 'blancoVst', 'Blanco VST'),
     crearSeccion('Imagen'),
     crearDeslizador(ctx, 'Exposición', 'exposicion', 0.4, 1.8, 0.01),
     crearDeslizador(ctx, 'Contraste escena', 'contrasteEscena', 0.4, 2, 0.01),

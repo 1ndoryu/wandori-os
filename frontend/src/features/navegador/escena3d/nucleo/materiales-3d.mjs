@@ -13,6 +13,8 @@ export const APARIENCIA_DEFECTO = {
   contrasteNegros: 0x1a1a1d,
   /* Tinta de las letras serigrafiadas bajo las perillas (color CSS). */
   contrasteLetras: '#1a1a1d',
+  /* Blanco del VST: tiñe chasis/perillas/botones claros (y la placa vía el instrumento). */
+  blancoVst: '#ffffff',
   exposicion: 1.0,
   /* Contraste de escena: >1 sube clave/rim y baja el ambiente (sombras más profundas). */
   contrasteEscena: 1,
@@ -84,6 +86,16 @@ export function aplicarAparienciaMateriales(THREE, ap, placaMat) {
   }
   m.camaTeclado.color.setHex(negro);
   m.marcoPantalla.color.setHex(negro);
+  if (ap.blancoVst) {
+    const blanco = new THREE.Color(ap.blancoVst);
+    m.plasticoChasis.color.copy(blanco);
+    m.perillaReposo.color.copy(blanco).offsetHSL(0, 0, 0.02);
+    m.botonReposo.color.copy(blanco).offsetHSL(0, 0, 0.01);
+    m.collarPerilla.color.copy(blanco).offsetHSL(0, 0, -0.02);
+    m.zocaloBoton.color.copy(blanco).offsetHSL(0, 0, -0.03);
+    m.estriaPerilla.color.copy(blanco).offsetHSL(0, 0, -0.04);
+    m.faldonHero.color.copy(blanco).offsetHSL(0, 0, -0.05);
+  }
   if (placaMat && ap.reflejoPlaca !== undefined) {
     placaMat.envMapIntensity = ap.reflejoPlaca;
   }

@@ -28,14 +28,14 @@ const ESP_H = 144;
 const FLT_W = 176;
 const FLT_H = 92;
 
-function prepararLienzosReplica(estado) {
+function prepararLienzosReplica(estado, serigrafia) {
   const lienzoFrontal = crearCanvas2d(ANCHO * DPR, ALTO * DPR);
   const fctx = lienzoFrontal.getContext('2d');
   const lienzoEsp = crearCanvas2d(ESP_W * 2, ESP_H * 2);
   const ectx = lienzoEsp.getContext('2d');
   const lienzoFlt = crearCanvas2d(FLT_W * 2, FLT_H * 2);
   const flctx = lienzoFlt.getContext('2d');
-  pintarPlacaReplica(fctx);
+  pintarPlacaReplica(fctx, serigrafia.tinta, serigrafia.blanco);
   pintarEspectroReplica(ectx, lienzoEsp.width, lienzoEsp.height, estado, 0);
   pintarFiltroReplica(flctx, lienzoFlt.width, lienzoFlt.height, estado);
   return { lienzoFrontal, fctx, lienzoEsp, ectx, lienzoFlt, flctx };
@@ -174,8 +174,8 @@ function aplicarAcordeEn(teclado, acordes, idx) {
   acordes[idx % acordes.length].forEach((m) => teclado.setNota(m, true));
 }
 
-function repintarPlacaReplica(caja, lienzos, tinta) {
-  pintarPlacaReplica(lienzos.fctx, tinta);
+function repintarPlacaReplica(caja, lienzos, serigrafia) {
+  pintarPlacaReplica(lienzos.fctx, serigrafia.tinta, serigrafia.blanco);
   if (caja.matPlaca.map) caja.matPlaca.map.needsUpdate = true;
 }
 
@@ -188,7 +188,8 @@ export function crearReplica3D(THREE, opciones = {}) {
     faders: {},
   };
 
-  const lienzos = prepararLienzosReplica(estado);
+  const serigrafia = { tinta: '#1a1a1d', blanco: opciones.blancoVst ?? '#ffffff' };
+  const lienzos = prepararLienzosReplica(estado, serigrafia);
   const caja = construirCajaVst(THREE, {
     anchoPx: ANCHO,
     altoPx: ALTO,
@@ -226,7 +227,8 @@ export function crearReplica3D(THREE, opciones = {}) {
     D: caja.D,
     H: caja.H,
     matPlaca: caja.matPlaca,
-    setContrasteLetras: (tinta) => repintarPlacaReplica(caja, lienzos, tinta),
+    setContrasteLetras: (tinta) => { serigrafia.tinta = tinta; repintarPlacaReplica(caja, lienzos, serigrafia); },
+    setBlancoVst: (blanco) => { serigrafia.blanco = blanco; repintarPlacaReplica(caja, lienzos, serigrafia); },
     estado,
     perillas,
     faders,

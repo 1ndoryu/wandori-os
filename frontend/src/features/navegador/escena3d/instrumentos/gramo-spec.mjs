@@ -39,10 +39,10 @@ export function generarOndaDemo(n = 512) {
   return pts;
 }
 
-export function pintarPlacaGramo(c, estado, tintaLetras = '#1a1a1d') {
+export function pintarPlacaGramo(c, estado, tintaLetras = '#1a1a1d', blanco = '#ffffff') {
   c.save();
   c.scale(DPR, DPR);
-  pintarFondoGramo(c);
+  pintarFondoGramo(c, blanco);
   pintarCabeceraGramo(c);
   pintarZonasGramo(c);
   pintarCurvasGramo(c, estado);
@@ -50,8 +50,8 @@ export function pintarPlacaGramo(c, estado, tintaLetras = '#1a1a1d') {
   c.restore();
 }
 
-function pintarFondoGramo(c) {
-  c.fillStyle = '#ffffff';
+function pintarFondoGramo(c, blanco = '#ffffff') {
+  c.fillStyle = blanco;
   c.fillRect(0, 0, ANCHO, ALTO);
   c.strokeStyle = '#1a1a1d';
   c.lineWidth = 1.6;

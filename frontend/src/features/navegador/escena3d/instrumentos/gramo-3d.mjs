@@ -153,7 +153,8 @@ export function crearGramo3D(THREE, opciones = {}) {
 
   const { lienzoFrontal, fctx, lienzoOnda, octx, lienzoOndaBase } = prepararLienzosGramo();
   const tintaLetras = { valor: opciones.tintaLetras ?? '#1a1a1d' };
-  pintarPlacaGramo(fctx, estado, tintaLetras.valor);
+  const blancoVst = { valor: opciones.blancoVst ?? '#ffffff' };
+  pintarPlacaGramo(fctx, estado, tintaLetras.valor, blancoVst.valor);
   pintarPantallaOndaGramo(octx, ONDA_W, ONDA_H, lienzoOndaBase, estado, 0);
 
   const caja = construirCajaVst(THREE, {
@@ -178,7 +179,7 @@ export function crearGramo3D(THREE, opciones = {}) {
 
   const reloj = { acumPaso: 0, acumOnda: 0, notaActivaDemo: -1, sucioFrontal: false };
   const fijarPaso = (indice) => fijarPasoGramo(reloj, estado, pads, indice);
-  const pintar = { fctx, caja, pintarPlacaGramo, tintaLetras };
+  const pintar = { fctx, caja, pintarPlacaGramo, tintaLetras, blancoVst };
   const pantalla = { pantallaOnda, octx, lienzoOndaBase };
 
   return {
@@ -189,7 +190,12 @@ export function crearGramo3D(THREE, opciones = {}) {
     matPlaca: caja.matPlaca,
     setContrasteLetras: (tinta) => {
       tintaLetras.valor = tinta;
-      pintarPlacaGramo(fctx, estado, tinta);
+      pintarPlacaGramo(fctx, estado, tinta, blancoVst.valor);
+      if (caja.matPlaca.map) caja.matPlaca.map.needsUpdate = true;
+    },
+    setBlancoVst: (blanco) => {
+      blancoVst.valor = blanco;
+      pintarPlacaGramo(fctx, estado, tintaLetras.valor, blanco);
       if (caja.matPlaca.map) caja.matPlaca.map.needsUpdate = true;
     },
     estado,
@@ -274,7 +280,7 @@ function tickGramo(ctx, t, dt, alDispararGrano) {
     pantalla.pantallaOnda.actualizar();
   }
   if (reloj.sucioFrontal) {
-    pintar.pintarPlacaGramo(pintar.fctx, estado, pintar.tintaLetras.valor);
+    pintar.pintarPlacaGramo(pintar.fctx, estado, pintar.tintaLetras.valor, pintar.blancoVst.valor);
     pintar.caja.actualizarPlaca();
     reloj.sucioFrontal = false;
   }
