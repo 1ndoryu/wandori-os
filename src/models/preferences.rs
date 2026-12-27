@@ -27,7 +27,7 @@ pub struct UserPreferences {
 /// `Some("")` en texto o `Some(0.0)` en escala = volver a heredar el default.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateUserPreferencesRequest {
-    /// `system`, `claro` u `oscuro` (opcional: no tocar si es `None`).
+    /// `system`, `claro`, `oscuro` o `analogico` (opcional: no tocar si es `None`).
     pub theme: Option<String>,
     /// URL/imagen o identificador del fondo (opcional).
     pub wallpaper: Option<String>,
@@ -42,7 +42,7 @@ pub struct UpdateUserPreferencesRequest {
 impl UpdateUserPreferencesRequest {
     pub fn validate(&self) -> Result<(), &'static str> {
         if let Some(theme) = &self.theme {
-            if !matches!(theme.as_str(), "system" | "claro" | "oscuro") {
+            if !matches!(theme.as_str(), "system" | "claro" | "oscuro" | "analogico") {
                 return Err("Tema no válido");
             }
         }
