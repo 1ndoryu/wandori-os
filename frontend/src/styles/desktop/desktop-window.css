@@ -47,7 +47,7 @@
   height: var(--sistema-control-tamano);
   padding: 0;
   border: var(--sistema-borde);
-  border-radius: 0;
+  border-radius: var(--radio-sm);
   background: var(--sistema-superficie);
   color: var(--sistema-texto);
   opacity: 1;

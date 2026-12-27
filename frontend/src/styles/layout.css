@@ -124,7 +124,7 @@
   color: var(--color-sidebar-texto);
   background: transparent;
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-sm, 4px);
+  border-radius: var(--radio-sm);
   padding: var(--espacio-xs) var(--espacio-sm);
 }
 
@@ -137,8 +137,16 @@
   border-top: 1px solid var(--color-borde);
   display: flex;
   align-items: stretch;
-  gap: 0;
-  padding: 0 var(--espacio-md);
+  gap: var(--espacio-xs);
+  padding: 0 var(--espacio-xs);
+}
+
+/* Separador entre el selector de tema y el de idioma: a todo alto (stretch
+ * del pie), sin aire arriba ni abajo. */
+.sidebar-pie-separador {
+  flex: none;
+  width: 1px;
+  background: var(--color-borde);
 }
 
 .sidebar-tema-wrap {
@@ -153,25 +161,11 @@
   flex: none;
 }
 
-/* Tema e idioma pegados en un solo bloque: sin hueco ni borde duplicado
- * (el borde derecho del tema hace de divisor; radios solo en los extremos). */
-.sidebar-tema:not(.sidebar-idioma) {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
 .sidebar-idioma {
   width: auto;
   aspect-ratio: 1;
   justify-content: center;
   padding: var(--espacio-xs);
-}
-
-/* Doble clase: gana al shorthand border de .sidebar-tema (definido despues). */
-.sidebar-tema.sidebar-idioma {
-  border-left: 0;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
 }
 
 .sidebar-idioma svg {
@@ -199,7 +193,7 @@
   color: var(--color-sidebar-texto);
   background: transparent;
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-sm, 4px);
+  border-radius: var(--radio-sm);
   padding: var(--espacio-xs) var(--espacio-sm);
   cursor: pointer;
   text-align: left;
@@ -207,7 +201,19 @@
 
 .sidebar-tema:focus-visible {
   outline: 1px solid var(--color-borde);
-  outline-offset: 1px;
+  outline-offset: -1px;
+}
+
+/* Sin marco propio (como .sidebar-herramienta): el pie ya trae su borde
+ * superior; con borde en el boton se duplicaria arriba y a los lados.
+ * Solo fondo al pasar el raton/foco. */
+.sidebar-pie .sidebar-tema {
+  border: 0;
+  border-radius: var(--radio-sm);
+}
+
+.sidebar-pie .sidebar-tema:hover {
+  background: var(--sistema-drop-hover-fondo);
 }
 
 /* Menu del selector: se abre hacia arriba (el pie esta en el borde inferior). */
@@ -222,7 +228,7 @@
   padding: var(--espacio-xs);
   background: var(--color-sidebar-fondo);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-sm, 4px);
+  border-radius: var(--radio-sm);
 }
 
 .sidebar-tema-menu[hidden] {
@@ -248,7 +254,7 @@
   color: var(--color-sidebar-texto);
   background: transparent;
   border: 0;
-  border-radius: var(--radio-sm, 4px);
+  border-radius: var(--radio-sm);
   padding: var(--espacio-xs) var(--espacio-sm);
   text-align: left;
   cursor: pointer;

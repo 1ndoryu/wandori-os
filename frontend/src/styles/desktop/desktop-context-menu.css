@@ -41,7 +41,7 @@
    * (o el agrupamiento del menú); los bordes por item chocaban con el
    * separador y recargaban el menú. */
   border: none;
-  border-radius: 0;
+  border-radius: var(--radio-sm);
   background: transparent;
   color: var(--sistema-texto);
   font-family: inherit;

@@ -31,7 +31,7 @@
   .movilMarca {
     width: var(--sistema-logo-tamano);
     height: var(--sistema-logo-tamano);
-    border-radius: 50%;
+    border-radius: var(--radio-circular);
     background: var(--sistema-texto);
     flex: 0 0 auto;
   }

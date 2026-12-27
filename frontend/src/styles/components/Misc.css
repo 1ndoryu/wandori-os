@@ -115,7 +115,7 @@
   height: 12px;
   background: var(--color-texto);
   border: none;
-  border-radius: 0;
+  border-radius: var(--radio-sm);
   cursor: pointer;
 }
 
@@ -124,7 +124,7 @@
   height: 12px;
   background: var(--color-texto);
   border: none;
-  border-radius: 0;
+  border-radius: var(--radio-sm);
   cursor: pointer;
 }
 

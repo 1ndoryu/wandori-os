@@ -67,7 +67,7 @@
   height: var(--espacio-xl);
   padding: 0;
   border: var(--sistema-borde);
-  border-radius: 0;
+  border-radius: var(--radio-sm);
   background: transparent;
   color: var(--sistema-texto);
   cursor: pointer;

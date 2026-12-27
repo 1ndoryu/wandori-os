@@ -121,6 +121,10 @@
   --sistema-titulo-alto: 28px;
   --sistema-control-tamano: 18px;
   --sistema-control-icono-tamano: var(--entrada-title-size);
+  /* Radios: decision actual, sin esquinas redondeadas en ningun tema
+   * (claro/oscuro/analogico a 0); lo circular (marca movil) va aparte. */
+  --radio-sm: 0;
+  --radio-circular: 50%;
   /* [297A-18] Botón de tema del OS: 1px mayor que los controles de ventana. */
   --sistema-tema-boton-tamano: 19px;
   --sistema-tema-boton-icono-tamano: var(--sistema-texto-tamano);
@@ -227,6 +231,9 @@
   --sistema-drop-target-fondo: rgba(255, 255, 255, 0.1);
   --sistema-drop-hover-fondo: rgba(255, 255, 255, 0.06);
   --sistema-trama-escritorio: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0.5px, transparent 0.75px);
+  /* Sin esquinas redondeadas (misma decision que en claro y analogico). */
+  --radio-sm: 0;
+  --radio-circular: 50%;
 }
 
 /* [tema-oscuro] El aside SÍ forma parte del chrome del OS: en oscuro invierte
@@ -295,6 +302,9 @@
   --sistema-sombra-ventana: 0 12px 32px rgb(28 27 24 / 20%);
   /* Hover de boton fisico de los VST (tema analogico de plugin-base), sin sombra. */
   --sistema-boton-hover: linear-gradient(180deg, #f7f6f2 0%, #e4e2db 100%);
+  /* Sin esquinas redondeadas (misma decision que en claro y oscuro). */
+  --radio-sm: 0;
+  --radio-circular: 50%;
 }
 
 [data-tema='analogico'] .sidebar {

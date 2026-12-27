@@ -442,7 +442,11 @@ export function createSidebar(): HTMLElement {
   /* Pie fijo a la altura de la barra de tareas: selector de tema. Cambiarlo
    * va por themeStore (source 'user'), que sincroniza la preferencia de cuenta. */
   const pie = createEl('footer', { className: 'sidebar-pie' });
-  pie.append(crearSelectorTema(), crearSelectorIdioma());
+  pie.append(
+    crearSelectorTema(),
+    createEl('span', { className: 'sidebar-pie-separador', 'aria-hidden': 'true' }),
+    crearSelectorIdioma(),
+  );
   sidebar.append(cabecera, scroll, pie);
   return sidebar;
 }
