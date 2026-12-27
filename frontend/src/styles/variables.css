@@ -99,7 +99,7 @@
   --profile-border: var(--borde);
   --sidebar-sep-height: var(--tamano-titulo);
   --redes-size: var(--entrada-size);
-  --redes-gap: 8px;
+  --redes-gap: var(--espacio-sm);
 
   /* === WANDORI.OS — Macintosh minimalista === */
   --sistema-fondo: var(--color-seleccion-texto);
