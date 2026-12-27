@@ -7,6 +7,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createSidebar } from './sidebar';
 import { getLocale, setLocale } from '../../features/i18n/locale-store';
+import { themeStore } from '../../features/runtime/sync/theme-store';
 import '../../features/runtime/apps/app-registration-vst';
 
 function montar(): HTMLElement {
@@ -100,7 +101,7 @@ describe('sidebar', () => {
     expect(itemsConTexto(raiz, '[–] Blog')).toHaveLength(1);
   });
 
-  it('bajo la bio: herramientas contraer/expandir/buscar y pie vacío a la altura de la taskbar', () => {
+  it('bajo la bio: herramientas contraer/expandir/buscar y pie con selector de tema a la altura de la taskbar', () => {
     const raiz = montar();
     const herramientas = raiz.querySelector('.sidebar-herramientas');
     expect(herramientas).not.toBeNull();
@@ -110,7 +111,16 @@ describe('sidebar', () => {
     expect(raiz.querySelector('button[aria-label="Expandir categorías"]')).not.toBeNull();
     expect(raiz.querySelector('button[aria-label="Buscar"]')).not.toBeNull();
     expect(raiz.querySelector('.sidebar-pie')).not.toBeNull();
-    expect(raiz.querySelector('.sidebar-pie')?.textContent?.trim()).toBe('');
+    expect(raiz.querySelector('.sidebar-pie')).not.toBeNull();
+    const selectorTema = raiz.querySelector('.sidebar-tema') as HTMLSelectElement | null;
+    expect(selectorTema).not.toBeNull();
+    expect(selectorTema?.querySelectorAll('option')).toHaveLength(4);
+    expect(selectorTema?.value).toBe(themeStore.get());
+    if (selectorTema) {
+      selectorTema.value = 'oscuro';
+      selectorTema.dispatchEvent(new Event('change'));
+      expect(themeStore.get()).toBe('oscuro');
+    }
   });
 
   it('contraer cierra las 4 categorías y expandir las vuelve a abrir', () => {

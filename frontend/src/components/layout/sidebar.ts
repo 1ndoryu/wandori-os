@@ -14,6 +14,7 @@ import { crearIcono } from '../ui/icons/crear-icono';
 import { navigate, getCurrentPath, onNavigate } from '../../router';
 import { localeStore } from '../../features/i18n/locale-store';
 import { AppRegistry } from '../../features/runtime/apps/app-registry';
+import { themeStore, type ThemeMode } from '../../features/runtime/sync/theme-store';
 import { translate, type UiTextKey } from '../../features/i18n/dictionary';
 import {
   CONTENIDO_VACIO,
@@ -29,8 +30,32 @@ export function clearArticleCache(): void {}
 
 const TOPE_LISTA = 6;
 
+/** Modos del selector de tema del pie (los mismos que el panel de Cuenta). */
+const TEMAS_SELECTOR: readonly (readonly [ThemeMode, string])[] = [
+  ['system', 'Sistema'],
+  ['claro', 'Claro'],
+  ['oscuro', 'Oscuro'],
+  ['analogico', 'Analógico'],
+];
+
 type ListaId = 'vsts' | 'proyectos' | 'arte' | 'articulos';
 type GrupoId = 'music' | 'programming' | 'art' | 'blog';
+
+/** Selector de tema del pie: mismos modos que el panel de Cuenta; cambiarlo
+ * va por themeStore (source 'user'), que sincroniza la cuenta, y refleja
+ * cambios externos (boton de tema, panel, sync). */
+function crearSelectorTema(): HTMLSelectElement {
+  const selector = createEl('select', { className: 'sidebar-tema', 'aria-label': 'Tema' });
+  for (const [modo, etiqueta] of TEMAS_SELECTOR) {
+    selector.append(createEl('option', { value: modo, textContent: etiqueta }));
+  }
+  selector.value = themeStore.get();
+  selector.addEventListener('change', () => themeStore.set(selector.value as ThemeMode));
+  themeStore.subscribeSimple((mode) => {
+    if (selector.value !== mode) selector.value = mode;
+  });
+  return selector;
+}
 
 function esActivo(path: string, destino: string): boolean {
   return destino !== '' && (path === destino || (destino !== '/' && path.startsWith(destino)));
@@ -304,9 +329,10 @@ export function createSidebar(): HTMLElement {
    * aside se re-renderiza con los textos del nuevo locale. */
   localeStore.subscribeSimple(() => renderizar(getCurrentPath()));
 
-  /* Pie fijo y vacío por ahora (se decidirá su contenido): su altura es
-   * la de la barra de tareas y su separador superior se alinea con ella. */
+  /* Pie fijo a la altura de la barra de tareas: selector de tema. Cambiarlo
+   * va por themeStore (source 'user'), que sincroniza la preferencia de cuenta. */
   const pie = createEl('footer', { className: 'sidebar-pie' });
+  pie.append(crearSelectorTema());
   sidebar.append(cabecera, scroll, pie);
   return sidebar;
 }
