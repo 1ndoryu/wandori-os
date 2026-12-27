@@ -95,6 +95,122 @@ pub fn routes() -> Router<AppState> {
         .route("/site", get(site_info))
 }
 
+/// Ficha de un VST web para el HTML servido sin JS: la misma que `VST` en `frontend/src/features/seo/meta.ts`.
+pub struct FichaVst {
+    pub slug: &'static str,
+    pub nombre: &'static str,
+    pub descripcion: &'static str,
+}
+
+/// Los 4 VST web con deep link propio (`/replica`, `/gramo`, `/separador`, `/pulso`).
+pub const VST_WEB: &[FichaVst] = &[
+    FichaVst { slug: "replica", nombre: "Réplica", descripcion: "Sintetizador aditivo de Wandorius" },
+    FichaVst { slug: "gramo", nombre: "Gramo", descripcion: "Granulador de Wandorius" },
+    FichaVst { slug: "separador", nombre: "Separador", descripcion: "Separador de pistas de Wandorius" },
+    FichaVst { slug: "pulso", nombre: "Pulso", descripcion: "Secuenciador y sampler de Wandorius" },
+];
+
+/// Redes de la marca para `Organization.sameAs` (las mismas que `REDES` del frontend).
+const REDES: &[&str] = &[
+    "https://instagram.com/wandorius",
+    "https://facebook.com/wandorius",
+    "https://threads.net/wandorius",
+    "https://youtube.com/@wandorius",
+    "https://open.spotify.com/user/wandorius",
+    "https://github.com/1ndoryu",
+];
+
+/// Ficha del VST web si la ruta es la suya (`/pulso` o `/pulso/`).
+pub fn ficha_vst(ruta: &str) -> Option<&'static FichaVst> {
+    let slug = ruta.trim_matches('/');
+    VST_WEB.iter().find(|f| f.slug == slug)
+}
+
+fn descripcion_defecto(site_name: &str) -> String {
+    format!("escritorio, blog, portfolio y proyectos de {site_name}")
+}
+
+/// JSON-LD del HTML servido: `@graph` [WebSite, Organization] en todas las páginas y, en la de un VST web,
+/// también `SoftwareApplication`. Se genera aquí para que el HTML inicial lo lleve aunque el `dist` no se haya
+/// reconstruido; el runtime lo reemplaza al navegar.
+pub fn json_ld(site_url: &str, site_name: &str, vst: Option<&FichaVst>) -> String {
+    let url = site_url.trim_end_matches('/');
+    let mut grafo = vec![
+        serde_json::json!({
+            "@type": "WebSite",
+            "@id": format!("{url}/#website"),
+            "name": site_name,
+            "url": format!("{url}/"),
+            "description": descripcion_defecto(site_name),
+            "inLanguage": "es",
+            "publisher": { "@id": format!("{url}/#organization") },
+        }),
+        serde_json::json!({
+            "@type": "Organization",
+            "@id": format!("{url}/#organization"),
+            "name": site_name,
+            "url": format!("{url}/"),
+            "sameAs": REDES,
+        }),
+    ];
+    if let Some(f) = vst {
+        grafo.push(serde_json::json!({
+            "@type": "SoftwareApplication",
+            "name": f.nombre,
+            "description": f.descripcion,
+            "url": format!("{url}/{}", f.slug),
+            "applicationCategory": "MusicApplication",
+            "operatingSystem": "Windows",
+            "isPartOf": { "@type": "WebSite", "name": site_name, "url": format!("{url}/") },
+        }));
+    }
+    serde_json::json!({ "@context": "https://schema.org", "@graph": grafo }).to_string()
+}
+
+fn escapar_html(texto: &str) -> String {
+    texto.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// Sustituye la etiqueta que empieza por `inicio` (hasta su `>`) por `nueva`; si no está, deja el HTML igual.
+fn sustituir_etiqueta(html: &str, inicio: &str, nueva: &str) -> String {
+    let Some(i) = html.find(inicio) else { return html.to_string() };
+    let Some(f) = html[i..].find('>') else { return html.to_string() };
+    format!("{}{}{}", &html[..i], nueva, &html[i + f + 1..])
+}
+
+fn sustituir_titulo(html: &str, titulo: &str) -> String {
+    let Some(i) = html.find("<title>") else { return html.to_string() };
+    let Some(f) = html[i..].find("</title>") else { return html.to_string() };
+    format!("{}<title>{}</title>{}", &html[..i], escapar_html(titulo), &html[i + f + "</title>".len()..])
+}
+
+fn sustituir_json_ld(html: &str, json: &str) -> String {
+    let marca = "<script type=\"application/ld+json\">";
+    let Some(i) = html.find(marca) else { return html.to_string() };
+    let Some(f) = html[i..].find("</script>") else { return html.to_string() };
+    let fin = i + f + "</script>".len();
+    format!("{}{marca}\n  {json}\n  </script>{}", &html[..i], &html[fin..])
+}
+
+/// HTML servido para una ruta: JSON-LD siempre; si es la ficha de un VST web, además título, descripción,
+/// canonical y OG propios para que el HTML inicial los lleve sin ejecutar JS.
+pub fn prerender_html(html: &str, site_url: &str, site_name: &str, ruta: &str) -> String {
+    let url = site_url.trim_end_matches('/');
+    let vst = ficha_vst(ruta);
+    let mut out = sustituir_json_ld(html, &json_ld(url, site_name, vst));
+    let Some(f) = vst else { return out };
+    let titulo = format!("{} - {}", f.nombre, site_name);
+    let canonica = format!("{url}/{}", f.slug);
+    let descripcion = escapar_html(f.descripcion);
+    out = sustituir_titulo(&out, &titulo);
+    out = sustituir_etiqueta(&out, "<meta name=\"description\"", &format!("<meta name=\"description\" content=\"{descripcion}\" />"));
+    out = sustituir_etiqueta(&out, "<meta property=\"og:title\"", &format!("<meta property=\"og:title\" content=\"{}\" />", escapar_html(&titulo)));
+    out = sustituir_etiqueta(&out, "<meta property=\"og:description\"", &format!("<meta property=\"og:description\" content=\"{descripcion}\" />"));
+    out = sustituir_etiqueta(&out, "<meta property=\"og:url\"", &format!("<meta property=\"og:url\" content=\"{}\" />", escapar_html(&canonica)));
+    out = sustituir_etiqueta(&out, "<link rel=\"canonical\"", &format!("<link rel=\"canonical\" href=\"{}\" />", escapar_html(&canonica)));
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -142,6 +258,23 @@ mod tests {
         let info = site_info(State(estado())).await;
         assert_eq!(info.url, "https://ejemplo.test");
         assert_eq!(info.name, "MarcaTest");
+    }
+
+    #[test]
+    fn prerender_da_meta_y_json_ld_al_vst_y_conserva_la_portada() {
+        let html = "<title>__SITE_NAME__</title><meta name=\"description\" content=\"__SITE_NAME__ - escritorio\" /><meta property=\"og:title\" content=\"__SITE_NAME__ - escritorio\" /><meta property=\"og:description\" content=\"escritorio\" /><meta property=\"og:url\" content=\"__SITE_URL__/\" /><link rel=\"canonical\" href=\"__SITE_URL__/\" /><script type=\"application/ld+json\">{\"@type\":\"WebSite\"}</script>";
+        let pulso = prerender_html(html, "https://ejemplo.test/", "MarcaTest", "/pulso");
+        assert!(pulso.contains("<title>Pulso - MarcaTest</title>"), "{pulso}");
+        assert!(pulso.contains("content=\"Secuenciador y sampler de Wandorius\""), "{pulso}");
+        assert!(pulso.contains("href=\"https://ejemplo.test/pulso\""), "{pulso}");
+        assert!(pulso.contains("\"@type\":\"SoftwareApplication\""), "{pulso}");
+        assert!(pulso.contains("\"@type\":\"Organization\""), "{pulso}");
+        assert!(!pulso.contains("\"@type\":\"WebSite\"}"), "{pulso}");
+        let portada = prerender_html(html, "https://ejemplo.test/", "MarcaTest", "/");
+        assert!(portada.contains("<title>__SITE_NAME__</title>"), "{portada}");
+        assert!(portada.contains("\"@type\":\"WebSite\""), "{portada}");
+        assert!(portada.contains("\"@type\":\"Organization\""), "{portada}");
+        assert!(!portada.contains("SoftwareApplication"), "{portada}");
     }
 
     #[test]

@@ -423,8 +423,8 @@ fn es_ruta_privada(ruta: &str) -> bool {
 const SEGMENTOS_CONOCIDOS: &[&str] = &[
     "", "article", "about", "gallery", "projects", "login", "verify-email", "reset-password",
     "checkout", "admin", "store", "orders", "downloads", "task", "replica", "gramo",
-    "separador", "cuenta", "registro", "assets", "vst", "uploads", "auth", "terminal", "linux",
-    "navegador",
+    "separador", "pulso", "cuenta", "registro", "assets", "vst", "uploads", "auth", "terminal",
+    "linux", "navegador",
 ];
 
 fn es_ruta_spa_conocida(ruta: &str) -> bool {
@@ -491,6 +491,8 @@ async fn inyectar_marca_spa(
         .replace("__SITE_URL__", marca.site_url.trim_end_matches('/'))
         .replace("__SITE_NAME__", &marca.site_name)
         .replace("__CSP_NONCE__", &nonce);
+    // JSON-LD del sitio en todas las páginas y meta propia de la ficha en las de un VST web (sin depender del dist).
+    let texto = seo::prerender_html(&texto, &marca.site_url, &marca.site_name, &ruta);
     let mut builder = Response::builder().status(status);
     for (nombre, valor) in &headers {
         /* El cuerpo sustituido mide distinto que el original: copiar el
@@ -821,6 +823,36 @@ mod tests {
         assert!(!texto.contains("__CSP_NONCE__"), "{texto}");
 
         assert_eq!(get(&router, "/no-existe-xyz").await.status(), StatusCode::NOT_FOUND);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[tokio::test]
+    async fn el_html_de_un_vst_web_lleva_su_meta_y_json_ld_sin_js() {
+        let dir = std::env::temp_dir().join(format!("wandorius-spa-vstmeta-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dist de prueba");
+        std::fs::write(
+            dir.join("index.html"),
+            "<title>__SITE_NAME__</title><meta name=\"description\" content=\"__SITE_NAME__ - escritorio\" /><meta property=\"og:title\" content=\"__SITE_NAME__ - escritorio\" /><meta property=\"og:description\" content=\"escritorio\" /><meta property=\"og:url\" content=\"__SITE_URL__/\" /><link rel=\"canonical\" href=\"__SITE_URL__/\" /><script type=\"application/ld+json\">{\"@type\":\"WebSite\"}</script>",
+        )
+        .expect("index");
+        let router = router_with_dist(&dir);
+
+        let r = get(&router, "/pulso").await;
+        assert_eq!(r.status(), StatusCode::OK);
+        let cuerpo = axum::body::to_bytes(r.into_body(), 64 * 1024).await.expect("cuerpo");
+        let texto = String::from_utf8_lossy(&cuerpo);
+        assert!(texto.contains("<title>Pulso - MarcaTest</title>"), "{texto}");
+        assert!(texto.contains("content=\"Secuenciador y sampler de Wandorius\""), "{texto}");
+        assert!(texto.contains("href=\"https://ejemplo.test/pulso\""), "{texto}");
+        assert!(texto.contains("\"@type\":\"SoftwareApplication\""), "{texto}");
+        assert!(!texto.contains("__SITE_URL__"), "{texto}");
+
+        let r = get(&router, "/").await;
+        let cuerpo = axum::body::to_bytes(r.into_body(), 64 * 1024).await.expect("cuerpo");
+        let texto = String::from_utf8_lossy(&cuerpo);
+        assert!(texto.contains("<title>MarcaTest</title>"), "{texto}");
+        assert!(texto.contains("\"@type\":\"Organization\""), "{texto}");
+        assert!(!texto.contains("SoftwareApplication"), "{texto}");
         std::fs::remove_dir_all(&dir).ok();
     }
 }
