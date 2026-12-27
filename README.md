@@ -1,243 +1,132 @@
 # Wandori.OS
 
-Escritorio retro minimalista con blog, portfolio y tienda digital: **Rust (Axum) + PostgreSQL + Vanilla TypeScript/Vite + OpenAPI** en un solo repositorio.
+Escritorio retro minimalista con blog, portfolio, tienda y escaparate de los 4 VST (Réplica, Gramo, Pulso y Separador): **Rust (Axum) + PostgreSQL + Vanilla TypeScript/Vite** en un solo repositorio. El dominio público y la marca salen de `SITE_URL` / `SITE_NAME` (por defecto `https://wandori.os`).
 
-Pensado para velocidad de desarrollo, seguridad por defecto y calidad reproducible. Sentinel es el plano universal de coordinación y calidad. Este checkout conserva `scripts/quality` únicamente como adapter/orquestador de transición (capa B); los shims y guards duplicados del repositorio ya fueron retirados y el runtime global de Sentinel es la única fuente de interceptores. VarSense es un analizador especializado invocado por Sentinel. No se deben copiar estos scripts a otros proyectos: los proyectos nuevos usan `sentinel init` y los proyectos legacy pasan por inventario y clasificación.
+## Fuentes de verdad
+
+| Pregunta | Documento |
+| --- | --- |
+| ¿Qué está pendiente y qué sigue? | `roadmap.md` |
+| ¿Qué documento decide cada aspecto? | `Agente/documentacion/indice-documentacion-2026-07-29.md` |
+| ¿Módulos, datos, seguridad y contratos? | `Agente/documentacion/arquitectura/manual-arquitectura-wandorius-2026-07-29.md` |
+| ¿Cómo debe verse y comportarse el OS? | `Agente/documentacion/design-system/manual-identidad-visual-os-2026-07-29.md` |
+| ¿Cómo se agrega una app al OS? | `Agente/documentacion/arquitectura/guia-agregar-app-2026-07-31.md` |
+| ¿Cómo se cargan las apps pesadas? | `Agente/documentacion/arquitectura/adr-carga-apps-pesadas-2026-07-31.md` |
+| ¿SSR o prerender? | `Agente/documentacion/arquitectura/decision-ssr-prerender-2026-12-24.md` |
+| ¿VST en el OS (WASM + AudioWorklet)? | `Agente/documentacion/arquitectura/integracion-vst-wasm-audioworklet-2026-12-23.md` |
+| ¿Riesgo del iframe en los VST? | `Agente/documentacion/seguridad/riesgo-iframe-vst-2026-12-24.md` |
+| ¿Sesión y CSRF? | `Agente/documentacion/seguridad/threat-review-sesion-csrf-2026-08-18.md` |
 
 ## Stack
 
-| Capa                 | Herramienta                  | Para qué                                |
-| -------------------- | ---------------------------- | --------------------------------------- |
-| Framework web        | Axum                         | HTTP, routing, middleware               |
-| OpenAPI              | utoipa + utoipa-swagger-ui   | Genera schema OpenAPI desde código      |
-| Serialización        | serde                        | JSON ↔ Structs                          |
-| Base de datos        | SQLx (PostgreSQL)            | Queries SQL con verificación            |
-| Migraciones          | SQLx migrate                 | Control de schema DB                    |
-| Validación           | validator                    | Validar inputs del usuario              |
-| Variables de entorno | dotenvy                      | Cargar .env                             |
-| Logging              | tracing + tracing-subscriber | Logs estructurados                      |
-| Errores              | thiserror                    | Errores tipados                         |
-| Auth (sesión opaca)  | cookie HttpOnly + CSRF       | Sesiones revocables                      |
-| Hashing              | argon2                       | Hashing seguro de contraseñas           |
-| CORS                 | tower-http                   | Middleware CORS                         |
-| Linter               | clippy (paranoia)            | Código limpio                           |
-| Frontend             | Vanilla TypeScript + Vite   | UI del OS retro y apps                 |
-| Estado               | Stores/adapters propios      | Estado runtime, sesión y workspace     |
-| Codegen              | Orval                        | Genera cliente TypeScript desde OpenAPI |
+| Capa | Herramienta | Para qué |
+| --- | --- | --- |
+| HTTP | Axum 0.7 + Tokio | Routing, middleware, WebSocket |
+| OpenAPI | utoipa + utoipa-swagger-ui (vendorizado) | Schema y Swagger UI (solo en `APP_ENV=dev`) |
+| Base de datos | SQLx 0.8 (PostgreSQL) + migraciones | Queries verificadas y schema versionado |
+| Auth | Sesión opaca en cookie HttpOnly + CSRF, argon2, TOTP | Sesiones revocables, MFA, recuperación de contraseña |
+| Licencias VST | Ed25519 (`ed25519-dalek`), PKCE, leases | Activación de los 4 VST y refresco de licencias |
+| Pagos | Stripe (checkout, webhook, portal) | Tienda; sin claves, checkout en modo demo |
+| Correo | Resend | Descargas por correo y avisos |
+| Frontend | Vanilla TypeScript + Vite, cliente Orval | OS retro y apps, sin framework de UI |
+| Calidad | `sentinela` | `cargo check`/`clippy`/`test` y gate de reglas |
 
 ## Requisitos
 
-- Rust (stable, 1.75+)
-- Node.js (18+) y npm
-- PostgreSQL corriendo localmente
+- Rust stable (`rust-toolchain.toml`)
+- Node.js 18+ y npm
+- PostgreSQL
+- `sentinela` en el PATH: en este equipo se compila, prueba y valida **solo vía `sentinela`** (nunca `cargo`/`npm`/`tsc` directos en el portátil)
 
 ## Inicio rápido
 
 ```bash
-# 1. Clonar el template con el framework fijado
-git clone --recurse-submodules --branch main https://github.com/1ndoryu/glory-rs-template.git nuevo-proyecto
-cd nuevo-proyecto
-git submodule update --init --recursive
-cp .env.example .env
-# Editar .env con tus credenciales de PostgreSQL
+cp .env.example .env          # ajustar DATABASE_URL y el resto
+psql -U postgres -c "CREATE DATABASE wandorius;"
 
-# 2. Crear la base de datos
-psql -U postgres -c "CREATE DATABASE glory_db;"
-
-# 3. Backend
-cargo run
-# El servidor inicia en http://localhost:3000
-# Swagger UI en http://localhost:3000/swagger-ui/
-
-# 4. Frontend (en otra terminal)
-cd frontend
-npm install
-npm run dev
-# Frontend en http://localhost:5173
-
-# 5. Generar cliente API (con backend corriendo)
-npm run codegen
+npm run dev                   # launcher de glory-rs: BD/target por rama + backend + Vite
+# o por separado:
+npm run dev:back              # sentinela cargo run (PORT, por defecto 3000; .env.example usa 3104)
+npm run dev:front             # Vite con HMR en 5173 (proxy a 3000)
 ```
 
-## Estructura del proyecto
+- Swagger UI solo con `APP_ENV=dev`: `http://localhost:<PORT>/swagger-ui`.
+- El backend sirve el SPA compilado desde `FRONTEND_DIST` (`frontend/dist`) con fallback a `index.html`; `cd frontend && npm run build` lo regenera.
+- `npm run codegen` regenera el cliente API (`frontend/src/api`) desde OpenAPI con el backend corriendo.
+
+## Variables de entorno (`.env.example`)
+
+- `DATABASE_URL` — PostgreSQL (obligatoria).
+- `HOST`, `PORT` — bind del servidor (por defecto `127.0.0.1:3000`).
+- `APP_ENV` — `dev` (Swagger, dev-mail, webhook mock) o `production`; sin definir: `dev` en loopback y `production` en el resto.
+- `SITE_URL`, `SITE_NAME` — dominio público y marca visible: cambian canonical, OG, sitemap, robots, emails, checkout y UI sin tocar código.
+- `UPLOAD_DIR` (`uploads`), `FRONTEND_DIST` (`frontend/dist`), `VST_DIR` (`vst-artifacts`; vacío apaga `/vst/<id>/`).
+- `RESEND_API_KEY`, `EMAIL_FROM` — correo transaccional (sin definir, el remitente deriva de `SITE_URL`).
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `STRIPE_MODE=mock` — pagos.
+- Claves de licencias VST (misma clave que producción para que los leases ya instalados sigan validando) — ver `.env.example`.
+
+## Estructura
 
 ```
-├── Cargo.toml              # Dependencias del backend
-├── src/
-│   ├── main.rs             # Entry point del servidor
-│   ├── lib.rs              # Re-exports y AppState
-│   ├── config/             # Configuración desde env vars
-│   ├── errors/             # Tipos de error → HTTP status codes
-│   ├── handlers/           # Capa HTTP (routing, request/response)
-│   ├── middleware/          # Auth middleware (sesion opaca HttpOnly)
-│   ├── models/             # Structs de dominio y DTOs
-│   ├── repositories/       # Capa de base de datos (queries)
-│   └── services/           # Lógica de negocio
-├── migrations/             # Migraciones SQL (SQLx)
-├── frontend/
-│   ├── src/
-│   │   ├── api/            # Cliente API generado por Orval
-│   │   ├── components/     # UI compartida
-│   │   ├── features/       # Runtime del OS y apps
-│   │   ├── pages/          # Vistas y adaptadores de ruta
-│   │   └── main.ts         # Entry point Vanilla TypeScript
-│   ├── orval.config.ts     # Configuración de codegen
-│   └── vite.config.ts      # Configuración de Vite + proxy
-├── .env.example            # Variables de entorno de ejemplo
-└── .gitignore
+Cargo.toml                 # backend: bin glory-backend, lib glory_backend
+src/
+  main.rs, lib.rs          # arranque y AppState
+  config/                  # configuración desde env vars
+  errors/                  # errores tipados → HTTP
+  handlers/                # capa HTTP (rutas por dominio)
+  middleware/              # sesión opaca HttpOnly + CSRF
+  models/                  # dominio, DTOs y schemas OpenAPI
+  repositories/            # queries SQLx
+  services/                # lógica de negocio
+migrations/                # migraciones SQLx (up/down)
+tests/                     # pruebas de integración Rust
+frontend/
+  src/
+    api/                   # cliente generado (Orval)
+    app/, core/, router.ts # arranque del OS y rutas
+    features/              # apps del OS (desktop, terminal, navegador, icon-editor, commerce, analytics, settings, notifications, about, mobile, i18n, seo, runtime)
+    components/, pages/, styles/
+  index.html               # meta, OG y JSON-LD estáticos
+  vite.config.ts
+glory-rs/                  # submódulo del framework (launcher de dev)
+scripts/                   # utilidades locales (dev, db, roadmap, codegen)
+Agente/                    # roadmap, planes, documentación, completados
 ```
 
-## Arquitectura
+## Backend: grupos de rutas (`/api`)
 
-El backend sigue separación en capas:
+- **Salud y auth:** `/api/health`; `/api/auth/register`, `/login`, `/logout`, `/me`, `/verify-email`, `/password-reset`, `/password-reset/confirm`, `/sessions`, `/sessions/:id`; MFA TOTP en `/api/auth/mfa/totp/{setup,confirm,verify,disable,status}`.
+- **Contenido:** `/api/articles` (por slug y alias), `/api/media`, `/api/projects`, `/api/notes`, `/api/settings`, `/api/me/preferences`, `/api/notifications`.
+- **Tienda:** `/api/products`, `/api/products/:product_id/checkout`, `/api/me/orders`, `/api/me/downloads`, `/api/downloads/:token`, `/api/webhook/stripe`.
+- **Licencias VST:** `/api/auth/plugin/authorize`, `/api/auth/plugin/exchange`, `/api/licenses/refresh`, `/api/devices`, `/api/devices/:id`; claves públicas en `/.well-known/wandorius-keys.json`.
+- **Catálogo y releases VST:** `/api/plugins`, `/api/releases/latest`, `/api/plugins/:slug/changelog`, `/api/plugins/downloads/:artifact_id`, `/api/admin/releases` (subida, límite 80 MB).
+- **Reportes de los VST:** `POST /api/reports`.
+- **Workspace:** `/api/workspace/overlay`, `/api/workspace/release`, `/api/admin/workspace/{control,publish,releases,releases/:version,releases/:version/activate,releases/:version/validate}`.
+- **Admin:** artículos, media, productos, proyectos, notificaciones, pedidos (reembolsos), settings y analítica (`/api/admin/analytics/{stats,retention}`).
+- **SEO:** `/robots.txt`, `/sitemap.xml` (rutas públicas y slugs escapados).
+- **VST embebidos:** `/vst/<id>/` sirve los artefactos de `VST_DIR`.
+- **Dev:** `/api/dev/mail` y Swagger UI (solo `APP_ENV=dev`).
 
-- **handlers/** → Reciben HTTP requests, extraen datos, llaman services, retornan responses
-- **services/** → Lógica de negocio, orquestan repositories
-- **repositories/** → Queries a PostgreSQL via SQLx
-- **models/** → Structs de dominio, DTOs de request/response, schemas OpenAPI
-- **errors/** → Enum de errores que mapean a HTTP status codes
-- **middleware/** → Extractores de Axum (sesion opaca HttpOnly y CSRF)
+## Frontend
 
-## API de ejemplo
+- OS retro en Vanilla TypeScript + Vite: escritorio, barra de tareas y ventanas en `features/desktop`; cada app se registra en `features/runtime/apps/app-registration*.ts`.
+- Apps: escritorio, terminal, navegador (página 3D de los VST), editor de iconos, tienda, analítica, ajustes, notificaciones, cuenta/licencias y sobre.
+- SEO en runtime: `features/seo/meta.ts` (`setSiteJsonLd`, `setVstJsonLd`, `metaForPath`) actualiza canonical, OG y JSON-LD al navegar; `index.html` lleva la meta estática.
+- Pruebas: `npm --prefix frontend run test` (vitest) y `npm --prefix frontend run type-check`.
 
-El template incluye un CRUD de notas con autenticación:
-
-| Método | Ruta               | Descripción             | Auth |
-| ------ | ------------------ | ----------------------- | ---- |
-| POST   | /api/auth/register | Registrar usuario       | No   |
-| POST   | /api/auth/login    | Iniciar sesión          | No   |
-| GET    | /api/health        | Health check            | No   |
-| POST   | /api/notes         | Crear nota              | Sí   |
-| GET    | /api/notes         | Listar notas (paginado) | Sí   |
-| GET    | /api/notes/:id     | Obtener nota            | Sí   |
-| PUT    | /api/notes/:id     | Actualizar nota         | Sí   |
-| DELETE | /api/notes/:id     | Eliminar nota           | Sí   |
-
-## Ramas por sitio
-
-Este template está diseñado para usar **una rama principal por sitio/proyecto**. La rama puede tener
-cualquier nombre y se declara en `sentinel.config.json` como `project.primaryBranch`; no se debe asumir
-que sea `main`. En este checkout el proyecto es `wandorius`, por eso la rama operativa es `wandorius`;
-`main` contiene únicamente el template vacío.
-
-```json
-{
-  "project": {
-    "primaryBranch": "wandorius"
-  }
-}
-```
-
-Las tareas paralelas usan ramas `task/<project-identity>/<id>` y worktrees aislados dentro de
-`<repo>/.sentinel/worktrees/`; nunca salen de `glory-rust-template` ni de la raíz del repositorio
-consumidor. Resuelven sus conflictos contra la rama principal declarada y, antes de cerrarse, integran
-obligatoriamente en esa rama. Después eliminan el worktree, la rama de tarea y la metadata de coordinación
-que vive en `<repo>/.sentinel/coordination/`.
+## Calidad
 
 ```bash
-git switch wandorius
-# Desarrollar en la rama del sitio
-# Cambiar a otro sitio:
-git switch otro-sitio
+npm run check        # sentinela cargo check + clippy (backend) y type-check (frontend)
+npm test             # sentinela cargo test (con filtro; el completo va con --completa)
+sentinela check      # gate de reglas del área
+npm run roadmap      # valida roadmap.md
 ```
 
-La estructura es idéntica en cada rama. Solo cambia el contenido específico del sitio.
+- `tests/` cubre privacidad de analítica, soft-delete de artículos, comercio e2e, ciclo editorial, notificaciones, unificación de licencias y publicación del workspace.
+- `npm run fmt` / `npm run fmt:check` pasan `sentinela cargo fmt`.
 
-## Calidad y comandos de desarrollo
+## Notas
 
-El comando público de validación es el gate único. Decide el alcance por los
-archivos modificados, conserva los resultados por rama y escribe el detalle en
-`.quality-reports/branches/<branch-key>/<task-id>/`.
-
-```bash
-# Gate local incremental canónico; el ID debe existir en roadmap/planes/completados
-npm run gate:check -- 028A-6
-
-# Gate completo para cierre de fase o CI (no repetir durante el cooldown)
-npm run gate:check -- 028A-6 --full
-npm run gate:check -- 028A-6 --ci
-
-# Compatibilidad temporal del adapter (capa B); no es la autoridad de decisión
-npm run task:check -- 028A-6
-
-# Contratos y diagnóstico del stack de calidad
-npm run quality:test
-npm run quality:doctor
-npm run quality:lock -- --check
-npm run quality:reports:cleanup:dry
-```
-
-`sentinel.lock.json` fija las versiones, commits, capacidades, protocolos y
-hashes de los analizadores. El gate canónico `gate:check` genera el manifest declarativo y delega la decisión
-en `sentinel check`; `task:check` queda como alias de compatibilidad temporal. El gate consume los checkouts
-internos fijados en `quality-tools.json` mediante sus `sourcePath` relativos. Sentinel está fijado al commit
-coordinador publicado en `origin/main` (release `0.7.4`, tag `v0.7.4` en `0349485c121784513c7ecef8a8de1535e841a5ae`). VarSense está fijado a la release `2.2.1` (`88f281f94e6febd02a386b7ed03d30d285eb82e1`); `sentinel.lock.json` repite esos commits y hashes. Las releases anteriores quedan disponibles como rollback. `quality:setup`
-puede inicializar los submódulos y compilar sus CLIs en un clon limpio; cuando falta un CLI,
-`npm ci` y la suite de la herramienta se ejecutan en un staging temporal fuera del checkout
-Git y solo se copian artefactos generados/ignorados (`node_modules`/`out`) al submódulo. Si el
-checkout contiene `package-lock.json` o archivos internos modificados, el doctor falla cerrado;
-no se deben instalar dependencias manualmente dentro del submódulo versionado. No se requieren
-rutas absolutas ni variables `GLORY_*_SOURCE_PATH` para este consumidor.
-`quality:lock --check` verifica que configuración, gitlink y lock coincidan, y rechaza un sourcePath interno sin gitlink o con gitlink divergente. `quality:setup` deja evidencia local de compile + suite en staging ligada al commit; esa evidencia no convierte por sí sola un commit local en release estable. Si el
-commit fijado de un submódulo no está disponible en el remoto configurado, el clon
-debe corregir primero el remoto/fork o publicar ese objeto; no se sustituye por un
-checkout local distinto ni se continúa con una copia modificada.
-
-`npm run quality:doctor` delega al doctor del CLI fijado y muestra el readiness real del proyecto
-(`ready`, `readyForAnalyze`, `readyForGate`, lock, gitlinks, capabilities y release evidence). Los modos
-`npm run quality:doctor -- --migrate --dry-run` y `npm run quality:doctor -- --lock` siguen siendo
-diagnósticos de compatibilidad del consumidor; no sustituyen al doctor canónico.
-
-El runtime del gate se mantiene como `project-adapter` y
-`artifactSha256: null`; el análisis se ejecuta desde el submódulo fijado y no
-se ejecuta código arbitrario desde la política del proyecto. El runtime global
-coordinado se instala aparte desde un artefacto publicado y verificable.
-
-Los wrappers de desarrollo (`npm run check:back`, `npm run check:front`,
-`npm run fmt:check` y `npm test`) siguen disponibles para trabajo específico,
-pero no sustituyen el reporte ni el control del gate. Para una validación que
-pueda cerrar una tarea, usa `gate:check` desde la raíz del repositorio. `task:check`
-se conserva como compatibilidad temporal. Los
-scripts de `scripts/quality` no son una API para copiar: los adapters de este
-proyecto solo transportan stages y adapters específicos de este consumidor; las capacidades universales y
-la decisión de cierre viven en Sentinel Core.
-
-### Bootstrap y migración de proyectos
-
-Un proyecto nuevo debe usar el binario fijado de Sentinel 0.7.4 o una release posterior que exponga las
-capacidades requeridas:
-
-```bash
-sentinel --help
-sentinel init --preset mixed --project-root . --primary-branch <rama-real>
-sentinel doctor --json --workspace .
-npm run gate:check -- BOOTSTRAP-01
-```
-
-`init` es idempotente y no copia `scripts/quality`. Para un proyecto antiguo, ejecutar primero
-`sentinel migrate --project-root . --json` solo si `sentinel --help` ofrece ese comando; de lo contrario,
-seguir el inventario read-only de `quality-gate-setup`. Clasificar cada regla como Core, plugin,
-configuración, adapter específico, test, duplicado u origen desconocido antes de borrar o mover cualquier
-carpeta. Un origen desconocido bloquea la migración.
-
-La instalación global activa puede ser anterior al pin del consumidor. Si `sentinel --help` no muestra
-`init`, `migrate`, `check` o `task`, no se debe interpretar `doctor` como gate listo: actualizar el runtime
-desde un artefacto publicado, regenerar shims y repetir `--version`, `--help` y `doctor --json`.
-
-### Desarrollo
-
-```bash
-npm run dev                  # Backend + contexto de desarrollo por rama
-npm run dev:front            # Frontend con HMR
-npm run codegen              # Regenerar cliente API desde OpenAPI
-cd frontend && npm run build # Build frontend explícito
-```
-
-## Clippy nivel paranoia
-
-El proyecto tiene configurado clippy en modo estricto (`[lints.clippy]` en Cargo.toml):
-
-- `clippy::all` → **deny** (error en cualquier warning estándar)
-- `clippy::pedantic` → **warn** (warnings extra para código idiomático)
-
-Antes de cerrar una tarea: `npm run gate:check -- <ID>`; para una fase o publicación, repetir con `--full` o `--ci`. El gate deriva la base de datos/contexto por rama cuando una etapa Rust lo necesita.
+- `_archivo/`, `backups/`, `clients/`, `tools/`, `vendor/`, `prerendered/` y `cliente/` son material auxiliar o local (no forman parte del producto).
+- El frente de videojuego está archivado en `_archivo/juego/`.
