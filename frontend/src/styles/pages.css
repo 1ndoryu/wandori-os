@@ -190,7 +190,8 @@
   text-transform: uppercase;
 }
 
-/* Todo el formulario al mismo tamano que los botones (10px). */
+/* Todo el formulario con el mismo tamano y la misma fuente que los
+ * botones (Departure Mono, 10px): antes Dosage hacia verlos diferentes. */
 .account-app .account-app__title,
 .account-app .account-app__message,
 .account-app__feedback,
@@ -198,6 +199,7 @@
 .account-app .campo-entrada,
 .account-app .account-app__status {
   font-size: calc(var(--tamano-texto) - 3px);
+  font-family: var(--fuente-vst);
 }
 
 
