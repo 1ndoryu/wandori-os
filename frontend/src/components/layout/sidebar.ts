@@ -9,7 +9,7 @@
  * haya productos, proyectos, media o artículos reales. */
 
 import { ChevronsDownUp, ChevronsUpDown, Globe, Monitor, Moon, Palette, Search, Sun } from 'lucide';
-import { createEl } from '../../utils/dom';
+import { createEl, obtenerRaizPortales } from '../../utils/dom';
 import { crearIcono } from '../ui/icons/crear-icono';
 import { navigate, getCurrentPath, onNavigate } from '../../router';
 import { localeStore, setLocale, type Locale } from '../../features/i18n/locale-store';
@@ -46,6 +46,16 @@ const IDIOMAS_SELECTOR: readonly (readonly [Locale, string])[] = [
 
 type ListaId = 'vsts' | 'proyectos' | 'arte' | 'articulos';
 type GrupoId = 'music' | 'programming' | 'art' | 'blog';
+
+/** Posiciona un menu del pie como los desplegables del OS: fixed sobre el
+ * viewport (el aside tiene overflow hidden y recortaria un absolute),
+ * alineado a la izquierda del boton y hacia arriba, con clamp al viewport. */
+function posicionarMenuSobre(boton: HTMLElement, menu: HTMLElement): void {
+  const r = boton.getBoundingClientRect();
+  const viewportW = document.documentElement.clientWidth;
+  menu.style.setProperty('--menu-x', `${Math.max(0, Math.min(r.left, viewportW - menu.offsetWidth - 4))}px`);
+  menu.style.setProperty('--menu-y', `${Math.max(0, r.top - menu.offsetHeight - 4)}px`);
+}
 
 /** Selector de tema del pie: desplegable propio que abre hacia arriba (el
  * pie esta abajo del todo y el popup nativo de un select caeria fuera).
@@ -92,21 +102,25 @@ function crearSelectorTema(): HTMLElement {
     document.removeEventListener('pointerdown', alPunteroFuera, true);
   };
   const alPunteroFuera = (e: PointerEvent): void => {
-    if (!wrap.contains(e.target as Node)) cerrar();
+    if (!wrap.contains(e.target as Node) && !menu.contains(e.target as Node)) cerrar();
   };
   boton.addEventListener('click', () => {
     const abierto = menu.hidden;
     menu.hidden = !abierto;
     boton.setAttribute('aria-expanded', String(abierto));
-    if (abierto) document.addEventListener('pointerdown', alPunteroFuera, true);
-    else document.removeEventListener('pointerdown', alPunteroFuera, true);
+    if (abierto) {
+      posicionarMenuSobre(boton, menu);
+      document.addEventListener('pointerdown', alPunteroFuera, true);
+    } else document.removeEventListener('pointerdown', alPunteroFuera, true);
   });
   wrap.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !menu.hidden) { cerrar(); boton.focus(); }
   });
   aplicarModo(themeStore.get());
   themeStore.subscribeSimple(aplicarModo);
-  wrap.append(boton, menu);
+  wrap.append(boton);
+  /* Portal del OS: el menu fixed escapa del recorte y del stacking del aside. */
+  obtenerRaizPortales().append(menu);
   return wrap;
 }
 
@@ -149,21 +163,25 @@ function crearSelectorIdioma(): HTMLElement {
     document.removeEventListener('pointerdown', alPunteroFuera, true);
   };
   const alPunteroFuera = (e: PointerEvent): void => {
-    if (!wrap.contains(e.target as Node)) cerrar();
+    if (!wrap.contains(e.target as Node) && !menu.contains(e.target as Node)) cerrar();
   };
   boton.addEventListener('click', () => {
     const abierto = menu.hidden;
     menu.hidden = !abierto;
     boton.setAttribute('aria-expanded', String(abierto));
-    if (abierto) document.addEventListener('pointerdown', alPunteroFuera, true);
-    else document.removeEventListener('pointerdown', alPunteroFuera, true);
+    if (abierto) {
+      posicionarMenuSobre(boton, menu);
+      document.addEventListener('pointerdown', alPunteroFuera, true);
+    } else document.removeEventListener('pointerdown', alPunteroFuera, true);
   });
   wrap.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !menu.hidden) { cerrar(); boton.focus(); }
   });
   aplicarIdioma(localeStore.get());
   localeStore.subscribeSimple(aplicarIdioma);
-  wrap.append(boton, menu);
+  wrap.append(boton);
+  /* Portal del OS: el menu fixed escapa del recorte y del stacking del aside. */
+  obtenerRaizPortales().append(menu);
   return wrap;
 }
 

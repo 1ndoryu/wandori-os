@@ -46,12 +46,8 @@
   stroke-width: var(--sistema-icono-trazo);
 }
 
-/* Especificidad doble: debe ganar a .sidebar-tema-menu (definida despues). */
-.sidebar-tema-menu.sidebar-idioma-menu {
-  left: auto;
-  right: 0; /* ancla a la derecha: sin esto nace a la izquierda del wrap y el aside (overflow hidden) lo corta */
-  width: max-content;
-}
+/* El menu de idioma usa la misma posicion fixed que el de tema (sin ancla
+ * derecha forzada): nace alineado al boton y el viewport lo acota. */
 
 /* Selector de tema del pie: tokens del aside (redefinidos por tema), asi se
  * ve igual de bien en claro, oscuro y analogico. */
@@ -94,10 +90,12 @@
 
 /* Menu del selector (hacia arriba): misma receta que .desktop-context-menu. */
 .sidebar-tema-menu {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + var(--espacio-xs));
-  z-index: 30;
+  /* Fixed: el aside recorta con overflow hidden; posiciona el JS
+   * (posicionarMenuSobre) alineado al boton y hacia arriba. */
+  position: fixed;
+  left: var(--menu-x, 0);
+  top: var(--menu-y, 0);
+  z-index: 9999;
   display: flex;
   flex-direction: column;
   /* Ancho como .desktop-context-menu: al contenido entre 180 y 280px. */
