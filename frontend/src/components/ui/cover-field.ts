@@ -13,6 +13,8 @@ export interface CoverField {
   getValue: () => string | undefined;
 }
 
+let coverSeq = 0;
+
 /** Campo de portada: vista previa, subida (pickAndUpload) y borrado. */
 export function createCoverField(
   initialUrl: string,
@@ -20,8 +22,13 @@ export function createCoverField(
   onCoverChange?: () => void,
 ): CoverField {
   let coverImage = initialUrl || '';
-  const container = createEl('div', { className: 'campo cover-field' });
-  const label = createEl('label', { className: 'campo-etiqueta', textContent: 'imagen de portada' });
+  const labelId = 'cover-label-' + (++coverSeq);
+  const container = createEl('div', {
+    className: 'campo cover-field',
+    role: 'group',
+    'aria-labelledby': labelId,
+  });
+  const label = createEl('span', { className: 'campo-etiqueta', id: labelId, textContent: 'imagen de portada' });
   const preview = createEl('img', {
     className: `config-imagen-preview${coverImage ? '' : ' oculto'}`,
     alt: 'Vista previa de portada',

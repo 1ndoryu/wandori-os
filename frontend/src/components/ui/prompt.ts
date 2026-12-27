@@ -11,7 +11,7 @@ import { createInput } from './input';
 export function showPrompt(message: string, defaultValue = ''): Promise<string | null> {
   return new Promise((resolve) => {
     const msg = createEl('p', { className: 'confirm-mensaje', textContent: message });
-    const campo = createInput({ value: defaultValue });
+    const campo = createInput({ value: defaultValue, ariaLabel: message });
 
     const btnSi = createEl('button', { className: 'boton', textContent: 'confirmar' });
     const btnNo = createEl('button', { className: 'boton', textContent: 'cancelar' });

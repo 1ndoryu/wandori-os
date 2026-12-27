@@ -38,8 +38,12 @@
   outline: none;
 }
 
-.campo-entrada::placeholder {
+.campo-entrada::placeholder,
+.campo-textarea::placeholder {
   color: var(--color-texto-deshabilitado);
+  opacity: 1;
+  font-family: inherit;
+  font-size: inherit;
 }
 
 .campo-entrada:focus {

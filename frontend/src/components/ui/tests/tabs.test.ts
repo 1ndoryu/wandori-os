@@ -64,6 +64,43 @@ describe('createTabs (barra de pestañas universal)', () => {
     expect(a.getAttribute('aria-selected')).toBe('false');
   });
 
+  it('completa el patron ARIA: ids, aria-controls y roving tabindex', () => {
+    const bar = createTabs({ tabs: DEFS, panelId: 'demo', label: 'Vistas' });
+    const buttons = tabButtons(bar);
+    expect(bar.el.getAttribute('aria-label')).toBe('Vistas');
+    expect(buttons.map(b => b.id)).toEqual(['demo-tab-articulos', 'demo-tab-proyectos', 'demo-tab-productos']);
+    expect(buttons.map(b => b.getAttribute('aria-controls')))
+      .toEqual(['demo-panel-articulos', 'demo-panel-proyectos', 'demo-panel-productos']);
+    expect(buttons.map(b => b.tabIndex)).toEqual([0, -1, -1]);
+
+    const panel = document.createElement('div');
+    bar.connectPanel(panel, 'proyectos');
+    expect(panel.getAttribute('role')).toBe('tabpanel');
+    expect(panel.id).toBe('demo-panel-proyectos');
+    expect(panel.getAttribute('aria-labelledby')).toBe('demo-tab-proyectos');
+  });
+
+  it('navega con flechas, Home y End cambiando tab y foco', () => {
+    document.body.innerHTML = '';
+    const onSwitch = vi.fn();
+    const bar = createTabs({ tabs: DEFS, panelId: 'nav', onSwitch });
+    document.body.appendChild(bar.el);
+    const buttons = tabButtons(bar);
+    buttons[0]?.focus();
+    buttons[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(bar.getActive()).toBe('proyectos');
+    expect(document.activeElement).toBe(buttons[1]);
+    buttons[1]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(bar.getActive()).toBe('productos');
+    expect(document.activeElement).toBe(buttons[2]);
+    buttons[2]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(bar.getActive()).toBe('articulos');
+    buttons[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    expect(bar.getActive()).toBe('articulos');
+    expect(onSwitch).toHaveBeenLastCalledWith('articulos');
+    document.body.innerHTML = '';
+  });
+
   it('dispara onSwitch con el tab inicial al construirse', () => {
     const onSwitch = vi.fn();
     createTabs({ tabs: DEFS, initial: 'proyectos', onSwitch });

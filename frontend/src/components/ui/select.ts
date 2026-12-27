@@ -36,12 +36,14 @@ interface SelectKeyActions {
 function buildSelectMenu(
   items: SelectOption[],
   selected: string,
+  menuId: string,
   label?: string,
 ): { menu: HTMLElement; optionEls: Map<string, HTMLElement> } {
   const menu = createEl('div', {
     className: 'desktop-context-menu campo-select__menu',
+    id: menuId,
     role: 'listbox',
-    ariaLabel: label,
+    ariaLabel: label ?? 'Opciones',
   });
   menu.hidden = true;
   const optionEls = new Map<string, HTMLElement>();
@@ -101,20 +103,27 @@ function handleSelectKeyDown(
   }
 }
 
+let selectSeq = 0;
+
 export function createSelect(options: SelectOptions): HTMLElement {
   const { label, options: items, value, onChange } = options;
   const initial = (items.some(item => item.value === value) ? value : items[0]?.value) ?? '';
   let selected = initial;
   let open = false;
+  const buttonId = 'selector-' + (++selectSeq);
+  const labelId = buttonId + '-label';
+  const menuId = buttonId + '-menu';
   const wrapper = createEl('div', { className: 'campo-select__wrapper' });
   const button = createEl('button', {
     type: 'button',
     className: 'campo-select',
+    id: buttonId,
     'data-transient': 'true',
     ariaHaspopup: 'listbox',
     ariaExpanded: 'false',
+    ariaControls: menuId,
   });
-  const { menu, optionEls } = buildSelectMenu(items, selected, label);
+  const { menu, optionEls } = buildSelectMenu(items, selected, menuId, label);
 
   const renderSelection = (): void => renderSelectSelection(button, items, selected, optionEls);
   const onOutsideClick = (event: MouseEvent): void => {
@@ -167,6 +176,9 @@ export function createSelect(options: SelectOptions): HTMLElement {
   });
   renderSelection();
   wrapper.append(button, menu);
-  const labelEl = label ? createEl('label', { className: 'campo-etiqueta', textContent: label }) : null;
+  const labelEl = label
+    ? createEl('label', { className: 'campo-etiqueta', id: labelId, htmlFor: buttonId, textContent: label })
+    : null;
+  if (labelEl) button.setAttribute('aria-labelledby', labelId + ' ' + buttonId);
   return createEl('div', { className: 'campo' }, ...(labelEl ? [labelEl, wrapper] : [wrapper]));
 }
