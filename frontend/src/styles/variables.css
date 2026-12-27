@@ -39,9 +39,9 @@
    * el resto de la UI sigue en B/N — este token es el único color. */
   --color-principal: #f97316;
   --color-fondo: #dcdcdc;
-  --color-texto: #1d1a19;
+  --color-texto: #000000;
   --color-sidebar-fondo: #ffffff;
-  --color-sidebar-texto: #1d1a19;
+  --color-sidebar-texto: #000000;
   --color-borde: var(--color-texto);
   --color-texto-secundario: #555555;
   --color-texto-deshabilitado: #999999;
@@ -53,7 +53,7 @@
   /* [018A-72] Flecha del .campo-select como token: un data URI no puede
    * usar currentColor, así que vive aquí y se invierte en el scope oscuro
    * del OS (blanco). */
-  --color-select-flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%231d1a19' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+  --color-select-flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%23000' stroke-width='1' fill='none'/%3E%3C/svg%3E");
 
   /* === BORDES — Siempre 1px, nunca redondeados === */
   --borde: 1px solid var(--color-borde);
