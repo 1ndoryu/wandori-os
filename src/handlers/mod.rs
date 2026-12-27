@@ -328,6 +328,9 @@ fn vst_de(dir: &std::path::Path) -> Router {
     Router::new()
         .fallback_service(ServeDir::new(dir).append_index_html_on_directories(true))
         .layer(middleware::from_fn(sin_cache))
+        /* [por que] `nest_service` se monta después del `CompressionLayer` del router principal: sin esto el
+         * `.wasm` y el JS del VST web salen sin comprimir. */
+        .layer(CompressionLayer::new())
 }
 
 async fn sin_cache(req: Request, next: Next) -> Response {
@@ -356,6 +359,9 @@ fn spa_de(dist: &std::path::Path, site_url: String, site_name: String) -> Router
         MarcaPagina { site_url, site_name },
         inyectar_marca_spa,
     ))
+    /* [por que] El fallback se monta después del `CompressionLayer` del router principal: sin esto el JS/CSS del
+     * SPA sale sin gzip (el `index-*.js` pesa 655 KB) y el HTML inyectado tampoco se comprime. */
+    .layer(CompressionLayer::new())
 }
 
 /* CSP para la API (sin HTML propio, sin nonce). */
@@ -734,6 +740,44 @@ mod tests {
         assert!(String::from_utf8_lossy(&cuerpo).contains("REPLICA-VST"));
         assert_eq!(get(&router, "/vst/replica/replica.wasm").await.status(), StatusCode::OK);
         assert_eq!(get(&router, "/vst/nope/x.js").await.status(), StatusCode::NOT_FOUND);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[tokio::test]
+    async fn el_spa_comprime_los_assets_con_gzip() {
+        let dir = std::env::temp_dir().join(format!("wandorius-spa-gz-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dist de prueba");
+        std::fs::write(dir.join("index.html"), "<div id=\"root\">SPA</div>").expect("index");
+        // Un cuerpo grande: el compresor no gasta en respuestas mínimas.
+        let grande = "console.log('x');\n".repeat(400);
+        std::fs::write(dir.join("app.js"), &grande).expect("asset");
+        let router = router_with_dist(&dir);
+
+        let r = router
+            .clone()
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/app.js")
+                    .header("accept-encoding", "gzip")
+                    .body(axum::body::Body::empty())
+                    .expect("peticion"),
+            )
+            .await
+            .expect("el router debe responder");
+        assert_eq!(r.status(), StatusCode::OK);
+        let codificacion = r
+            .headers()
+            .get("content-encoding")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        assert_eq!(codificacion, "gzip", "el asset del SPA debe salir comprimido");
+        let cuerpo = axum::body::to_bytes(r.into_body(), 64 * 1024).await.expect("cuerpo");
+        assert!(
+            cuerpo.len() < grande.len() / 2,
+            "gzip debe encoger el asset: {} de {}",
+            cuerpo.len(),
+            grande.len()
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
     #[tokio::test]
