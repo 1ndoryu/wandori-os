@@ -23,7 +23,10 @@ use uuid::Uuid;
 
 /// Un código PKCE vive 2 minutos: es lo que tarda el plugin en canjearlo.
 const CODIGO_SEGUNDOS: i64 = 120;
-const TRIAL_DIAS: i32 = 14;
+/// Trial de 30 dias (decision de la usuaria, 2026-12-27). El lease sigue
+/// topado a 14 dias en `services::licensing::calcular` y se renueva antes
+/// de vencer; el trial solo estira la ventana total de prueba.
+const TRIAL_DIAS: i32 = 30;
 
 /// `GET /.well-known/wandorius-keys.json` — lo consumen los VST y, luego, KAMPLES.
 /// Sin caché larga: una rotación de clave debe verse en minutos, no en horas.
@@ -107,7 +110,7 @@ async fn asegurar_trial(bd: &PgPool, usuario: Uuid, machine: &str) -> Resultado<
     }
     // Una cuenta que ya pasó por Stripe no recibe prueba, ni siquiera «activa»:
     // si un cobro falla y la suscripción queda en `past_due`, mirar solo ese
-    // estado regalaría 14 días justo cuando el pago no se completó.
+    // estado regalaría 30 días justo cuando el pago no se completó.
     let suscrito = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM subscriptions WHERE user_id = $1")
         .bind(usuario)
         .fetch_one(bd)
