@@ -59,6 +59,13 @@ function mountWindow(
     });
   }
   el.addEventListener('mousedown', () => { focusWindow(win.instanceId); });
+  /* El contenido VST es un iframe: el clic dentro no burbujea al padre, pero el iframe sí gana
+   * el foco al tocarlo; ese foco trae su ventana al frente igual que el mousedown fuera de él. */
+  const alEntrarFoco = () => {
+    if (!windowStore.get().find((w) => w.instanceId === win.instanceId)?.focused) focusWindow(win.instanceId);
+  };
+  el.addEventListener('focusin', alEntrarFoco);
+  el.addEventListener('focus', alEntrarFoco, true);
   container.appendChild(el);
   rendered.set(win.instanceId, { el, cleanup, destroy: windowHandle.destroy });
 }
