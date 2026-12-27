@@ -59,13 +59,13 @@ function boton(etiqueta: string, aria: string, onClick: () => void): HTMLButtonE
 function textoEstado(estado: BillingStatus): string {
   if (estado.status === 'active') {
     return estado.current_period_end
-      ? `suscripcion activa hasta ${estado.current_period_end.slice(0, 10)}${estado.cancel_at_period_end ? ' (se cancela al vencer)' : ''}.`
-      : 'suscripcion activa.';
+      ? `suscripción activa hasta ${estado.current_period_end.slice(0, 10)}${estado.cancel_at_period_end ? ' (se cancela al vencer)' : ''}.`
+      : 'suscripción activa.';
   }
   if (estado.trial_until) {
     return `en periodo de prueba hasta ${estado.trial_until.slice(0, 10)}.`;
   }
-  return 'sin suscripcion activa: los plugins funcionan con la prueba gratuita de cada equipo.';
+  return 'sin suscripción activa: los plugins funcionan con la prueba gratuita de cada equipo.';
 }
 
 function filaDispositivo(
@@ -148,14 +148,14 @@ function montarSecciones(
         .then((r) => {
           window.location.href = r.url;
         })
-        .catch(() => avisar('no se pudo abrir el pago; intentalo de nuevo.'));
+        .catch(() => avisar('no se pudo abrir el pago; inténtalo de nuevo.'));
     }),
-    boton('gestionar', 'Gestionar suscripcion en Stripe', () => {
+    boton('gestionar', 'Gestionar suscripción en Stripe', () => {
       void postJson<{ url: string }>('/api/billing/portal', {})
         .then((r) => {
           window.location.href = r.url;
         })
-        .catch(() => avisar('todavia no hay suscripcion que gestionar.'));
+        .catch(() => avisar('todavía no hay suscripción que gestionar.'));
     }),
   );
   const tituloDispositivos = createEl('p', {
@@ -167,11 +167,14 @@ function montarSecciones(
     devicesBox.append(filaDispositivo(d, avisar, rerender, isStopped));
   }
   element.querySelector('[data-lic-devices]')?.append(devicesBox);
-  const downloadsBox = createEl('div');
-  for (const plugin of catalogo.plugins) {
-    if (plugin.latest_version) downloadsBox.append(filaDescarga(plugin, isStopped));
+  /* Sin plugins descargables no se monta la caja: un div vacio sumaba su
+   * gap y dejaba hueco de mas al final del panel. */
+  const descargables = catalogo.plugins.filter((plugin) => plugin.latest_version);
+  if (descargables.length > 0) {
+    const downloadsBox = createEl('div');
+    for (const plugin of descargables) downloadsBox.append(filaDescarga(plugin, isStopped));
+    element.querySelector('[data-lic-downloads]')?.append(downloadsBox);
   }
-  element.querySelector('[data-lic-downloads]')?.append(downloadsBox);
 }
 
 export function createLicensingPanel(): { element: HTMLElement; destroy: () => void } {
@@ -196,7 +199,7 @@ export function createLicensingPanel(): { element: HTMLElement; destroy: () => v
   };
   async function render(): Promise<void> {
     element.replaceChildren(
-      createEl('h2', { className: 'preferences-conflict__title', textContent: 'plugins y suscripcion' }),
+      createEl('h2', { className: 'preferences-conflict__title', textContent: 'plugins y suscripción' }),
       createEl('p', {
         className: 'account-app__message',
         role: 'status',
@@ -213,7 +216,7 @@ export function createLicensingPanel(): { element: HTMLElement; destroy: () => v
     } catch {
       if (!stopped) {
         const status = element.querySelector('[data-lic-status]');
-        if (status) status.textContent = 'no se pudo leer la suscripcion.';
+        if (status) status.textContent = 'no se pudo leer la suscripción.';
       }
     }
   }

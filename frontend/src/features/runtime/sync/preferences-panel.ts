@@ -23,6 +23,13 @@ function buildThemeSelector(current: ThemeMode): HTMLElement {
     className: 'preferences-panel__etiqueta',
     textContent: 'tema',
   });
+  /* Como la cabecera del campo en el modal del Separador: etiqueta a la
+   * izquierda y valor actual a la derecha. */
+  const valor = createEl('span', {
+    className: 'preferences-panel__valor',
+    textContent: `apariencia · ${themeLabel(current)}`,
+  });
+  const cabeza = createEl('div', { className: 'preferences-panel__cabeza' }, label, valor);
   const options = createEl('div', {
     className: 'preferences-panel__temas',
     role: 'group',
@@ -44,7 +51,7 @@ function buildThemeSelector(current: ThemeMode): HTMLElement {
     });
     options.append(button);
   }
-  return createEl('div', { className: 'preferences-panel__selector' }, label, options);
+  return createEl('div', { className: 'preferences-panel__selector' }, cabeza, options);
 }
 
 /** Panel reactivo: preferencias siempre visibles. */

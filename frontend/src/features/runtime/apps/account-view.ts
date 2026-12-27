@@ -56,7 +56,7 @@ async function switchDevAccount(cuenta: { email: string; password: string }): Pr
 /** Cambio rapido entre deslogeado/admin/usuario en dev, con sesiones reales. */
 function createDevSwitcher(state: AuthState): HTMLElement | null {
   if (!import.meta.env.DEV) return null;
-  const estado = state.isAuthenticated ? (state.userEmail ?? state.capability) : 'sin sesion';
+  const estado = state.isAuthenticated ? (state.userEmail ?? state.capability) : 'sin sesión';
   const botones = createEl('div', { className: 'cuenta-dev__botones' },
     createActionButton('salir', LogOut, () => {
       if (authStore.get().isAuthenticated) void safeRun(AuthService.logout(), 'no se pudo salir');
