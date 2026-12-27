@@ -183,6 +183,13 @@
   line-height: var(--linea-altura);
 }
 
+/* Primera letra en mayuscula en los textos de arriba (titulo y mensaje),
+ * como en las etiquetas de formulario. */
+.account-app .account-app__title::first-letter,
+.account-app .account-app__message::first-letter {
+  text-transform: uppercase;
+}
+
 
 .account-app__form {
   display: flex;
