@@ -281,6 +281,63 @@
   gap: calc(var(--espacio-sm) - 2px);
 }
 
+/* Paneles autenticado con la misma fuente/tamano que el formulario y los
+ * botones (Departure Mono 10px), sin iconos. */
+.account-app .preferences-conflict__title,
+.account-app .preferences-panel__etiqueta,
+.account-app .preferences-panel__tema,
+.account-app .security-panel__action,
+.account-app .licensing-panel .boton {
+  font-family: var(--fuente-vst);
+  font-size: calc(var(--tamano-texto) - 3px);
+  font-weight: normal;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.account-app .security-panel__hint,
+.account-app .security-panel__uri {
+  font-family: var(--fuente-vst);
+  font-size: calc(var(--tamano-texto) - 3px);
+  font-weight: normal;
+}
+
+/* Sin iconos en estado ni paneles (quedan en el DOM, ocultos). */
+.account-app .account-app__status .account-app__icon,
+.account-app .preferences-panel svg,
+.account-app .security-panel svg,
+.account-app .licensing-panel svg {
+  display: none;
+}
+
+/* Selector de tema agrupado como el segmento del modal del Separador:
+ * etiqueta arriba y botones pegados en una fila, activo invertido. */
+.account-app .preferences-panel__selector {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--espacio-sm) - 2px);
+}
+
+.account-app .preferences-panel__temas {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.account-app .preferences-panel__tema {
+  border: var(--borde);
+  margin-left: -1px;
+}
+
+.account-app .preferences-panel__tema:first-child {
+  margin-left: 0;
+}
+
+.account-app .preferences-panel__tema[aria-pressed='true'] {
+  background: var(--sistema-texto);
+  color: var(--sistema-superficie);
+}
+
 /* Etiquetas de Cuenta con grosor normal (quedan en 600 por .campo-etiqueta). */
 .account-app .campo-etiqueta {
   font-weight: normal;
