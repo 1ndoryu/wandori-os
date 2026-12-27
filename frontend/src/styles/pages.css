@@ -390,11 +390,12 @@
 
 .account-app .preferences-panel__tema {
   border: var(--borde);
-  margin-left: -1px;
 }
 
-.account-app .preferences-panel__tema:first-child {
-  margin-left: 0;
+/* Sin borde izquierdo en los siguientes: la linea divisoria es solo el
+ * borde derecho del anterior (con margin -1px se veian dos lineas). */
+.account-app .preferences-panel__tema + .preferences-panel__tema {
+  border-left: 0;
 }
 
 .account-app .preferences-panel__tema[aria-pressed='true'] {
