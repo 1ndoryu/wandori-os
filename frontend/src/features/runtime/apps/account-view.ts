@@ -124,7 +124,7 @@ function buildGuestFields(mode: GuestMode): GuestFields {
   /* Etiquetas de campo presentes en el DOM pero ocultas por CSS
    * (.account-app__form .campo-etiqueta en pages.css): quitar esa regla
    * las devuelve sin tocar este codigo. */
-  const emailField = createInput({ label: 'email', type: 'email', placeholder: 'email', required: true });
+  const emailField = createInput({ label: 'email', type: 'email', placeholder: 'Email', required: true });
   const emailInput = emailField.querySelector<HTMLInputElement>('input');
   const fields: HTMLElement[] = mode === 'totp' ? [] : [emailField];
   let passwordInput: HTMLInputElement | null = null;
@@ -136,12 +136,12 @@ function buildGuestFields(mode: GuestMode): GuestFields {
     fields.push(codeField);
   }
   if (mode === 'login' || mode === 'register') {
-    const passwordField = createInput({ label: 'password', type: 'password', placeholder: 'password', required: true });
+    const passwordField = createInput({ label: 'password', type: 'password', placeholder: 'Password', required: true });
     passwordInput = passwordField.querySelector<HTMLInputElement>('input');
     fields.push(passwordField);
   }
   if (mode === 'register') {
-    const confirmationField = createInput({ label: 'confirmar password', type: 'password', placeholder: 'confirmar password', required: true });
+    const confirmationField = createInput({ label: 'confirmar password', type: 'password', placeholder: 'Confirmar password', required: true });
     confirmationInput = confirmationField.querySelector<HTMLInputElement>('input');
     fields.push(confirmationField);
   }
