@@ -4,6 +4,8 @@
  * descartar respuestas viejas y borrado con confirmacion. Cada modulo aporta
  * solo su configuracion declarativa. */
 
+import { Pencil, Trash2 } from 'lucide';
+import { crearIcono as createElement } from '../../components/ui/icons/crear-icono';
 import { safeRun, safeClick } from '../../utils/safe-async';
 import { tryCatch } from '../../utils/result';
 import { createEl } from '../../utils/dom';
@@ -42,10 +44,14 @@ function createAdminRow<T>(
   item: T,
   reload: () => Promise<void>,
 ): HTMLElement {
-  const editButton = createEl('button', { type: 'button', className: 'boton boton-pequeno', textContent: 'editar' });
+  const editButton = createEl('button', {
+    type: 'button', className: 'boton-icono', ariaLabel: 'Editar', title: 'Editar',
+  }, createElement(Pencil));
   editButton.addEventListener('click', () => config.onEdit(item));
 
-  const deleteButton = createEl('button', { type: 'button', className: 'boton boton-pequeno', textContent: 'eliminar' });
+  const deleteButton = createEl('button', {
+    type: 'button', className: 'boton-icono', ariaLabel: 'Eliminar', title: 'Eliminar',
+  }, createElement(Trash2));
   deleteButton.addEventListener('click', safeClick(async () => {
     const confirmed = await showConfirm(config.confirmDelete(item));
     if (!confirmed) return;

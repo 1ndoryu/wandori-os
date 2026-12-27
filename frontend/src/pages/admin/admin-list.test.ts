@@ -33,7 +33,13 @@ describe('createAdminList (motor unico de listas Admin)', () => {
     expect(container.classList.contains('admin-lista')).toBe(true);
     const rows = container.querySelectorAll('.admin-item');
     expect(rows).toHaveLength(2);
-    (rows[0]?.querySelector<HTMLButtonElement>('button') as HTMLButtonElement).click();
+    const editBtn = rows[0]?.querySelector<HTMLButtonElement>('button[aria-label="Editar"]') as HTMLButtonElement;
+    const deleteBtn = rows[0]?.querySelector<HTMLButtonElement>('button[aria-label="Eliminar"]') as HTMLButtonElement;
+    expect(editBtn.querySelector('svg')).not.toBeNull();
+    expect(deleteBtn.querySelector('svg')).not.toBeNull();
+    expect(editBtn.textContent?.trim()).toBe('');
+    expect(deleteBtn.textContent?.trim()).toBe('');
+    editBtn.click();
     expect(onEdit).toHaveBeenCalledWith({ id: '1', name: 'uno' });
 
     list.disposePage(page);
