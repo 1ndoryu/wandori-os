@@ -1,12 +1,12 @@
 /* wandori.os — Admin
- * App del estilo VST (el scope data-estilo="vst" vive en estilo-vst.css).
+ * App del estilo VST (el scope data-estilo="vst" lo aplica el shell).
  * Aquí solo van el layout y los controles propios de Admin. */
 
 @layer components {
 
 .admin-pagina {
   width: 100%;
-  max-width: 560px;
+  max-width: var(--vst-ancho-ancho);
   margin: 0 auto;
   flex: 1;
   min-height: 0;
@@ -27,7 +27,7 @@
 .admin-lista {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--espacio-sm) - 2px);
+  gap: var(--vst-gap-fila);
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -37,15 +37,15 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: calc(var(--espacio-sm) - 2px);
-  padding: calc(var(--espacio-sm) - 2px) 0;
+  gap: var(--vst-gap-fila);
+  padding: var(--vst-gap-fila) 0;
   border-bottom: var(--sistema-borde);
 }
 
 .admin-acciones {
   display: flex;
   align-items: center;
-  gap: calc(var(--espacio-sm) - 2px);
+  gap: var(--vst-gap-fila);
   flex: none;
 }
 

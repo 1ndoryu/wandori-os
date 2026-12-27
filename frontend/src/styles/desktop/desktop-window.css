@@ -107,6 +107,13 @@
   padding: var(--espacio-md);
 }
 
+/* Layout declarativo para apps centradas (Cuenta): el shell aporta el flex y
+ * la app solo dimensiona su caja; ya no hace falta :has() en CSS de app. */
+.desktop-window__body--centered {
+  display: flex;
+  flex-direction: column;
+}
+
 /* [317A-2] Contenedor de montaje de apps en ventanas: llena el body (que ya
  * tiene altura definida) para que los estados vacios (.vacio height:100%)
  * y los layouts flex internos ocupen toda la ventana. NO usar display:flex
@@ -118,11 +125,11 @@
   min-height: 0;
 }
 
-/* [018A-1] Franja de acciones de la ventana (regla visual aprobada): hija
- * directa de .desktop-window, debajo del body padded — fuera de su padding
- * y de su scroll. La app la rellena según su contexto activo y la oculta
- * cuando no hay acciones. Los botones de acción primaria van al final de la
- * franja (justify-content: flex-end), anclados a la derecha. */
+/* [018A-1] Franja de acciones de la ventana: hija directa de .desktop-window,
+ * debajo del body padded — fuera de su padding y de su scroll. La app la
+ * rellena según su contexto activo y la oculta cuando no hay acciones. En el
+ * estilo clasico los botones van al final (derecha); en VST la franja centra
+ * sus acciones, igual que el panel centrado de la app. */
 .desktop-window__actions {
   display: flex;
   align-items: center;
@@ -131,6 +138,11 @@
   padding: var(--espacio-sm) var(--espacio-md);
   border-top: var(--sistema-borde);
   background: var(--sistema-superficie);
+}
+
+.desktop-window__actions[data-estilo='vst'] {
+  justify-content: center;
+  gap: var(--vst-gap-bloque);
 }
 
 /* El slot existe pero sin acciones: oculto (tabs sin alta, otras apps). */

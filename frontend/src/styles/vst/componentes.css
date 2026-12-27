@@ -1,0 +1,91 @@
+/* wandori.os — Componentes VST compartidos
+ * Panel, seccion, fila, metricas y pila: layout comun de las ventanas VST
+ * sin anchos ni gaps magicos por app. */
+
+@layer components {
+
+.vst-panel {
+  width: 100%;
+  margin: 0 auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+  padding-bottom: var(--espacio-lg);
+}
+
+.vst-panel__contenido {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+}
+
+.vst-panel--estrecho { max-width: var(--vst-ancho-estrecho); }
+.vst-panel--medio { max-width: var(--vst-ancho-medio); }
+.vst-panel--ancho { max-width: var(--vst-ancho-ancho); }
+
+.vst-pila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+}
+
+.vst-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+  border-top: var(--sistema-borde);
+  padding-top: var(--vst-gap-bloque);
+}
+
+.vst-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--vst-gap-fila);
+  padding: var(--vst-gap-fila) 0;
+  border-bottom: var(--sistema-borde);
+}
+
+.vst-fila:last-child {
+  border-bottom: 0;
+}
+
+.vst-fila__meta {
+  flex: none;
+  color: var(--sistema-texto-secundario);
+  font-size: var(--vst-texto);
+}
+
+.vst-metricas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--vst-gap-fila);
+}
+
+.vst-metrica {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-xs);
+  padding: var(--vst-padding-panel);
+  border: var(--sistema-borde);
+}
+
+.vst-metrica__valor {
+  font-family: var(--fuente-vst);
+  font-size: var(--tamano-texto);
+  line-height: 1;
+}
+
+.vst-metrica__etiqueta {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  color: var(--sistema-texto-secundario);
+  letter-spacing: var(--vst-tracking);
+  text-transform: uppercase;
+}
+
+} /* @layer components */

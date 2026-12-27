@@ -106,13 +106,7 @@
   --sistema-superficie: var(--sistema-fondo);
   --sistema-texto: var(--color-seleccion);
   --fuente-sistema: 'Dosage Grotesk', 'MEK Sans', 'JetBrains Mono', ui-monospace, sans-serif;
-  /* Fuente de los VST (Departure Mono): prueba en los botones de Cuenta. */
-  --fuente-vst: 'Departure Mono', ui-monospace, Consolas, monospace;
-  /* Estilo VST (scope data-estilo="vst"): tipografía y ritmo compartidos por
-   * Cuenta, Configuración y futuros paneles, independientes del tema. */
-  --vst-texto: calc(var(--tamano-texto) - 3px);
-  --vst-tracking: 0.1em;
-  --vst-gap-bloque: calc(var(--espacio-lg) - 6px);
+  /* Las medidas y la fuente del estilo VST viven en styles/vst/tokens.css. */
   --fuente-sistema-pixel: var(--fuente-texto);
   --sistema-texto-tamano: var(--redes-size);
   --sistema-barra-alto: 34px;

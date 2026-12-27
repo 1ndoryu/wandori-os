@@ -1,0 +1,36 @@
+/* wandori.os — App Estadisticas
+ * Panel de la ventana (metricas, filas de contenido y actividad). El banner
+ * global de consentimiento vive aparte en components/analytics-consent.css. */
+
+@layer components {
+
+.analyticsPanel {
+  width: 100%;
+  max-width: var(--vst-ancho-ancho);
+  margin: 0 auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+  padding-bottom: var(--espacio-lg);
+}
+
+.analyticsPanel__contenido {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+  overflow-y: auto;
+}
+
+.analyticsPanel h3 {
+  margin: 0;
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+  letter-spacing: var(--vst-tracking);
+  text-transform: uppercase;
+}
+
+} /* @layer components */

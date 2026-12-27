@@ -170,21 +170,6 @@
   flex-direction: column;
 }
 
-/* === CONFIGURADOR FUENTES === */
-/* [317A-1] .config-tabs-nav y .config-tabs-content eran el prototipo local de la
- * barra de pestañas; la receta universal vive ahora en components.css (.barra-tabs). */
-
-.config-tab-separador {
-  width: 100%;
-  height: var(--espacio-lg);
-}
-
-.config-tab-content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-lg);
-}
-
 /* === CHECKOUT SUCCESS/CANCEL === */
 .checkout-resultado {
   display: flex;

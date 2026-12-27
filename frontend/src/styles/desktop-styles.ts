@@ -7,6 +7,4 @@ import './desktop/desktop-context-menu.css';
 import './desktop/desktop-select.css';
 import './desktop/desktop-app-toolbar.css';
 import './desktop/desktop-trash.css';
-import './desktop/desktop-media-library.css';
-import './desktop/desktop-article-editor.css';
 import './desktop/desktop-properties.css';

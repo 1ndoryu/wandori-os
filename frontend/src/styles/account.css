@@ -1,24 +1,10 @@
 /* wandori.os — Cuenta
  * Estilos propios de la app Cuenta: layout del formulario, estado de sesión,
- * cambio dev y ocultaciones pedidas. La tipografía y los componentes de
- * panel viven en el estilo VST compartido (estilo-vst.css). */
+ * cambio dev y ocultaciones pedidas. La tipografía y los componentes de panel
+ * viven en la capa compartida styles/vst/. El layout centrado lo declara la
+ * app en AppRegistry (layout: 'centered') y lo aplica el shell, sin :has(). */
 
 @layer components {
-
-/* Formulario centrado en su ventana con margenes auto en la propia caja: si
- * el contenido crece (paneles autenticado) los auto pasan a 0 y se ve desde
- * arriba con scroll, sin recorte por centrado flex. */
-.desktop-window__body--padded:has(> .account-app) {
-  display: flex;
-  flex-direction: column;
-}
-
-/* En autenticado el contenido es alto: sin el desplazamiento hacia arriba y
- * con aire al final del ultimo panel (el cuerpo ya pone 16px). */
-.desktop-window__body--padded:has(.account-app__status) .account-app {
-  transform: none;
-  padding-bottom: var(--espacio-lg);
-}
 
 .account-app {
   display: flex;
@@ -26,16 +12,23 @@
   /* Un poco mas arriba del centro (pedido de la usuaria). */
   transform: translateY(calc(var(--espacio-lg) * -1));
   gap: var(--vst-gap-bloque);
-  /* Ancho del formulario: 320px ocupando el disponible. */
+  /* Ancho del formulario ocupando el disponible. */
   width: 100%;
-  max-width: 320px;
+  max-width: var(--vst-ancho-estrecho);
   margin: auto;
+}
+
+/* En autenticado el contenido es alto: sin el desplazamiento hacia arriba y
+ * con aire al final del ultimo panel (el cuerpo ya pone 16px). */
+.account-app.account-app--sesion {
+  transform: none;
+  padding-bottom: var(--espacio-lg);
 }
 
 .account-app .account-app__actions {
   display: flex;
   align-items: center;
-  gap: calc(var(--espacio-sm) - 2px);
+  gap: var(--vst-gap-fila);
   margin: 0;
   /* Gap pequeno entre ENTRAR y los botones de abajo: se cancela con margen
    * casi todo el gap de .account-app y queda el del token sm - 2px (6px). */
@@ -55,7 +48,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--espacio-sm) - 2px);
+  gap: var(--vst-gap-fila);
   text-decoration: none;
 }
 
@@ -71,7 +64,7 @@
 .account-app__status {
   display: flex;
   align-items: center;
-  gap: calc(var(--espacio-sm) - 2px);
+  gap: var(--vst-gap-fila);
   margin: 0;
 }
 
@@ -79,7 +72,7 @@
 .cuenta-dev {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--espacio-sm) - 2px);
+  gap: var(--vst-gap-fila);
   margin-top: 0;
 }
 
@@ -91,7 +84,7 @@
 
 .cuenta-dev__botones {
   display: flex;
-  gap: calc(var(--espacio-sm) - 2px);
+  gap: var(--vst-gap-fila);
 }
 
 /* Sin iconos en estado ni paneles (quedan en el DOM, ocultos). */
@@ -102,10 +95,19 @@
   display: none;
 }
 
-/* Etiquetas de campo ocultas, no borradas (pedido de la usuaria): siguen
- * en el DOM en todo Cuenta; quitar esta regla las devuelve. */
+/* Etiquetas de campo ocultas visualmente pero presentes para lectores de
+ * pantalla (siguen asociadas al input por for/id en createInput). Quitar esta
+ * regla las devuelve a la vista sin tocar el codigo. */
 .account-app .campo-etiqueta {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* Sin iconos en los botones de Cuenta (prueba pedida por la usuaria):

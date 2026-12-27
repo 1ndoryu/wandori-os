@@ -1,0 +1,38 @@
+/* wandori.os — App Cuenta: panel de Seguridad (TOTP)
+ * Solo los controles propios del panel; el scope VST lo aporta la ventana. */
+
+@layer components {
+
+[data-estilo='vst'] .security-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+  border-top: var(--sistema-borde);
+  padding-top: var(--vst-gap-bloque);
+}
+
+[data-estilo='vst'] .security-panel__setup,
+[data-estilo='vst'] .security-panel__disable,
+[data-estilo='vst'] .security-panel__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-fila);
+}
+
+[data-estilo='vst'] .security-panel__action {
+  width: 100%;
+  justify-content: center;
+}
+
+[data-estilo='vst'] .security-panel__hint,
+[data-estilo='vst'] .security-panel__uri {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+}
+
+[data-estilo='vst'] .security-panel__uri {
+  overflow-wrap: anywhere;
+}
+
+} /* @layer components */

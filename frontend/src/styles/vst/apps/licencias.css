@@ -1,0 +1,42 @@
+/* wandori.os — App Cuenta: panel de Licencias / plugins
+ * Solo los controles propios del panel; el scope VST lo aporta la ventana. */
+
+@layer components {
+
+[data-estilo='vst'] .licensing-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+  border-top: var(--sistema-borde);
+  padding-top: var(--vst-gap-bloque);
+}
+
+[data-estilo='vst'] .licensing-panel > div:empty {
+  display: none;
+}
+
+[data-estilo='vst'] .licensing-panel .account-app__actions {
+  margin-top: 0;
+}
+
+[data-estilo='vst'] .licensing-panel [data-lic-devices] > div,
+[data-estilo='vst'] .licensing-panel [data-lic-downloads] > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-fila);
+}
+
+/* Filas con boton (dispositivo/descarga): texto a la izquierda y accion a la
+ * derecha, sin depender de :has() sobre el contenido. */
+[data-estilo='vst'] .licensing-panel .licencia-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vst-gap-fila);
+}
+
+[data-estilo='vst'] .licensing-panel .licencia-fila .account-app__action {
+  flex: none;
+}
+
+} /* @layer components */

@@ -1,0 +1,100 @@
+/* wandori.os — Scope VST (data-estilo="vst")
+ * Capa base: tipografia y encabezados dentro del scope. El atributo lo aplica
+ * el shell a la ventana (body + franja de acciones) o un envoltorio standalone
+ * para paginas fuera de ventana; las apps no lo escriben a mano.
+ * Consume solo tokens --sistema-* y --vst-* para funcionar en todos los temas. */
+
+@layer components {
+
+[data-estilo='vst'] {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+}
+
+/* Encabezados y texto base dentro del scope: el navegador no impone su
+ * tipografia ni margenes por defecto. */
+[data-estilo='vst'] :where(button, input, select, textarea) {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+[data-estilo='vst'] :where(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--vst-texto);
+  font-weight: normal;
+}
+
+/* Titulo generico de seccion/panel (sustituye a preferences-conflict__title). */
+[data-estilo='vst'] .vst-titulo,
+[data-estilo='vst'] .preferences-conflict__title {
+  margin: 0;
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+  letter-spacing: var(--vst-tracking);
+  text-transform: uppercase;
+  line-height: var(--linea-altura-titulo);
+}
+
+/* Titulo de pagina de Cuenta (primera letra en mayuscula, sin mayusculas). */
+[data-estilo='vst'] .account-app__title {
+  margin: 0;
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+}
+
+[data-estilo='vst'] .account-app__title::first-letter,
+[data-estilo='vst'] .account-app__message::first-letter,
+[data-estilo='vst'] .vst-ayuda::first-letter {
+  text-transform: uppercase;
+}
+
+/* Texto de apoyo / mensaje / feedback compartido. */
+[data-estilo='vst'] .vst-ayuda,
+[data-estilo='vst'] .account-app__message {
+  margin: 0;
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+  line-height: var(--linea-altura);
+}
+
+[data-estilo='vst'] .vst-feedback,
+[data-estilo='vst'] .account-app__feedback {
+  margin: 0;
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+}
+
+[data-estilo='vst'] .campo-etiqueta,
+[data-estilo='vst'] .campo-entrada,
+[data-estilo='vst'] .campo-textarea {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+}
+
+[data-estilo='vst'] .campo-etiqueta {
+  letter-spacing: var(--vst-tracking);
+  text-transform: uppercase;
+}
+
+[data-estilo='vst'] .vacio p {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-style: normal;
+  font-weight: normal;
+  color: var(--sistema-texto-secundario);
+}
+
+[data-estilo='vst'] .cargando {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  color: var(--sistema-texto-secundario);
+}
+
+} /* @layer components */

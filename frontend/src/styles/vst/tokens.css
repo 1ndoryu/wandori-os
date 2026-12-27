@@ -1,0 +1,18 @@
+/* wandori.os — Tokens del estilo VST
+ * Tipografia, ritmo y anchos compartidos por las ventanas VST. Viven aparte
+ * de variables.css para que el contrato de temas (--color-* / --sistema-*)
+ * no se mezcle con las medidas del lenguaje VST. */
+
+:root {
+  --fuente-vst: 'Departure Mono', ui-monospace, Consolas, monospace;
+  --vst-texto: calc(var(--tamano-texto) - 3px);
+  --vst-tracking: 0.1em;
+  --vst-gap-bloque: calc(var(--espacio-lg) - 6px);
+  /* Ritmo compartido de filas, controles y paneles (antes repetido en cada hoja). */
+  --vst-gap-fila: calc(var(--espacio-sm) - 2px);
+  --vst-padding-panel: calc(var(--espacio-sm) + var(--espacio-xs));
+  --vst-alto-control: 26px;
+  --vst-ancho-estrecho: 320px;
+  --vst-ancho-medio: 420px;
+  --vst-ancho-ancho: 560px;
+}

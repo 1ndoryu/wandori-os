@@ -1,5 +1,5 @@
 /* wandori.os — Configuración (panel de control)
- * App del estilo VST (el scope data-estilo="vst" vive en estilo-vst.css).
+ * App del estilo VST (el scope data-estilo="vst" lo aplica el shell).
  * Aquí solo van el layout y los controles propios de Configuración. */
 
 @layer components {
@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: var(--vst-gap-bloque);
   width: 100%;
-  max-width: 420px;
+  max-width: var(--vst-ancho-medio);
   margin: 0 auto;
   padding-bottom: var(--espacio-lg);
 }
@@ -41,7 +41,7 @@
 .control-panel__wallpaper {
   display: flex;
   align-items: stretch;
-  gap: calc(var(--espacio-sm) - 2px);
+  gap: var(--vst-gap-fila);
   width: 100%;
 }
 

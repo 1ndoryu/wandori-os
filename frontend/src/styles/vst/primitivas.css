@@ -1,0 +1,247 @@
+/* wandori.os — Primitivas VST
+ * Controles reutilizables dentro del scope: boton, checkbox, slider, selector
+ * segmentado, pestanas segmentadas y boton de quitar fila. */
+
+@layer components {
+
+/* === BOTON === */
+[data-estilo='vst'] .boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+  letter-spacing: var(--vst-tracking);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+[data-estilo='vst'] .boton:focus-visible,
+[data-estilo='vst'] .vst-campo__opcion:focus-visible,
+[data-estilo='vst'] .barra-tabs__tab:focus-visible {
+  outline: 1px solid var(--sistema-texto);
+  outline-offset: 1px;
+}
+
+/* === CAMPOS DE FORMULARIO === */
+[data-estilo='vst'] .campo-entrada,
+[data-estilo='vst'] .campo-textarea {
+  padding: var(--vst-gap-fila) var(--espacio-sm);
+  border: var(--sistema-borde);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  line-height: var(--linea-altura);
+}
+
+[data-estilo='vst'] .campo-textarea {
+  min-height: 96px;
+  padding: var(--espacio-sm);
+}
+
+[data-estilo='vst'] .campo-select {
+  padding: var(--espacio-sm) calc(var(--espacio-md) + var(--espacio-xs)) var(--espacio-sm) var(--espacio-sm);
+  border: var(--sistema-borde);
+  border-radius: 0;
+  background-color: transparent;
+  color: inherit;
+  line-height: normal;
+}
+
+[data-estilo='vst'] .campo-entrada:focus,
+[data-estilo='vst'] .campo-select:focus-visible {
+  border-width: 2px;
+}
+
+/* === CHECKBOX MAC 1-BIT === */
+[data-estilo='vst'] .checkbox-personalizado {
+  position: relative;
+  gap: var(--vst-gap-fila);
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+}
+
+/* Primera letra en mayuscula tambien en las etiquetas de checkbox (el texto
+ * vive en un span porque ::first-letter no aplica a contenedores flex). */
+[data-estilo='vst'] .checkbox-personalizado__texto::first-letter {
+  text-transform: uppercase;
+}
+
+/* Input nativo oculto pero funcional; la caja con borde y la marca Check del
+ * conjunto activo (Mac 1-Bit) los dibuja el envoltorio visible. */
+[data-estilo='vst'] .checkbox-personalizado input[type='checkbox'] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  opacity: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+[data-estilo='vst'] .checkbox-personalizado input[type='checkbox']:checked::after {
+  content: none;
+}
+
+[data-estilo='vst'] .checkbox-personalizado__marca {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border: var(--sistema-borde);
+  color: var(--sistema-texto);
+  background: transparent;
+}
+
+[data-estilo='vst'] .checkbox-personalizado__marca svg {
+  display: none;
+  width: 16px;
+  height: 16px;
+}
+
+[data-estilo='vst'] .checkbox-personalizado input:checked + .checkbox-personalizado__marca svg {
+  display: block;
+}
+
+[data-estilo='vst'] .checkbox-personalizado input:focus-visible + .checkbox-personalizado__marca {
+  outline: 1px solid var(--sistema-texto);
+  outline-offset: 1px;
+}
+
+/* Boton de quitar fila (X): caja cuadrada con el icono X del conjunto activo. */
+[data-estilo='vst'] .enlace-quitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--vst-alto-control);
+  width: var(--vst-alto-control);
+  align-self: stretch;
+  padding: 0;
+}
+
+[data-estilo='vst'] .enlace-quitar svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* === SLIDER === */
+[data-estilo='vst'] .slider-header {
+  justify-content: space-between;
+}
+
+[data-estilo='vst'] .slider-valor {
+  margin-left: 0;
+  color: var(--sistema-texto-secundario);
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+}
+
+/* === CAMPO ETIQUETA + VALOR === */
+[data-estilo='vst'] .vst-campo,
+[data-estilo='vst'] .preferences-panel__selector {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--vst-gap-fila);
+}
+
+[data-estilo='vst'] .vst-campo__cabecera,
+[data-estilo='vst'] .preferences-panel__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--vst-gap-fila);
+  width: 100%;
+}
+
+[data-estilo='vst'] .vst-campo__etiqueta,
+[data-estilo='vst'] .preferences-panel__etiqueta {
+  display: inline-block;
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+  letter-spacing: var(--vst-tracking);
+  text-transform: uppercase;
+}
+
+[data-estilo='vst'] .vst-campo__valor,
+[data-estilo='vst'] .preferences-panel__valor {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+  color: var(--sistema-texto-secundario);
+  letter-spacing: var(--vst-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* === SELECTOR SEGMENTADO (tema, fuente, iconos) === */
+[data-estilo='vst'] .vst-segmentado,
+[data-estilo='vst'] .preferences-panel__temas {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+[data-estilo='vst'] .vst-segmentado__opcion,
+[data-estilo='vst'] .preferences-panel__tema {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 calc(var(--espacio-sm) + var(--espacio-xs));
+  min-height: var(--vst-alto-control);
+  border: var(--sistema-borde);
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+  letter-spacing: var(--vst-tracking);
+  text-transform: uppercase;
+}
+
+/* Sin borde izquierdo en los siguientes: la linea divisoria es solo el
+ * borde derecho del anterior (con solape se veian dos lineas). */
+[data-estilo='vst'] .vst-segmentado__opcion + .vst-segmentado__opcion,
+[data-estilo='vst'] .preferences-panel__tema + .preferences-panel__tema {
+  border-left: 0;
+}
+
+[data-estilo='vst'] .vst-segmentado__opcion[aria-pressed='true'],
+[data-estilo='vst'] .preferences-panel__tema[aria-pressed='true'] {
+  background: var(--sistema-texto);
+  color: var(--sistema-superficie);
+}
+
+/* === PESTANAS SEGMENTADAS (Admin, Estadisticas y futuras apps VST) === */
+[data-estilo='vst'] .barra-tabs {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0;
+}
+
+[data-estilo='vst'] .barra-tabs .barra-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-xs) calc(var(--espacio-sm) + var(--espacio-xs));
+  border: var(--sistema-borde);
+  opacity: 1;
+  line-height: normal;
+}
+
+[data-estilo='vst'] .barra-tabs .barra-tabs__tab + .barra-tabs__tab {
+  border-left: 0;
+}
+
+[data-estilo='vst'] .barra-tabs .barra-tabs__tab--activa {
+  background: var(--sistema-texto);
+  color: var(--sistema-superficie);
+}
+
+} /* @layer components */
