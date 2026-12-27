@@ -204,6 +204,8 @@
   text-transform: uppercase;
   /* Separacion entre letras: sin esto las mayusculas se ven pegadas. */
   letter-spacing: 0.1em;
+  /* Fuente de los VST (prueba pedida por la usuaria). */
+  font-family: var(--fuente-vst);
 }
 
 /* Sin iconos en los botones de Cuenta (prueba pedida por la usuaria):

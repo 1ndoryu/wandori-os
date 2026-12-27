@@ -22,6 +22,17 @@
   font-display: swap;
 }
 
+/* Departure Mono: la fuente de los VST (plugin-base). El woff2 ya vive en
+ * public/fonts/ (licencia en DepartureMono-LICENSE.txt). */
+@font-face {
+  /* sentinela-ok(css-valor-hardcoded): @font-face exige el nombre literal de la familia; el uso va por --fuente-vst. */
+  font-family: 'Departure Mono';
+  src: url('/fonts/DepartureMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'MEK Sans';
   src: url('/fonts/MEKSans-Regular.woff2') format('woff2'),
@@ -97,6 +108,8 @@
   --sistema-superficie: var(--sistema-fondo);
   --sistema-texto: var(--color-seleccion);
   --fuente-sistema: 'Dosage Grotesk', 'MEK Sans', 'JetBrains Mono', ui-monospace, sans-serif;
+  /* Fuente de los VST (Departure Mono): prueba en los botones de Cuenta. */
+  --fuente-vst: 'Departure Mono', ui-monospace, Consolas, monospace;
   --fuente-sistema-pixel: var(--fuente-texto);
   --sistema-texto-tamano: var(--redes-size);
   --sistema-barra-alto: 34px;
