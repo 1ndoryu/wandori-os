@@ -18,7 +18,8 @@ describe('account-view', () => {
     const { element } = mount();
 
     expect(element.getAttribute('aria-label')).toBe('Cuenta');
-    expect(element.querySelector('.account-app__title')?.textContent).toBe('cuenta');
+    expect(element.querySelector('.account-app__title')).toBeNull();
+    expect(element.querySelector('.account-app__message')).toBeNull();
     expect(element.querySelector('input[type="email"]')).not.toBeNull();
     expect(element.querySelector('input[type="password"]')).not.toBeNull();
     expect(element.querySelector('[aria-label="Crear cuenta"]')).not.toBeNull();
@@ -78,7 +79,7 @@ describe('account-view', () => {
     element.querySelector<HTMLButtonElement>('.account-app__submit')?.click();
 
     await vi.waitFor(() => expect(login).toHaveBeenCalledWith('user@example.com', 'secret'));
-    await vi.waitFor(() => expect(element.textContent).toContain('código de verificación'));
+    await vi.waitFor(() => expect(element.querySelector('input[placeholder="000000"]')).not.toBeNull());
 
     const code = element.querySelector<HTMLInputElement>('input');
     if (!code) throw new Error('campo de código no montado');

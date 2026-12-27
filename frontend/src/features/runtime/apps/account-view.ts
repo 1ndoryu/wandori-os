@@ -299,8 +299,7 @@ function renderGuestMode(ctx: GuestContext): void {
   const { state, container } = ctx;
   container.replaceChildren();
   const copy = GUEST_COPY[state.mode];
-  const title = createEl('h1', { className: 'account-app__title', textContent: copy.title });
-  const message = createEl('p', { className: 'account-app__message', textContent: copy.message });
+  /* Sin textos de cabecera sobre el formulario (pedido de la usuaria). */
   const fields = buildGuestFields(state.mode);
   const feedback = createEl('p', {
     className: 'account-app__feedback',
@@ -324,7 +323,7 @@ function renderGuestMode(ctx: GuestContext): void {
   form.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') submit.click();
   });
-  container.append(title, message, form, createGuestActions(ctx));
+  container.append(form, createGuestActions(ctx));
 }
 
 function renderGuest(container: HTMLElement): void {
