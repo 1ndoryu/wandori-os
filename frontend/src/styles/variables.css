@@ -40,7 +40,7 @@
   --color-principal: #f97316;
   --color-fondo: #dcdcdc;
   --color-texto: #1d1a19;
-  --color-sidebar-fondo: #f3f2e4;
+  --color-sidebar-fondo: #ffffff;
   --color-sidebar-texto: #1d1a19;
   --color-borde: var(--color-texto);
   --color-texto-secundario: #555555;
@@ -49,7 +49,7 @@
   --color-seleccion: var(--color-borde);
   /* Desacoplado del sidebar: el texto de selección sigue blanco aunque el
    * aside sea claro con texto negro (antes resolvía vía --color-sidebar-texto). */
-  --color-seleccion-texto: #f3f2e4;
+  --color-seleccion-texto: #ffffff;
   /* [018A-72] Flecha del .campo-select como token: un data URI no puede
    * usar currentColor, así que vive aquí y se invierte en el scope oscuro
    * del OS (blanco). */
