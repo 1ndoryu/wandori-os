@@ -260,10 +260,11 @@
   margin: 0;
 }
 
-/* Sin hueco entre ENTRAR y los botones de abajo: se cancela con margen
- * el gap (espacio-lg - 2px) que .account-app pone entre el form y el pie. */
+/* Gap pequeno entre ENTRAR y los botones de abajo: se cancela con margen
+ * casi todo el gap (espacio-lg - 2px) de .account-app y queda el del
+ * token sm - 2px (6px). */
 .account-app .account-app__actions {
-  margin-top: calc((var(--espacio-lg) - 2px) * -1);
+  margin-top: calc((var(--espacio-sm) - 2px) - (var(--espacio-lg) - 2px));
 }
 
 .account-app__status {
