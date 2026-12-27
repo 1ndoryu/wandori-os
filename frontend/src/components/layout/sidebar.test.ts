@@ -4,8 +4,10 @@
  * y hasta que haya contenido las listas quedan vacías. Sin reproductor
  * en el aside; el pie lleva los selectores de tema e idioma, por diseño. */
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSidebar } from './sidebar';
+import { ArticleService } from '../../services';
+import { publishArticleEditorSaved } from '../../features/runtime/events/article-editor-events';
 import { getLocale, setLocale } from '../../features/i18n/locale-store';
 import { themeStore } from '../../features/runtime/sync/theme-store';
 import '../../features/runtime/apps/app-registration-vst';
@@ -142,6 +144,29 @@ describe('sidebar', () => {
     opcionIngles?.click();
     expect(getLocale()).toBe('en');
     expect(menuIdioma?.hidden).toBe(true);
+  });
+
+
+  it('muestra en Blog los artículos publicados y se actualiza al guardar o publicar', async () => {
+    const listSpy = vi.spyOn(ArticleService, 'list')
+      .mockResolvedValueOnce({ items: [], total: 0, page: 1, per_page: 50 } as never)
+      .mockResolvedValue({
+        items: [{
+          id: 'a1', title: 'Artículo publicado', slug: 'articulo-publicado',
+          excerpt: '', content: {}, status: 'published', is_pinned: false,
+          published_at: '2026-12-27T00:00:00Z', created_at: '2026-12-27T00:00:00Z',
+          updated_at: '2026-12-27T00:00:00Z', trashed: false,
+        }],
+        total: 1, page: 1, per_page: 50,
+      } as never);
+    const raiz = montar();
+    await vi.waitFor(() => expect(listSpy).toHaveBeenCalledTimes(1));
+    expect(itemsConTexto(raiz, 'Artículo publicado')).toHaveLength(0);
+
+    publishArticleEditorSaved({ articleId: 'a1', operation: 'updated' });
+    await vi.waitFor(() => expect(itemsConTexto(raiz, 'Artículo publicado')).toHaveLength(1));
+    expect(raiz.querySelector('a[href="/article/articulo-publicado"]')?.textContent).toBe('Artículo publicado');
+    listSpy.mockRestore();
   });
 
   it('contraer cierra las 4 categorías y expandir las vuelve a abrir', () => {

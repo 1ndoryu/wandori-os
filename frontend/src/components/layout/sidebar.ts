@@ -18,17 +18,13 @@ import { themeStore, type ThemeMode } from '../../features/runtime/sync/theme-st
 import { translate, type UiTextKey } from '../../features/i18n/dictionary';
 import { siteConfig } from '../../store';
 import { sidebarBioText } from '../../features/about/about-content';
+import { subscribeArticleEditorSaved } from '../../features/runtime/events/article-editor-events';
 import {
   CONTENIDO_VACIO,
   cargarContenidoAside,
   type ContenidoAside,
   type ElementoAside,
 } from './sidebar-content';
-
-/** Compatibilidad: admin-articles lo importaba para invalidar la caché de
- * artículos del aside. Las entradas de artículos ya no se pintan aquí,
- * así que no queda nada que invalidar. */
-export function clearArticleCache(): void {}
 
 const TOPE_LISTA = 6;
 
@@ -453,13 +449,31 @@ export function createSidebar(): HTMLElement {
 
   renderizar(getCurrentPath());
   /* Contenido real: al resolver, se re-renderiza con lo ya publicado
-   * (si una fuente falla, su lista queda vacía). */
-  void cargarContenidoAside()
-    .then((cargado) => {
-      contenido = cargado;
-      renderizar(getCurrentPath());
-    })
-    .catch(() => renderizar(getCurrentPath()));
+   * (si una fuente falla, su lista queda vacía). Las respuestas viejas se
+   * descartan si llega otra recarga antes. */
+  let recargaSeq = 0;
+  function recargarContenido(): void {
+    const seq = ++recargaSeq;
+    void cargarContenidoAside()
+      .then((cargado) => {
+        if (seq !== recargaSeq) return;
+        contenido = cargado;
+        renderizar(getCurrentPath());
+      })
+      .catch(() => {
+        if (seq === recargaSeq) renderizar(getCurrentPath());
+      });
+  }
+  recargarContenido();
+  /* Los artículos publicados/eliminados desde Admin o el editor se reflejan
+   * en Blog sin recargar la página. El oyente se da de baja al desmontar. */
+  const desuscribirArticulos = subscribeArticleEditorSaved(() => {
+    if (!sidebar.isConnected) {
+      desuscribirArticulos();
+      return;
+    }
+    recargarContenido();
+  });
   onNavigate((path) => renderizar(path));
   /* El toggle de idioma vivirá fuera del aside: al cambiar el store, el
    * aside se re-renderiza con los textos del nuevo locale. */

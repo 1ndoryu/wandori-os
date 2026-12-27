@@ -23,9 +23,13 @@ import type {
 } from '../api/types';
 
 export const ArticleService = {
-  /** Listar artículos públicos con paginación. */
+  /** Listar artículos públicos con paginación. El endpoint cachea 60 s en
+   * el navegador; el aside necesita ver al instante publicar/despublicar. */
   async list(page = 1, perPage = 10): Promise<PaginatedArticles> {
-    const response = await listArticles({ page, per_page: perPage });
+    const response = await listArticles(
+      { page, per_page: perPage },
+      { cache: 'no-store' },
+    );
     return unwrapGeneratedResponse<PaginatedArticles>(response, [200]);
   },
 

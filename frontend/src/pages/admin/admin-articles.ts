@@ -3,7 +3,6 @@
  * [297A-14] El Admin no contiene ventanas ni el editor Tiptap. */
 
 import { ArticleService } from '../../services';
-import { clearArticleCache } from '../../components/layout/sidebar';
 import { createEl } from '../../utils/dom';
 import { publishArticleEditorSaved, subscribeArticleEditorSaved } from '../../features/runtime/events/article-editor-events';
 import { showToast } from '../../components/ui/toast';
@@ -49,7 +48,6 @@ const articleList = createAdminList<Article>({
   deleteToast: 'articulo eliminado',
   load: async () => (await ArticleService.listByStatus('all')).items,
   subscribe: subscribeArticleEditorSaved,
-  onEvent: () => { clearArticleCache(); },
   renderInfo: articleInfo,
   onEdit: (article) => openEditorDeferred(article),
   onDelete: (article) => ArticleService.delete(article.id),
@@ -57,7 +55,6 @@ const articleList = createAdminList<Article>({
     /* [028A-12] El borrado es soft delete: notifica al canal de dominio para
      * que article-notas-sync retire el nodo del escritorio (tombstone). */
     publishArticleEditorSaved({ articleId: article.id, operation: 'deleted' });
-    clearArticleCache();
   },
   handledByEvent: true,
 });
