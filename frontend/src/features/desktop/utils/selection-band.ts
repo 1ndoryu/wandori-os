@@ -42,6 +42,7 @@ interface BandState {
   startX: number;
   startY: number;
   additive: boolean;
+  pointerId: number;
   moved: boolean;
   active: boolean;
   currentHits: Set<HTMLElement>;
@@ -98,6 +99,8 @@ function updateBandGeometry(state: BandState, clientX: number, clientY: number):
 
 function handleBandPointerMove(state: BandState, e: PointerEvent): void {
   if (!state.active) return;
+  // Si el contenedor se reconstruyo a mitad del gesto, la banda quedo fuera del DOM: se reancla.
+  if (state.bandEl && !state.bandEl.isConnected) state.container.appendChild(state.bandEl);
   /* [058A-4 fix] Suprime el gesto nativo de scroll mientras se arrastra la
    * banda (la pulsación prolongada sobre el fondo no debe desplazar el
    * scroll container del Finder). */
@@ -128,6 +131,7 @@ function finishBandGesture(state: BandState): void {
   document.body.classList.remove('desktop-band-active');
   state.removeWindowListeners?.();
   state.removeWindowListeners = null;
+  try { state.container.releasePointerCapture(state.pointerId); } catch (err) { console.warn('[selection-band] releasePointerCapture sin captura activa', err); }
   if (!state.moved) {
     /* Clic simple sobre el fondo: sin banda, se limpia la selección. */
     clearBandFeedback(state);
@@ -152,6 +156,9 @@ function beginBandGesture(state: BandState, e: PointerEvent): void {
   state.startX = e.clientX;
   state.startY = e.clientY;
   state.additive = e.ctrlKey || e.metaKey;
+  state.pointerId = e.pointerId;
+  // Captura del puntero: los movimientos siguen llegando aunque pase sobre items u otras ventanas.
+  try { state.container.setPointerCapture(e.pointerId); } catch (err) { console.warn('[selection-band] setPointerCapture no disponible', err); }
   state.bandEl = createEl('div', { className: state.bandClass });
   state.container.appendChild(state.bandEl);
   /* Mientras dura el gesto, los iframes no se quedan el puntero: sin esto, al pasar sobre una
@@ -159,13 +166,14 @@ function beginBandGesture(state: BandState, e: PointerEvent): void {
   document.body.classList.add('desktop-band-active');
   const onMove = (ev: PointerEvent): void => { handleBandPointerMove(state, ev); };
   const onUp = (): void => { finishBandGesture(state); };
-  window.addEventListener('pointermove', onMove);
-  window.addEventListener('pointerup', onUp);
-  window.addEventListener('pointercancel', onUp);
+  // En captura: ningun stopPropagation del contenido puede dejar la banda sorda.
+  window.addEventListener('pointermove', onMove, true);
+  window.addEventListener('pointerup', onUp, true);
+  window.addEventListener('pointercancel', onUp, true);
   state.removeWindowListeners = () => {
-    window.removeEventListener('pointermove', onMove);
-    window.removeEventListener('pointerup', onUp);
-    window.removeEventListener('pointercancel', onUp);
+    window.removeEventListener('pointermove', onMove, true);
+    window.removeEventListener('pointerup', onUp, true);
+    window.removeEventListener('pointercancel', onUp, true);
   };
 }
 
@@ -187,6 +195,7 @@ export function enableSelectionBand(options: SelectionBandOptions): () => void {
     startX: 0,
     startY: 0,
     additive: false,
+    pointerId: -1,
     moved: false,
     active: false,
     currentHits: new Set<HTMLElement>(),
