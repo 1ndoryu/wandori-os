@@ -105,7 +105,8 @@
   --sistema-tarea-ancho-mobile: 132px;
   --sistema-menu-contexto-ancho: var(--sistema-tarea-ancho);
   --sistema-menu-contexto-submenu-ancho: 280px;
-  --sistema-menu-contexto-texto-tamano: var(--tamano-pequeno);
+  /* +1px sobre --tamano-pequeno (11px -> 12px) por peticion de la usuaria. */
+  --sistema-menu-contexto-texto-tamano: calc(var(--tamano-pequeno) + 1px);
   --sistema-finder-ancho: 620px;
   --sistema-finder-alto: 500px;
   --sistema-finder-documento-tamano: 48px;
