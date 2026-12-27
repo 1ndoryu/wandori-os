@@ -156,6 +156,10 @@
  * translúcido con --sistema-drop-target-fondo (misma receta que el drop target
  * de arrastre). Se posiciona respecto al contenedor que la contiene (el grid
  * debe ser su containing block: absolute o relative). */
+/* [058A-4] Durante la banda, los iframes no se quedan el puntero: el movimiento sobre una
+ * ventana VST debe seguir llegando al documento del OS para que la banda no se congele. */
+body.desktop-band-active iframe { pointer-events: none; }
+
 .desktop-selection-band {
   position: absolute;
   z-index: 3;

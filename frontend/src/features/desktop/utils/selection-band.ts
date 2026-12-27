@@ -125,6 +125,7 @@ function computeFinalBandHits(state: BandState): string[] {
 function finishBandGesture(state: BandState): void {
   if (!state.active) return;
   state.active = false;
+  document.body.classList.remove('desktop-band-active');
   state.removeWindowListeners?.();
   state.removeWindowListeners = null;
   if (!state.moved) {
@@ -153,6 +154,9 @@ function beginBandGesture(state: BandState, e: PointerEvent): void {
   state.additive = e.ctrlKey || e.metaKey;
   state.bandEl = createEl('div', { className: state.bandClass });
   state.container.appendChild(state.bandEl);
+  /* Mientras dura el gesto, los iframes no se quedan el puntero: sin esto, al pasar sobre una
+   * ventana VST encima los pointermove dejan de llegar a este documento y la banda se congela. */
+  document.body.classList.add('desktop-band-active');
   const onMove = (ev: PointerEvent): void => { handleBandPointerMove(state, ev); };
   const onUp = (): void => { finishBandGesture(state); };
   window.addEventListener('pointermove', onMove);
@@ -194,6 +198,7 @@ export function enableSelectionBand(options: SelectionBandOptions): () => void {
     container.removeEventListener('pointerdown', onPointerDown);
     if (state.active) {
       state.active = false;
+      document.body.classList.remove('desktop-band-active');
       state.removeWindowListeners?.();
       state.removeWindowListeners = null;
     }
