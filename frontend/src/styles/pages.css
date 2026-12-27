@@ -162,11 +162,19 @@
 }
 
 /* === CUENTA === */
+/* Formulario de Cuenta centrado en vertical en su ventana (en horizontal
+ * ya lo centraba el margin auto con max-width). */
+.desktop-window__body--padded:has(> .account-app) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .account-app {
   display: flex;
   flex-direction: column;
-  /* -4px de gap (prueba de densidad; los de botones no se tocan). */
-  gap: calc(var(--espacio-lg) - 4px);
+  /* -6px de gap (prueba de densidad; los de botones no se tocan). */
+  gap: calc(var(--espacio-lg) - 6px);
   max-width: 360px;
   margin: 0 auto;
 }
@@ -206,7 +214,7 @@
 .account-app__form {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--espacio-lg) - 4px);
+  gap: calc(var(--espacio-lg) - 6px);
 }
 
 /* Especificidad de contenedor: debe ganar el gap a la regla de superficie
@@ -283,7 +291,7 @@
  * casi todo el gap (espacio-lg - 2px) de .account-app y queda el del
  * token sm - 2px (6px). */
 .account-app .account-app__actions {
-  margin-top: calc((var(--espacio-sm) - 2px) - (var(--espacio-lg) - 4px));
+  margin-top: calc((var(--espacio-sm) - 2px) - (var(--espacio-lg) - 6px));
 }
 
 .account-app__status {
