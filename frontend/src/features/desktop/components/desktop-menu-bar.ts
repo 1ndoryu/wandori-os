@@ -280,7 +280,9 @@ function createSettingsEntry(controller: MenuController): HTMLElement {
   const settingsButton = createMenuLabel('Configuración');
   settingsButton.addEventListener('click', () => {
     controller.close();
-    void openAppWindow('settings');
+    /* 'settings' exige sesion (requires 'authenticated') y openAppWindow
+     * deniega en silencio sin ella: sin sesion, a la cuenta (login). */
+    void openAppWindow(authStore.get().isAuthenticated ? 'settings' : 'account');
   });
   return createEl('div', { className: 'desktop-menu-bar__entry' }, settingsButton);
 }
