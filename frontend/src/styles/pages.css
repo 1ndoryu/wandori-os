@@ -185,30 +185,6 @@
   gap: var(--espacio-lg);
 }
 
-/* === ESTADÍSTICAS === */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: var(--espacio-md);
-  margin-bottom: var(--espacio-lg);
-}
-
-.stats-item {
-  border: var(--borde);
-  padding: var(--espacio-md);
-}
-
-.stats-valor {
-  font-family: var(--fuente-titulo);
-  font-size: var(--tamano-titulo);
-}
-
-.stats-etiqueta {
-  font-size: var(--tamano-pequeno);
-  color: var(--color-texto-secundario);
-  text-transform: lowercase;
-}
-
 /* === CHECKOUT SUCCESS/CANCEL === */
 .checkout-resultado {
   display: flex;
@@ -246,10 +222,6 @@
 /* === RESPONSIVE === */
 @media (max-width: 768px) {
   .galeria-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .stats-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }

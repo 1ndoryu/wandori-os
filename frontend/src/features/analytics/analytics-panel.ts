@@ -1,8 +1,9 @@
 /* wandori.os — Estadísticas como programa del OS
- * Una sola carga de datos alimenta cinco vistas. La UI no inventa métricas:
- * cuando el backend aún no entrega una dimensión, muestra estado vacío. */
+ * Tres vistas reales con los datos de AnalyticsService.getStats():
+ * resumen (métricas), contenido (top artículos) y actividad (últimos eventos).
+ * Sin pestañas ni textos para dimensiones que el backend no entrega. */
 
-import { Download} from 'lucide';
+import { Download } from 'lucide';
 import { crearIcono as createElement } from '../../components/ui/icons/crear-icono';
 import { AnalyticsService } from '../../services';
 import type { AnalyticsStats } from '../../api/types';
@@ -10,20 +11,33 @@ import { createTabs } from '../../components/ui/tabs';
 import { createVacio } from '../../components/ui/empty-state';
 import { createEl } from '../../utils/dom';
 
-type PanelId = 'overview' | 'content' | 'os' | 'commerce' | 'reliability';
+type PanelId = 'resumen' | 'contenido' | 'actividad';
+
+const ETIQUETAS_EVENTO: Record<string, string> = {
+  page_view: 'vista de página',
+  click: 'clic',
+  download: 'descarga',
+  purchase: 'compra',
+  app: 'app abierta',
+  window: 'ventana',
+  error: 'error',
+  publish: 'publicación',
+  theme: 'tema',
+  copy: 'copia',
+};
 
 function metricGrid(stats: AnalyticsStats): HTMLElement {
-  const grid = createEl('div', { className: 'stats-grid' });
+  const grid = createEl('div', { className: 'estadisticas-grid' });
   const metrics = [
-    [stats.total_page_views, 'page views'],
-    [stats.total_clicks, 'clicks'],
+    [stats.total_page_views, 'páginas vistas'],
+    [stats.total_clicks, 'clics'],
     [stats.total_downloads, 'descargas'],
     [stats.total_purchases, 'compras'],
   ] as const;
   for (const [value, label] of metrics) {
-    grid.appendChild(createEl('div', { className: 'stats-item' },
-      createEl('div', { className: 'stats-valor', textContent: String(value) }),
-      createEl('div', { className: 'stats-etiqueta', textContent: label }),
+    grid.appendChild(createEl('div', { className: 'estadisticas-item' },
+      createEl('div', { className: 'estadisticas-valor', textContent: String(value) }),
+      createEl('div', { className: 'estadisticas-etiqueta', textContent: label }),
     ));
   }
   return grid;
@@ -31,60 +45,58 @@ function metricGrid(stats: AnalyticsStats): HTMLElement {
 
 function renderPanel(panel: HTMLElement, id: PanelId, stats: AnalyticsStats): void {
   panel.replaceChildren();
-  if (id === 'overview') {
+  if (id === 'resumen') {
     panel.appendChild(metricGrid(stats));
     return;
   }
-  if (id === 'content') {
-    panel.appendChild(createEl('h3', { textContent: 'Artículos más vistos' }));
+  if (id === 'contenido') {
+    panel.appendChild(createEl('h3', { textContent: 'artículos más vistos' }));
     if (stats.top_articles.length === 0) {
-      panel.appendChild(createVacio('No hay datos de contenido.'));
+      panel.appendChild(createVacio('no hay artículos con visitas.'));
       return;
     }
     for (const article of stats.top_articles) {
-      panel.appendChild(createEl('div', { className: 'admin-item' },
+      panel.appendChild(createEl('div', { className: 'estadisticas-fila' },
         createEl('span', { textContent: article.title }),
-        createEl('span', { textContent: `${article.views} views` }),
+        createEl('span', { className: 'estadisticas-fila__meta', textContent: `${article.views} vistas` }),
       ));
     }
     return;
   }
-  if (id === 'commerce') {
-    panel.appendChild(createEl('h3', { textContent: 'Comercio' }));
-    panel.appendChild(createEl('p', { textContent: `Compras registradas: ${stats.total_purchases}` }));
+  panel.appendChild(createEl('h3', { textContent: 'actividad reciente' }));
+  if (stats.recent_events.length === 0) {
+    panel.appendChild(createVacio('no hay actividad reciente.'));
     return;
   }
-  if (id === 'os') {
-    panel.appendChild(createEl('h3', { textContent: 'Actividad del OS' }));
-    if (stats.recent_events.length === 0) {
-      panel.appendChild(createVacio('No hay actividad reciente.'));
-      return;
-    }
-    for (const event of stats.recent_events) {
-      panel.appendChild(createEl('div', { className: 'admin-item' },
-        createEl('span', { textContent: event.event_type }),
-        createEl('time', { textContent: new Date(event.created_at).toLocaleString('es') }),
-      ));
-    }
-    return;
+  for (const event of stats.recent_events) {
+    const etiqueta = ETIQUETAS_EVENTO[event.event_type] ?? event.event_type;
+    const detalle = event.target_type ? `${etiqueta} · ${event.target_type}` : etiqueta;
+    panel.appendChild(createEl('div', { className: 'estadisticas-fila' },
+      createEl('span', { textContent: detalle }),
+      createEl('time', {
+        className: 'estadisticas-fila__meta',
+        textContent: new Date(event.created_at).toLocaleString('es'),
+      }),
+    ));
   }
-  panel.appendChild(createVacio('No hay datos de fiabilidad disponibles.'));
 }
 
-export function createAnalyticsPanel(signal?: AbortSignal): { element: HTMLElement; destroy: () => void } {
-  const root = createEl('div', { className: 'analyticsPanel' });
-  const panel = createEl('div', { className: 'analyticsPanel__contenido' });
-  const toolbar = createEl('div', { className: 'analyticsPanel__toolbar' });
-  /* [018A-67] Icono+texto: receta boton-con-icono (flex + SVG del token).
-   * Antes .boton a secas: la superficie inline-block rompía la línea y el
-   * SVG de 24px desbordaba, igual que el botón de subida de media. */
+export function createAnalyticsPanel(signal?: AbortSignal): { element: HTMLElement; actions: HTMLElement; destroy: () => void } {
+  const root = createEl('div', { className: 'analyticsPanel', 'data-estilo': 'vst' });
+  /* La exportación vive en la franja de acciones de la ventana (como Admin). */
+  const actionsBar = createEl('div', { className: 'desktop-window__actions', 'data-estilo': 'vst' });
+  actionsBar.hidden = true;
   const exportButton = createEl('button', {
-    type: 'button', className: 'boton boton-con-icono', ariaLabel: 'Exportar estadísticas',
-  }, createElement(Download), createEl('span', { textContent: 'Exportar' }));
-  toolbar.appendChild(exportButton);
-  root.append(toolbar, panel);
+    type: 'button', className: 'boton boton-con-icono', 'aria-label': 'exportar estadísticas',
+  }, createElement(Download), createEl('span', { textContent: 'exportar' }));
+  exportButton.disabled = true;
+  actionsBar.appendChild(exportButton);
+
+  const panel = createEl('div', { className: 'analyticsPanel__contenido' });
+  panel.appendChild(createEl('p', { className: 'cargando', textContent: 'cargando…' }));
+
   let stats: AnalyticsStats | null = null;
-  let active: PanelId = 'overview';
+  let active: PanelId = 'resumen';
   let disposed = false;
 
   const render = (): void => {
@@ -93,35 +105,38 @@ export function createAnalyticsPanel(signal?: AbortSignal): { element: HTMLEleme
   };
   const tabs = createTabs({
     tabs: [
-      { id: 'overview', label: 'Overview' },
-      { id: 'content', label: 'Content' },
-      { id: 'os', label: 'OS' },
-      { id: 'commerce', label: 'Commerce' },
-      { id: 'reliability', label: 'Reliability' },
+      { id: 'resumen', label: 'resumen' },
+      { id: 'contenido', label: 'contenido' },
+      { id: 'actividad', label: 'actividad' },
     ],
     onSwitch: id => { active = id as PanelId; render(); },
   });
-  root.prepend(tabs.el);
+  root.append(tabs.el, panel);
 
   exportButton.addEventListener('click', () => {
     if (!stats) return;
     const blob = new Blob([JSON.stringify(stats, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = createEl('a', { href: url, download: 'wandorius-analytics.json' });
+    document.body.appendChild(link);
     link.click();
+    link.remove();
     URL.revokeObjectURL(url);
   });
 
   void AnalyticsService.getStats().then(value => {
     if (disposed || signal?.aborted) return;
     stats = value;
+    actionsBar.hidden = false;
+    exportButton.disabled = false;
     render();
   }).catch(() => {
-    if (!disposed && !signal?.aborted) panel.replaceChildren(createVacio('Error al cargar estadísticas.'));
+    if (!disposed && !signal?.aborted) panel.replaceChildren(createVacio('error al cargar estadísticas.'));
   });
 
   return {
     element: root,
+    actions: actionsBar,
     destroy: () => { disposed = true; },
   };
 }

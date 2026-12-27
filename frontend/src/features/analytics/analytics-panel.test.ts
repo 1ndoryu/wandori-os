@@ -8,7 +8,7 @@ const stats = {
   total_downloads: 2,
   total_purchases: 1,
   top_articles: [{ id: 'a', title: 'Artículo', views: 8 }],
-  recent_events: [{ event_type: 'app_opened', target_type: 'app', created_at: '2026-08-01T00:00:00Z' }],
+  recent_events: [{ event_type: 'app', target_type: 'app', created_at: '2026-08-01T00:00:00Z' }],
 };
 
 beforeEach(() => {
@@ -17,29 +17,52 @@ beforeEach(() => {
 });
 
 describe('analytics panel', () => {
-  it('carga Overview y permite cambiar de dimensión', async () => {
+  it('carga el resumen y permite cambiar a contenido y actividad', async () => {
     vi.spyOn(AnalyticsService, 'getStats').mockResolvedValue(stats);
     const view = createAnalyticsPanel();
     document.body.appendChild(view.element);
+    document.body.appendChild(view.actions);
     await Promise.resolve();
-    expect(view.element.textContent).toContain('page views');
+    expect(view.element.textContent).toContain('páginas vistas');
 
-    const contentTab = view.element.querySelector<HTMLButtonElement>('[role="tab"]');
-    expect(contentTab).not.toBeNull();
     const tabs = view.element.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    expect([...tabs].map(t => t.textContent)).toEqual(['resumen', 'contenido', 'actividad']);
     tabs[1]?.click();
-    expect(view.element.textContent).toContain('Artículos más vistos');
+    expect(view.element.textContent).toContain('artículos más vistos');
+    expect(view.element.textContent).toContain('8 vistas');
+    tabs[2]?.click();
+    expect(view.element.textContent).toContain('actividad reciente');
+    expect(view.element.textContent).toContain('app abierta · app');
     view.destroy();
   });
 
-  it('muestra estado vacío en Reliability sin inventar datos', async () => {
-    vi.spyOn(AnalyticsService, 'getStats').mockResolvedValue(stats);
+  it('muestra estados vacíos sin inventar datos y quita pestañas viejas', async () => {
+    vi.spyOn(AnalyticsService, 'getStats').mockResolvedValue({
+      ...stats, top_articles: [], recent_events: [],
+    });
     const view = createAnalyticsPanel();
     document.body.appendChild(view.element);
     await Promise.resolve();
     const tabs = view.element.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    tabs[4]?.click();
-    expect(view.element.textContent).toContain('No hay datos de fiabilidad');
+    expect(tabs).toHaveLength(3);
+    expect(view.element.textContent).not.toContain('fiabilidad');
+    tabs[1]?.click();
+    expect(view.element.textContent).toContain('no hay artículos con visitas.');
+    tabs[2]?.click();
+    expect(view.element.textContent).toContain('no hay actividad reciente.');
+    view.destroy();
+  });
+
+  it('la franja de acciones contiene exportar y se habilita al cargar', async () => {
+    vi.spyOn(AnalyticsService, 'getStats').mockResolvedValue(stats);
+    const view = createAnalyticsPanel();
+    const button = view.actions.querySelector<HTMLButtonElement>('button');
+    expect(button?.textContent).toContain('exportar');
+    expect(view.actions.hidden).toBe(true);
+    document.body.appendChild(view.element);
+    await Promise.resolve();
+    expect(view.actions.hidden).toBe(false);
+    expect(button?.disabled).toBe(false);
     view.destroy();
   });
 });

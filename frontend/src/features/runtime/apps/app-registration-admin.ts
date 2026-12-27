@@ -100,6 +100,7 @@ AppRegistry.registerLazy({
       const view = m.createAnalyticsPanel(ctx.signal);
       return {
         element: view.element,
+        actions: view.actions,
         destroy: () => { view.destroy(); dispatchEvent({ type: 'app_closed', appId: 'analytics' }); },
       };
     },

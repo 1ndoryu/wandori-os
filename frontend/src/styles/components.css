@@ -9,7 +9,7 @@
  * layer la cascada solo depende del orden de fuente para selectores de
  * IGUAL especificidad sobre el MISMO elemento, y los únicos overrides
  * cruzados (`.analyticsConsent .boton`, `.barra-tabs .boton`,
- * `.analyticsPanel__toolbar .boton`, `.slider-header .campo-etiqueta`)
+ * `.slider-header .campo-etiqueta`)
  * tienen especificidad MAYOR que la regla base, así que su posición no
  * importa. Dentro de cada módulo se conserva el orden relativo original
  * (p.ej. `.boton-con-icono` después de `.boton` en Button.css).
