@@ -194,7 +194,13 @@
   align-items: center;
   gap: var(--espacio-sm);
   align-self: flex-start;
-  text-decoration: underline;
+  text-decoration: none;
+}
+
+/* Primera letra del texto del boton en mayuscula (pedido de la usuaria). */
+.account-app__submit > span:last-child::first-letter,
+.account-app__action > span:last-child::first-letter {
+  text-transform: uppercase;
 }
 
 .account-app__submit:disabled {
