@@ -280,7 +280,7 @@
 [data-tema='analogico'] {
   color-scheme: light;
   --sistema-fondo: #e7e5df;
-  --sistema-borde: 1px solid #a3a29e; /* tinta-borde de los VST aclarada al 50% (prueba) */
+  --sistema-borde: 1px solid #75736e; /* punto medio entre #47443d y #a3a29e (prueba) */
   --sistema-borde-doble: var(--sistema-borde); /* alias como en claro ([308A-6] en :root) */
   --sistema-superficie: #f3f1ec; /* panel alto de los VST: chrome mas claro que el fondo */
   --sistema-texto: #1c1b18;
@@ -302,7 +302,7 @@
   --color-sidebar-texto: #1c1b18;
   --color-texto-secundario: #5a564e;
   --color-texto-deshabilitado: rgba(28, 27, 24, 0.45);
-  --color-borde: #a3a29e;
+  --color-borde: #75736e;
 }
 
 [data-tema='analogico'] .desktop-windows-container .desktop-window,
@@ -311,7 +311,7 @@
   --color-texto: #1c1b18;
   --color-texto-secundario: #5a564e;
   --color-texto-deshabilitado: rgba(28, 27, 24, 0.45);
-  --color-borde: #a3a29e;
+  --color-borde: #75736e;
   --borde: 1px solid var(--color-borde);
   --color-select-flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%231c1b18' stroke-width='1' fill='none'/%3E%3C/svg%3E");
   --color-seleccion: var(--color-borde);
