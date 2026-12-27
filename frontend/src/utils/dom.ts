@@ -33,6 +33,8 @@ export interface FormAttrs {
   rows?: string;
   accept?: string;
   disabled?: string;
+  /** Etiqueta asociada: se aplica como atributo `for`. */
+  htmlFor?: string;
 }
 
 /** Atributos de multimedia. */
@@ -61,6 +63,8 @@ export interface AriaAttrs {
   ariaModal?: string;
   'aria-labelledby'?: string;
   ariaLabelledby?: string;
+  'aria-controls'?: string;
+  ariaControls?: string;
 }
 
 /** Atributos data-* dinámicos. */
@@ -125,6 +129,7 @@ function applyAttrs(el: HTMLElement, attrs: DomAttrs): void {
   if (attrs.step !== undefined) el.setAttribute('step', attrs.step);
   if (attrs.rows !== undefined) el.setAttribute('rows', attrs.rows);
   if (attrs.accept !== undefined) el.setAttribute('accept', attrs.accept);
+  if (attrs.htmlFor) el.setAttribute('for', attrs.htmlFor);
 
   /* Soportar kebab-case y camelCase para aria-* */
   setAttr(el, 'aria-label', attrs['aria-label'] ?? attrs.ariaLabel);
@@ -134,6 +139,7 @@ function applyAttrs(el: HTMLElement, attrs: DomAttrs): void {
   setAttr(el, 'aria-hidden', attrs['aria-hidden'] ?? attrs.ariaHidden);
   setAttr(el, 'aria-modal', attrs['aria-modal'] ?? attrs.ariaModal);
   setAttr(el, 'aria-labelledby', attrs['aria-labelledby'] ?? attrs.ariaLabelledby);
+  setAttr(el, 'aria-controls', attrs['aria-controls'] ?? attrs.ariaControls);
 
   if (attrs['role']) el.setAttribute('role', attrs['role']);
   if (attrs['title']) el.setAttribute('title', attrs['title']);

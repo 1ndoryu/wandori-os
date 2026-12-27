@@ -107,7 +107,8 @@ AppRegistry.register({
   requires: 'public',
   routePatterns: ['/login'],
   deepLink: createPathDeepLink('/login'),
-  layout: 'padded',
+  layout: 'centered',
+  estilo: 'vst',
   render: (ctx: RenderContext): MountedView => {
     dispatchEvent({ type: 'app_opened', appId: 'account' });
     const view = mountAccountView(ctx);

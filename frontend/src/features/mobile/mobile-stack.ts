@@ -14,7 +14,7 @@ export interface MobileStackEntry {
   readonly instanceId: string;
   readonly appId: string;
   readonly title: string;
-  readonly layout?: 'padded' | 'full-bleed';
+  readonly layout?: 'padded' | 'full-bleed' | 'centered';
   readonly params?: Readonly<Record<string, string>>;
   readonly view: MountedView;
   readonly controller: AbortController;
@@ -68,7 +68,7 @@ export async function openMobileView(
   view: MountedView,
   params?: Readonly<Record<string, string>>,
   singleton = false,
-  layout?: 'padded' | 'full-bleed',
+  layout?: 'padded' | 'full-bleed' | 'centered',
   controller: AbortController = new AbortController(),
 ): Promise<void> {
   const existingIndex = findExistingIndex(appId, params, singleton);

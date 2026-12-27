@@ -72,6 +72,16 @@ describe('Account app registration', () => {
     expect(library?.routePatterns).toBeUndefined();
   });
 
+  it('marca como VST las ventanas de administracion, ajustes y editores', () => {
+    for (const id of ['admin', 'analytics', 'settings', 'article-editor', 'project-editor', 'product-editor', 'media-library']) {
+      const app = AppRegistry.get(id);
+      expect(app?.estilo, id).toBe('vst');
+      expect(app?.layout, id).toBe('padded');
+    }
+    expect(AppRegistry.get('account')?.estilo).toBe('vst');
+    expect(AppRegistry.get('account')?.layout).toBe('centered');
+  });
+
   it('does not reinterpret an internal resourceId as a public Reader slug', async () => {
     const reader = AppRegistry.get('reader');
     expect(reader).toBeDefined();

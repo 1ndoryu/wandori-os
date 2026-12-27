@@ -74,7 +74,7 @@ function filaDispositivo(
   alRevocar: () => void,
   isStopped: () => boolean,
 ): HTMLElement {
-  const fila = createEl('p', { className: 'account-app__message' },
+  const fila = createEl('p', { className: 'vst-ayuda account-app__message licencia-fila' },
     createEl('span', { textContent: `${d.device_name} · ${d.os_info}` }),
   );
   fila.append(
@@ -90,7 +90,7 @@ function filaDispositivo(
 }
 
 function filaDescarga(plugin: PluginRow, isStopped: () => boolean): HTMLElement {
-  const fila = createEl('p', { className: 'account-app__message' },
+  const fila = createEl('p', { className: 'vst-ayuda account-app__message licencia-fila' },
     createEl('span', { textContent: `${plugin.name} ${plugin.latest_version}` }),
   );
   const enlace = createEl('a', {

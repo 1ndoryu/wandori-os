@@ -161,3 +161,29 @@ describe('createDesktopWindow (slot de acciones)', () => {
     document.body.innerHTML = '';
   });
 });
+
+/* El scope VST y el layout centrado los decide el shell desde AppDefinition. */
+describe('createDesktopWindow (scope VST y layout declarativo)', () => {
+  it('aplica data-estilo vst al body y a la franja de acciones', () => {
+    const content = createEl('div', { className: 'contenido-prueba' });
+    const actions = createEl('div', { className: 'desktop-window__actions' });
+    const win = createDesktopWindow({ title: 'Configuración', content, actions, estilo: 'vst', layout: 'centered' });
+    const body = win.element.querySelector<HTMLElement>('.desktop-window__body');
+    expect(body?.getAttribute('data-estilo')).toBe('vst');
+    expect(actions.getAttribute('data-estilo')).toBe('vst');
+    expect(body?.classList.contains('desktop-window__body--padded')).toBe(true);
+    expect(body?.classList.contains('desktop-window__body--centered')).toBe(true);
+    win.destroy();
+    document.body.innerHTML = '';
+  });
+
+  it('no marca nada con estilo clasico', () => {
+    const content = createEl('div', { className: 'contenido-prueba' });
+    const win = createDesktopWindow({ title: 'Clásico', content });
+    const body = win.element.querySelector<HTMLElement>('.desktop-window__body');
+    expect(body?.hasAttribute('data-estilo')).toBe(false);
+    expect(body?.classList.contains('desktop-window__body--centered')).toBe(false);
+    win.destroy();
+    document.body.innerHTML = '';
+  });
+});

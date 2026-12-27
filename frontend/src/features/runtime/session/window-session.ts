@@ -37,7 +37,7 @@ export interface SavedWindow {
 export interface SavedMobileEntry {
   readonly appId: string;
   readonly title?: string;
-  readonly layout?: 'padded' | 'full-bleed';
+  readonly layout?: 'padded' | 'full-bleed' | 'centered';
   readonly params?: Readonly<Record<string, string>>;
 }
 
@@ -94,7 +94,9 @@ function sanitizeMobileEntry(value: unknown): SavedMobileEntry | null {
   return {
     appId: raw.appId,
     title: typeof raw.title === 'string' ? raw.title : undefined,
-    layout: raw.layout === 'padded' || raw.layout === 'full-bleed' ? raw.layout : undefined,
+    layout: raw.layout === 'padded' || raw.layout === 'full-bleed' || raw.layout === 'centered'
+      ? raw.layout
+      : undefined,
     params: raw.params && typeof raw.params === 'object'
       ? raw.params as Readonly<Record<string, string>>
       : undefined,

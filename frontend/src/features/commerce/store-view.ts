@@ -13,7 +13,7 @@ function formatPrice(product: Product): string {
 
 function createProductCard(product: Product): HTMLElement {
   const email = createEl('input', {
-    type: 'email', className: 'comercio__email', placeholder: 'tu@email.com',
+    type: 'email', className: 'comercio__email', placeholder: 'Tu@email.com',
     ariaLabel: `Correo para comprar ${product.name}`,
   });
   const status = createEl('p', { className: 'comercio__estado', role: 'status' });

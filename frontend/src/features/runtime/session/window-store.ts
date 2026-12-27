@@ -4,7 +4,7 @@
  * [Auditoría v3 §2.2] */
 
 import { createStore, type Store } from '../../../store';
-import type { AppDefinition, AppToolbarGroup } from '../apps/app-registry';
+import type { AppDefinition, AppEstilo, AppLayout, AppToolbarGroup } from '../apps/app-registry';
 import type { IconNode } from 'lucide';
 
 export type WindowState = 'open' | 'minimized' | 'maximized';
@@ -46,7 +46,8 @@ export interface WindowContent {
   readonly app?: AppDefinition;
   readonly icon?: IconNode;
   readonly cssClass?: string;
-  readonly layout?: 'padded' | 'full-bleed';
+  readonly layout?: AppLayout;
+  readonly estilo?: AppEstilo;
   /** Sin marco del escritorio: la app dibuja su propia barra de ventana. */
   readonly sinMarco?: boolean;
   /** Conserva la barra de título pero omite la toolbar «Ventana». */

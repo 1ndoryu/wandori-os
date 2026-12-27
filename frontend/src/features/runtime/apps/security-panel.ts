@@ -108,7 +108,7 @@ function buildConfirmStep(secret: string, otpauthUri: string, ctx: PanelContext)
     createEl('span', { textContent: 'secreto: ' }), createEl('code', { textContent: secret }));
   const codeField = createInput({ label: 'código', type: 'text', placeholder: '000000', required: true });
   const codeInput = codeField.querySelector<HTMLInputElement>('input');
-  const feedback = createEl('p', { className: 'account-app__feedback', role: 'status', textContent: '' });
+  const feedback = createEl('p', { className: 'vst-feedback account-app__feedback', role: 'status', textContent: '' });
   feedback.hidden = true;
   const confirmButton = createEl('button', {
     className: 'boton boton-con-icono security-panel__action',
@@ -127,7 +127,7 @@ function buildDisableAction(ctx: PanelContext): HTMLElement {
   const section = createEl('div', { className: 'security-panel__disable' });
   const codeField = createInput({ label: 'código actual', type: 'text', placeholder: '000000', required: true });
   const codeInput = codeField.querySelector<HTMLInputElement>('input');
-  const feedback = createEl('p', { className: 'account-app__feedback', role: 'status', textContent: '' });
+  const feedback = createEl('p', { className: 'vst-feedback account-app__feedback', role: 'status', textContent: '' });
   feedback.hidden = true;
   const disableButton = createEl('button', {
     className: 'boton boton-con-icono security-panel__action',
@@ -143,7 +143,7 @@ function buildDisableAction(ctx: PanelContext): HTMLElement {
 }
 
 async function renderTotpStatus(container: HTMLElement, ctx: PanelContext): Promise<void> {
-  const status = createEl('p', { className: 'account-app__message', textContent: 'cargando…' });
+  const status = createEl('p', { className: 'vst-ayuda account-app__message', textContent: 'cargando…' });
   container.append(status);
   const result = await safeRun(AuthService.totpStatus(), 'no se pudo leer el estado de seguridad');
   if (ctx.isStopped()) return;
@@ -165,7 +165,7 @@ export function createSecurityPanel(): { element: HTMLElement; destroy: () => vo
     if (stopped) return;
     element.replaceChildren();
     const title = createEl('h2', {
-      className: 'preferences-conflict__title',
+      className: 'vst-titulo preferences-conflict__title',
       textContent: 'seguridad',
     });
     element.append(title);

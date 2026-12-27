@@ -79,7 +79,7 @@ async function openCheckoutModal(product: Product): Promise<void> {
 
   const desc = createEl('p', { textContent: product.description || product.name });
   let email = '';
-  const emailInput = createInput({ label: 'email para recibir el archivo', type: 'email', placeholder: 'tu@email.com', onInput: (v) => { email = v; } });
+  const emailInput = createInput({ label: 'email para recibir el archivo', type: 'email', placeholder: 'Tu@email.com', onInput: (v) => { email = v; } });
   /* [028A-4] Sin boton-grande: el modal es superficie OS, receta .boton
    * compacta (el chrome gobierna el tamaño, manual-001 §Botones según
    * superficie). */

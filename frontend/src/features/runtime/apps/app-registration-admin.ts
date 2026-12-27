@@ -4,7 +4,6 @@
  * el contenido a sus vistas lazy; el shell sigue siendo el único chrome. */
 
 import { BarChart3, FileText, FolderCode, Settings, ShieldUser, ShoppingBag, FolderOpen } from 'lucide';
-import { createEl } from '../../../utils/dom';
 import { AppRegistry } from './app-registry';
 import { createPathDeepLink } from '../session/deep-links';
 import { dispatchEvent } from '../../analytics/dispatcher';
@@ -16,49 +15,14 @@ import type { MountedView, RenderContext } from '../../../core/lifecycle';
  * default global solo aparece con capacidad admin. */
 type AdminPageModule = typeof import('../../../pages/admin/admin');
 
-interface AdminPageState {
-  disposed: boolean;
-  adminPage: HTMLElement | null;
-}
-
-function attachAdminPage(
-  module: AdminPageModule,
-  page: Promise<HTMLElement>,
-  container: HTMLElement,
-  ctx: RenderContext,
-  state: AdminPageState,
-): void {
-  void page
-    .then(el => {
-      if (state.disposed || ctx.signal.aborted) {
-        module.disposeAdminPage(el);
-        return;
-      }
-      state.adminPage = el;
-      container.appendChild(el);
-    })
-    .catch(() => {
-      if (!state.disposed && !ctx.signal.aborted) {
-        container.textContent = 'Error al cargar Admin.';
-      }
-    });
-}
-
-function renderAdminApp(module: AdminPageModule, ctx: RenderContext): MountedView {
+function renderAdminApp(module: AdminPageModule): MountedView {
   dispatchEvent({ type: 'app_opened', appId: 'admin' });
-  /* [317A-2] Contenedor con fill-height: los estados vacios centrados ocupan toda la ventana. */
-  const container = createEl('div', { className: 'app-contenedor' });
-  const state: AdminPageState = { disposed: false, adminPage: null };
-  /* [018A-1] createAdminWindowView devuelve la página (async) y la
-   * franja de acciones (síncrona) que el shell coloca debajo del body. */
-  const { page, actions } = module.createAdminWindowView();
-  attachAdminPage(module, page, container, ctx, state);
+  const view = module.createAdminWindowView();
   return {
-    element: container,
-    actions,
+    element: view.element,
+    actions: view.actions,
     destroy: () => {
-      state.disposed = true;
-      if (state.adminPage) module.disposeAdminPage(state.adminPage);
+      view.destroy();
       dispatchEvent({ type: 'app_closed', appId: 'admin' });
     },
   };
@@ -71,6 +35,8 @@ AppRegistry.registerLazy({
   iconType: 'application',
   singleton: true,
   requires: 'authenticated',
+  layout: 'padded',
+  estilo: 'vst',
   load: () => import('../../settings/settings-panel').then(m => ({
     render: (_ctx: RenderContext): MountedView => {
       dispatchEvent({ type: 'app_opened', appId: 'settings' });
@@ -94,6 +60,7 @@ AppRegistry.registerLazy({
   routePatterns: ['/analytics'],
   deepLink: createPathDeepLink('/analytics'),
   layout: 'padded',
+  estilo: 'vst',
   load: () => import('../../analytics/analytics-panel').then(m => ({
     render: (ctx: RenderContext): MountedView => {
       dispatchEvent({ type: 'app_opened', appId: 'analytics' });
@@ -115,11 +82,13 @@ AppRegistry.registerLazy({
   iconType: 'application',
   singleton: true,
   requires: 'admin',
+  layout: 'padded',
+  estilo: 'vst',
   /* [018A-26] Admin es una aplicación interna del OS: no conserva una ruta
    * pública paralela. El shell la abre por AppRegistry y aplica la capacidad
    * admin en la frontera de openAppWindow. */
   load: () => import('../../../pages/admin/admin').then(m => ({
-    render: (ctx: RenderContext): MountedView => renderAdminApp(m, ctx),
+    render: (): MountedView => renderAdminApp(m),
   })),
 });
 
@@ -132,6 +101,7 @@ AppRegistry.registerLazy({
   singleton: false,
   requires: 'admin',
   layout: 'padded',
+  estilo: 'vst',
   load: () => import('../../desktop/apps/article-editor/article-editor').then(m => ({
     render: (ctx: RenderContext): MountedView => m.renderArticleEditor(ctx),
   })),
@@ -146,6 +116,7 @@ AppRegistry.registerLazy({
   singleton: false,
   requires: 'admin',
   layout: 'padded',
+  estilo: 'vst',
   load: () => import('../../desktop/apps/project-editor/project-editor').then(m => ({
     render: (ctx: RenderContext): MountedView => m.renderProjectEditor(ctx),
   })),
@@ -160,6 +131,7 @@ AppRegistry.registerLazy({
   singleton: false,
   requires: 'admin',
   layout: 'padded',
+  estilo: 'vst',
   load: () => import('../../desktop/apps/product-editor/product-editor').then(m => ({
     render: (ctx: RenderContext): MountedView => m.renderProductEditor(ctx),
   })),
@@ -191,6 +163,7 @@ AppRegistry.registerLazy({
   singleton: true,
   requires: 'admin',
   layout: 'padded',
+  estilo: 'vst',
   /* [018A-71] Grupo "Ver" en el app toolbar REAL de la ventana: filtro de
    * tipo y vista biblioteca/papelera separados con un separador, checkmark
    * del activo vía isActive de los comandos media:*. */

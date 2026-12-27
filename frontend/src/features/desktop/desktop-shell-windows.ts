@@ -29,6 +29,7 @@ function mountWindow(
     actions: win.actions,
     className: win.cssClass ?? `desktop-window--${win.appId}`,
     layout: win.layout,
+    estilo: win.app?.estilo,
     sinMarco: win.sinMarco,
     sinToolbar: win.sinToolbar,
     toolbar: win.toolbar,

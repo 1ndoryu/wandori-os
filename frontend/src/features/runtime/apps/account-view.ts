@@ -17,6 +17,7 @@ import { createPreferencesPanel } from '../sync/preferences-panel';
 import { createSecurityPanel } from './security-panel';
 import { createLicensingPanel } from './licensing-panel';
 import type { MountedView, RenderContext } from '../../../core/lifecycle';
+import { marcarEstiloVst } from '../../../core/vst';
 
 function icon(iconNode: IconNode): HTMLElement {
   return createEl('span', { className: 'account-app__icon' }, createElement(iconNode));
@@ -154,9 +155,8 @@ async function devVerificationFor(email: string): Promise<string | null> {
 }
 
 function buildGuestFields(mode: GuestMode): GuestFields {
-  /* Etiquetas de campo presentes en el DOM pero ocultas por CSS
-   * (.account-app__form .campo-etiqueta en pages.css): quitar esa regla
-   * las devuelve sin tocar este codigo. */
+  /* Etiquetas de campo presentes en el DOM y asociadas al input por for/id;
+   * account.css las oculta visualmente sin sacarlas del arbol accesible. */
   const emailField = createInput({ label: 'email', type: 'email', placeholder: 'Email', required: true });
   const emailInput = emailField.querySelector<HTMLInputElement>('input');
   const fields: HTMLElement[] = mode === 'totp' ? [] : [emailField];
@@ -403,11 +403,10 @@ interface Panel {
   readonly destroy: () => void;
 }
 
-function mount(ctx: RenderContext): AccountMount {
+function mount(): AccountMount {
   const container = createEl('section', {
     className: 'account-app',
     ariaLabel: 'Cuenta',
-    'data-estilo': 'vst',
   });
   let stopped = false;
   let preferencesPanel: Panel | null = null;
@@ -422,6 +421,7 @@ function mount(ctx: RenderContext): AccountMount {
     securityPanel = null;
     licensingPanel = null;
     renderView(container, state);
+    container.classList.toggle('account-app--sesion', state.isAuthenticated);
     const devSwitcher = createDevSwitcher(state);
     if (devSwitcher) container.append(devSwitcher);
     /* [297A-26] Las preferencias (tema + resolución de conflicto) viven dentro
@@ -451,16 +451,34 @@ function mount(ctx: RenderContext): AccountMount {
     securityPanel = null;
     licensingPanel = null;
   };
-  ctx.signal.addEventListener('abort', cleanup, { once: true });
   return { element: container, destroy: cleanup };
 }
 
-/** Crear el elemento para el fallback de ruta legacy `/login`. */
-export function createAccountView(ctx: RenderContext): HTMLElement {
-  return mount(ctx).element;
+/** Crea el elemento y garantiza el cleanup cuando se aborta la señal del
+ * contexto (contrato común de vistas montadas por el router). */
+function mountWithLifecycle(ctx: RenderContext): AccountMount {
+  const view = mount();
+  const onAbort = (): void => { view.destroy(); };
+  if (ctx.signal.aborted) onAbort();
+  else ctx.signal.addEventListener('abort', onAbort, { once: true });
+  return {
+    element: view.element,
+    destroy: () => {
+      ctx.signal.removeEventListener('abort', onAbort);
+      view.destroy();
+    },
+  };
 }
 
-/** Contrato MountedView usado por AppRegistry. */
+/** Crear el elemento para el fallback de ruta legacy `/login` y páginas
+ * standalone: fuera de una ventana el shell no aplica el scope VST, así que
+ * la vista lo marca en su raíz. El cleanup queda atado a ctx.signal. */
+export function createAccountView(ctx: RenderContext): HTMLElement {
+  return marcarEstiloVst(mountWithLifecycle(ctx).element);
+}
+
+/** Contrato MountedView usado por AppRegistry: el shell aplica el scope VST
+ * (AppDefinition.estilo = 'vst') y llama a destroy al cerrar la ventana. */
 export function mountAccountView(ctx: RenderContext): MountedView {
-  return mount(ctx);
+  return mountWithLifecycle(ctx);
 }

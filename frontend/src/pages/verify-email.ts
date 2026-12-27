@@ -4,17 +4,17 @@
  * No guarda el token en la URL ni en estado persistente. */
 
 import { createEl } from '../utils/dom';
+import { marcarEstiloVst } from '../core/vst';
 import { AuthService } from '../services';
 import { showToast } from '../components/ui/toast';
 import { safeRun } from '../utils/safe-async';
 import type { RenderContext } from '../core/lifecycle';
 
 export function renderVerifyEmail(ctx: RenderContext): HTMLElement {
-  const container = createEl('section', {
+  const container = marcarEstiloVst(createEl('section', {
     className: 'account-app',
     ariaLabel: 'Verificar correo',
-    'data-estilo': 'vst',
-  });
+  }));
 
   const token = new URLSearchParams(window.location.search).get('token') ?? '';
   const title = createEl('h1', { className: 'account-app__title', textContent: 'verificar correo' });

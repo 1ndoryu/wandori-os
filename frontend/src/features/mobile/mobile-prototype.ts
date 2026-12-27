@@ -153,7 +153,7 @@ function renderStoreScreen(ctx: PrototypeContext): HTMLElement {
 function renderCheckoutScreen(): HTMLElement {
   const form = createEl('div', { className: 'movilCompra' },
     createEl('p', { className: 'movilCompra__resumen', textContent: 'Fragmentos 01  ·  $8' }),
-    createEl('label', { className: 'movilCampo', textContent: 'Correo' }, createEl('input', { type: 'email', placeholder: 'tu@correo.com' })),
+    createEl('label', { className: 'movilCampo', textContent: 'Correo' }, createEl('input', { type: 'email', placeholder: 'Tu@correo.com' })),
     createEl('label', { className: 'movilCampo', textContent: 'Tarjeta' }, createEl('input', { type: 'text', placeholder: '••••  ••••  ••••  ••••' })),
     createEl('button', { type: 'button', className: 'movilAccion', textContent: 'Pagar $8' }),
     createEl('p', { className: 'movilCompra__nota', textContent: 'Vista previa visual. No procesa pagos.' }),

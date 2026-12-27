@@ -14,6 +14,12 @@ export type ToolbarItemRef =
   | string
   | { readonly id: string; readonly label?: string; readonly icon?: IconNode | null };
 
+/** Layout que el shell aplica al body de la ventana. */
+export type AppLayout = 'padded' | 'full-bleed' | 'centered';
+
+/** Estilo visual que el shell aplica al contenido y a la franja de acciones. */
+export type AppEstilo = 'clasico' | 'vst';
+
 export interface AppToolbarGroup {
   readonly label: string;
   readonly items: ToolbarItemRef[];
@@ -36,7 +42,9 @@ export interface AppDefinition {
   readonly routePatterns?: string[];
   /** Canonical public route contract; absent for local/private instances. */
   readonly deepLink?: AppDeepLink;
-  readonly layout?: 'padded' | 'full-bleed';
+  readonly layout?: AppLayout;
+  /** Lenguaje visual de la app; 'vst' aplica data-estilo en body y acciones. */
+  readonly estilo?: AppEstilo;
   /** La app aporta su propio marco de ventana (un VST embebido con su barra propia,
    * como el programa independiente en Windows): el escritorio no dibuja título ni barra. */
   readonly sinMarco?: boolean;

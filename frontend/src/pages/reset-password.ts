@@ -5,6 +5,7 @@
  * backend en ConfirmPasswordResetRequest). Análoga a verify-email.ts. */
 
 import { createEl } from '../utils/dom';
+import { marcarEstiloVst } from '../core/vst';
 import { createInput } from '../components/ui/input';
 import { AuthService } from '../services';
 import { showToast } from '../components/ui/toast';
@@ -14,11 +15,10 @@ import type { RenderContext } from '../core/lifecycle';
 const MIN_PASSWORD = 8;
 
 export function renderResetPassword(ctx: RenderContext): HTMLElement {
-  const container = createEl('section', {
+  const container = marcarEstiloVst(createEl('section', {
     className: 'account-app',
     ariaLabel: 'Restablecer contraseña',
-    'data-estilo': 'vst',
-  });
+  }));
 
   const token = new URLSearchParams(window.location.search).get('token') ?? '';
   const title = createEl('h1', { className: 'account-app__title', textContent: 'restablecer contraseña' });
@@ -33,9 +33,9 @@ export function renderResetPassword(ctx: RenderContext): HTMLElement {
   });
   feedback.hidden = true;
 
-  const passwordField = createInput({ label: 'nueva contraseña', type: 'password', placeholder: 'nueva contraseña', required: true });
+  const passwordField = createInput({ label: 'nueva contraseña', type: 'password', placeholder: 'Nueva contraseña', required: true });
   const passwordInput = passwordField.querySelector<HTMLInputElement>('input');
-  const confirmationField = createInput({ label: 'confirmar contraseña', type: 'password', placeholder: 'confirmar contraseña', required: true });
+  const confirmationField = createInput({ label: 'confirmar contraseña', type: 'password', placeholder: 'Confirmar contraseña', required: true });
   const confirmationInput = confirmationField.querySelector<HTMLInputElement>('input');
 
   const submit = createEl('button', {

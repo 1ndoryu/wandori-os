@@ -17,31 +17,38 @@ function themeLabel(theme: ThemeMode): string {
   return 'sistema';
 }
 
-/** Selector de tema: cuatro modos (los tres del sistema de temas de los VST más sistema), el actual marcado; cambia vía themeStore. */
-function buildThemeSelector(current: ThemeMode): HTMLElement {
+/** Panel reactivo: preferencias siempre visibles. Actualiza el estado de los
+ * botones sin reemplazar su nodo (conserva el foco al cambiar con teclado). */
+export function createPreferencesPanel(): { element: HTMLElement; destroy: () => void } {
+  const element = createEl('div', { className: 'preferences-panel' });
+  const title = createEl('h2', {
+    className: 'vst-titulo preferences-conflict__title',
+    textContent: 'preferencias',
+  });
   const label = createEl('span', {
-    className: 'preferences-panel__etiqueta',
+    className: 'vst-campo__etiqueta preferences-panel__etiqueta',
     textContent: 'tema',
+  });
+  const valor = createEl('span', {
+    className: 'vst-campo__valor preferences-panel__valor',
+    textContent: `apariencia · ${themeLabel(themeStore.get())}`,
   });
   /* Como la cabecera del campo en el modal del Separador: etiqueta a la
    * izquierda y valor actual a la derecha. */
-  const valor = createEl('span', {
-    className: 'preferences-panel__valor',
-    textContent: `apariencia · ${themeLabel(current)}`,
-  });
-  const cabeza = createEl('div', { className: 'preferences-panel__cabeza' }, label, valor);
+  const cabeza = createEl('div', { className: 'vst-campo__cabecera preferences-panel__cabeza' }, label, valor);
   const options = createEl('div', {
-    className: 'preferences-panel__temas',
+    className: 'vst-segmentado preferences-panel__temas',
     role: 'group',
     'aria-label': 'Seleccionar tema',
   });
+  const buttons = new Map<ThemeMode, HTMLButtonElement>();
 
   for (const mode of THEME_MODES) {
     const button = createEl('button', {
-      className: 'boton preferences-panel__tema',
+      className: 'boton vst-segmentado__opcion preferences-panel__tema',
       type: 'button',
       textContent: themeLabel(mode),
-      'aria-pressed': String(mode === current),
+      'aria-pressed': String(mode === themeStore.get()),
       'aria-label': `tema ${mode}`,
     });
     button.addEventListener('click', () => {
@@ -49,30 +56,24 @@ function buildThemeSelector(current: ThemeMode): HTMLElement {
        * actualización remota de la preferencia de la cuenta. */
       themeStore.set(mode);
     });
+    buttons.set(mode, button);
     options.append(button);
   }
-  return createEl('div', { className: 'preferences-panel__selector' }, cabeza, options);
-}
+  const selector = createEl('div', { className: 'vst-campo preferences-panel__selector' }, cabeza, options);
+  element.append(title, selector);
 
-/** Panel reactivo: preferencias siempre visibles. */
-export function createPreferencesPanel(): { element: HTMLElement; destroy: () => void } {
-  const element = createEl('div', { className: 'preferences-panel' });
   let stopped = false;
-
-  const render = (): void => {
+  const update = (): void => {
     if (stopped) return;
-    element.replaceChildren();
-    const title = createEl('h2', {
-      className: 'preferences-conflict__title',
-      textContent: 'preferencias',
-    });
-    const selector = buildThemeSelector(themeStore.get());
-    element.append(title, selector);
+    const current = themeStore.get();
+    for (const mode of THEME_MODES) {
+      buttons.get(mode)?.setAttribute('aria-pressed', String(mode === current));
+    }
+    valor.textContent = `apariencia · ${themeLabel(current)}`;
   };
-
   /* El selector debe reflejar también cambios externos de tema (barra
    * superior, atajo, launcher móvil), no solo el estado del sync. */
-  const stopTheme = themeStore.subscribeSimple(render);
+  const stopTheme = themeStore.subscribeSimple(update);
   const destroy = (): void => {
     if (stopped) return;
     stopped = true;

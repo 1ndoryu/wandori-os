@@ -11,7 +11,7 @@
 import type { MountedView } from '../../../core/lifecycle';
 import type { StoreSource } from '../../../store';
 import { stableParamsKey } from './deep-links';
-import type { AppDefinition, AppToolbarGroup } from '../apps/app-registry';
+import type { AppDefinition, AppLayout, AppToolbarGroup } from '../apps/app-registry';
 import type { IconNode } from 'lucide';
 import {
   windowStore, workspaceW, workspaceH,
@@ -189,7 +189,7 @@ export function registerShellWindow(options: {
   initialBounds?: Partial<WindowBounds>;
   focused?: boolean;
   cssClass?: string;
-  layout?: 'padded' | 'full-bleed';
+  layout?: AppLayout;
   toolbar?: AppToolbarGroup[];
 }): string {
   const existing = windowStore.get();

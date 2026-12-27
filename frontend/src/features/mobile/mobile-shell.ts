@@ -90,14 +90,20 @@ function renderCurrentEntry(state: MobileShellState, entry: MobileStackEntry | u
     const contentClass = entry.layout === 'full-bleed'
       ? 'movilApp__contenido movilApp__contenido--fullBleed'
       : 'movilApp__contenido';
+    const contenido = createEl('div', { className: contentClass }, entry.view.element);
+    /* Mismo scope VST que en escritorio: lo decide AppRegistry.estilo. */
+    if (AppRegistry.get(entry.appId)?.estilo === 'vst') {
+      contenido.setAttribute('data-estilo', 'vst');
+      entry.view.actions?.setAttribute('data-estilo', 'vst');
+    }
     const app = createEl('div', { className: 'movilApp' },
       createAppHeader(entry.title),
-      createEl('div', { className: contentClass }, entry.view.element),
+      contenido,
     );
     /* [018A-1 F1] La franja de acciones es el mismo slot que desktop: la
      * app la aporta en MountedView.actions y ambas presentaciones la
      * colocan como barra inferior fija (fuera del scroll del contenido),
-     * sin duplicar lógica por plataforma. Si la app no aporta actions,
+     * sin duplicar lógica por plataforma. Si la app no aporta acciones,
      * no hay tercera fila. */
     if (entry.view.actions) app.appendChild(entry.view.actions);
     state.currentView = app;

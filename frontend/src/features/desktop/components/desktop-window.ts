@@ -1,7 +1,7 @@
 import { Check, Maximize2, Minus, X, type IconNode } from 'lucide';
 import { crearIcono as createElement } from '../../../components/ui/icons/crear-icono';
 import { createEl } from '../../../utils/dom';
-import type { AppToolbarGroup, ToolbarItemRef } from '../../runtime/apps/app-registry';
+import type { AppEstilo, AppLayout, AppToolbarGroup, ToolbarItemRef } from '../../runtime/apps/app-registry';
 import { CommandRegistry, type CommandContext } from '../../runtime/command-registry';
 import { authStore } from '../../../store';
 import { openDropdownMenu, type DropdownMenuItem } from './dropdown-menu';
@@ -15,7 +15,9 @@ export interface DesktopWindowLayout {
   className?: string;
   active?: boolean;
   resizable?: boolean;
-  layout?: 'padded' | 'full-bleed';
+  layout?: AppLayout;
+  /* Estilo visual que el shell aplica al cuerpo y a la franja de acciones. */
+  estilo?: AppEstilo;
   /* Sin marco: ni barra de título ni toolbar del escritorio (la app trae la suya). */
   sinMarco?: boolean;
   /* Sin toolbar «Ventana», pero conserva la barra de título con sus controles. */
@@ -109,6 +111,13 @@ export function createDesktopWindow(options: DesktopWindowOptions): { element: H
   const body = createEl('div', { className: 'desktop-window__body' });
   if (options.layout !== 'full-bleed') {
     body.classList.add('desktop-window__body--padded');
+    if (options.layout === 'centered') body.classList.add('desktop-window__body--centered');
+  }
+  /* El scope VST lo aplica el shell al contenido y a la franja de acciones;
+   * ni las apps ni las acciones lo escriben a mano. */
+  if (options.estilo === 'vst') {
+    body.setAttribute('data-estilo', 'vst');
+    options.actions?.setAttribute('data-estilo', 'vst');
   }
   body.appendChild(options.content);
   windowElement.appendChild(body);

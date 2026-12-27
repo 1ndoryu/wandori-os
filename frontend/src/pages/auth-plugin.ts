@@ -7,10 +7,11 @@
  * autenticarse ofrece la autorizacion sin perder los parametros PKCE. */
 
 import { createEl } from '../utils/dom';
+import { marcarEstiloVst } from '../core/vst';
 import { authStore } from '../store';
-import { createAccountView } from '../features/runtime/apps/account-view';
+import { mountAccountView } from '../features/runtime/apps/account-view';
 import { generatedFetcher, unwrapGeneratedResponse, type GeneratedResponse } from '../api/client';
-import type { RenderContext } from '../core/lifecycle';
+import type { MountedView, RenderContext } from '../core/lifecycle';
 
 interface PluginAuthParams {
   port: number;
@@ -38,11 +39,10 @@ function leerParametros(): PluginAuthParams | null {
 }
 
 export function renderAuthPlugin(ctx: RenderContext): HTMLElement {
-  const container = createEl('section', {
+  const container = marcarEstiloVst(createEl('section', {
     className: 'account-app',
     ariaLabel: 'Autorizar plugin',
-    'data-estilo': 'vst',
-  });
+  }));
   const params = leerParametros();
   const title = createEl('h1', {
     className: 'account-app__title',
@@ -95,10 +95,21 @@ export function renderAuthPlugin(ctx: RenderContext): HTMLElement {
     }
   };
 
+  let cuenta: { view: MountedView; controller: AbortController } | null = null;
+  const cerrarCuenta = (): void => {
+    cuenta?.view.destroy?.();
+    cuenta?.controller.abort();
+    cuenta = null;
+  };
+
   const render = (autenticado: boolean): void => {
+    cerrarCuenta();
     container.replaceChildren(title, feedback);
     if (!autenticado) {
-      container.append(createAccountView(ctx));
+      const controller = new AbortController();
+      const view = mountAccountView({ signal: controller.signal });
+      cuenta = { view, controller };
+      container.append(view.element);
       return;
     }
     const texto = createEl('p', {
@@ -124,6 +135,7 @@ export function renderAuthPlugin(ctx: RenderContext): HTMLElement {
     'abort',
     () => {
       stop();
+      cerrarCuenta();
       container.replaceChildren();
     },
     { once: true },
