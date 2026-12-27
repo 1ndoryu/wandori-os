@@ -167,8 +167,10 @@
 }
 
 .sidebar-idioma svg {
-  width: var(--sistema-texto-tamano);
-  height: var(--sistema-texto-tamano);
+  /* Mismo ancho y trazo que el icono de tema y que los de la taskbar. */
+  width: var(--espacio-md);
+  height: var(--espacio-md);
+  stroke-width: var(--sistema-icono-trazo);
 }
 
 /* Especificidad doble: debe ganar a .sidebar-tema-menu (definida despues). */
@@ -239,13 +241,15 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: var(--sistema-texto-tamano);
-  height: var(--sistema-texto-tamano);
+  /* Mismo ancho que el icono de idioma y que los de la taskbar. */
+  width: var(--espacio-md);
+  height: var(--espacio-md);
 }
 
 .sidebar-tema-icono svg {
   width: 100%;
   height: 100%;
+  stroke-width: var(--sistema-icono-trazo);
 }
 
 .sidebar-tema-opcion {
