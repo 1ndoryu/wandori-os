@@ -183,7 +183,10 @@
   --tamanoFotoSistemaMovil: var(--sistema-tarea-ancho-mobile);
   --altoMediaSistemaMovil: 184px;
   --anchoContenidoSistemaMovil: var(--sistema-perfil-ancho-tablet);
-  --sistema-trama-tamano: var(--redes-gap);
+  /* Tamano de la trama (dos ejes: 8px 8px) o 'cover' cuando hay imagen. */
+  --sistema-trama-tamano: var(--redes-gap) var(--redes-gap);
+  --sistema-trama-repeticion: repeat;
+  --sistema-trama-posicion: 0 0;
   --sistema-nombre-espaciado: 0.08em;
   /* === VENTANAS — Posición dinámica (seteada por window-manager) === */
   --win-x: var(--menu-spacing);

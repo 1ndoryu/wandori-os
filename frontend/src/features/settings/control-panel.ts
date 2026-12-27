@@ -11,7 +11,8 @@ import { authStore, authAccountName } from '../../store';
 import { MediaService, SettingsService } from '../../services';
 import { showToast } from '../../components/ui/toast';
 import { createSizeSlider } from '../../components/ui/slider';
-import { appearanceStore, setAppearanceField, DEFAULT_APPEARANCE, type OsFont } from '../runtime/sync/appearance-store';
+import { appearanceStore, setAppearanceField, DEFAULT_APPEARANCE, DEFAULT_WALLPAPER, type OsFont } from '../runtime/sync/appearance-store';
+import { optimizeImageFile } from '../../utils/image-optimize';
 import {
   conjuntosIconos,
   conjuntoIconosStore,
@@ -98,7 +99,9 @@ function buildWallpaperControl(current: string): HTMLElement {
   fileInput.addEventListener('change', safeClick(async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
-    const result = await safeRun(MediaService.upload(file), 'no se pudo subir la imagen');
+    /* [297A-29] Optimizar antes de subir: reescala y WebP sin pérdida visible. */
+    const optimizada = await optimizeImageFile(file);
+    const result = await safeRun(MediaService.upload(optimizada), 'no se pudo subir la imagen');
     if (!result.ok) return;
     setAppearanceField('wallpaper', result.value.url);
     showToast('fondo de pantalla actualizado');
@@ -111,7 +114,8 @@ function buildWallpaperControl(current: string): HTMLElement {
   restoreButton.addEventListener('click', () => setAppearanceField('wallpaper', ''));
 
   const actions = createEl('div', { className: 'control-panel__wallpaper' }, uploadButton, fileInput, restoreButton);
-  return campo('fondo', `apariencia · ${current ? 'imagen' : 'trama'}`, preview, actions);
+  const etiquetaFondo = !current || current === DEFAULT_WALLPAPER ? 'fondo por defecto' : 'imagen personalizada';
+  return campo('fondo', `apariencia · ${etiquetaFondo}`, preview, actions);
 }
 
 /** Escala del shell (0.85–1.3) con restauración. */

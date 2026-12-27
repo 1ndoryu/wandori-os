@@ -80,4 +80,10 @@ describe('appearance-sync', () => {
     expect(a.font).toBe('system');
     expect(a.scale).toBeCloseTo(1, 5);
   });
+
+  it('sin fondo propio hereda la imagen por defecto del OS', () => {
+    initFromSettings({ appearance_wallpaper: '' });
+    expect(appearanceStore.get().wallpaper).toBe(DEFAULT_APPEARANCE.wallpaper);
+    expect(DEFAULT_APPEARANCE.wallpaper).toBe('/imagenes/fondo-default.webp');
+  });
 });

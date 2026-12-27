@@ -10,7 +10,7 @@ import { createStore, type StoreSource } from '../../../store';
 export type OsFont = 'system' | 'mono' | 'sans';
 
 export interface AppearanceState {
-  /** URL/imagen del fondo, o '' = trama por defecto del OS. */
+  /** URL/imagen del fondo; '' hereda el fondo por defecto del OS. */
   readonly wallpaper: string;
   /** Familia del OS: system (Dosage Grotesk, la pila por defecto del CSS), mono o sans. */
   readonly font: OsFont;
@@ -18,8 +18,11 @@ export interface AppearanceState {
   readonly scale: number;
 }
 
+/** Fondo por defecto para todos (incluidos invitados y cuentas nuevas). */
+export const DEFAULT_WALLPAPER = '/imagenes/fondo-default.webp';
+
 export const DEFAULT_APPEARANCE: AppearanceState = {
-  wallpaper: '',
+  wallpaper: DEFAULT_WALLPAPER,
   font: 'system',
   scale: 1,
 };
@@ -49,7 +52,9 @@ function readStoredAppearance(): AppearanceState {
     if (!raw) return DEFAULT_APPEARANCE;
     const parsed = JSON.parse(raw) as Partial<AppearanceState>;
     return {
-      wallpaper: typeof parsed.wallpaper === 'string' ? parsed.wallpaper : '',
+      wallpaper: typeof parsed.wallpaper === 'string' && parsed.wallpaper
+        ? parsed.wallpaper
+        : DEFAULT_WALLPAPER,
       font: isOsFont(parsed.font) ? parsed.font : 'system',
       scale: normalizeScale(typeof parsed.scale === 'number' ? parsed.scale : 1),
     };
@@ -64,14 +69,19 @@ export const appearanceStore = createStore<AppearanceState>(readStoredAppearance
 export function applyAppearance(appearance: AppearanceState): void {
   const root = document.documentElement;
 
-  if (appearance.wallpaper) {
-    root.style.setProperty('--sistema-trama-escritorio', `url("${appearance.wallpaper}")`);
+  const fondo = appearance.wallpaper || DEFAULT_WALLPAPER;
+  if (fondo) {
+    root.style.setProperty('--sistema-trama-escritorio', `url("${fondo}")`);
     root.style.setProperty('--sistema-trama-tamano', 'cover');
+    root.style.setProperty('--sistema-trama-repeticion', 'no-repeat');
+    root.style.setProperty('--sistema-trama-posicion', 'center');
   } else {
     /* Quitar el inline para que el CSS (que adapta la trama al tema claro
      * u oscuro) vuelva a ser la fuente. */
     root.style.removeProperty('--sistema-trama-escritorio');
     root.style.removeProperty('--sistema-trama-tamano');
+    root.style.removeProperty('--sistema-trama-repeticion');
+    root.style.removeProperty('--sistema-trama-posicion');
   }
 
   /* La opción system es el default del OS y debe coincidir con el token

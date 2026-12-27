@@ -33,7 +33,9 @@
   overflow: hidden;
   background-color: var(--sistema-fondo);
   background-image: var(--sistema-trama-escritorio);
-  background-size: var(--sistema-trama-tamano) var(--sistema-trama-tamano);
+  background-size: var(--sistema-trama-tamano);
+  background-repeat: var(--sistema-trama-repeticion);
+  background-position: var(--sistema-trama-posicion);
 }
 
 .desktop-icon-grid {

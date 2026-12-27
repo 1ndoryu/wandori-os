@@ -50,7 +50,9 @@
   min-height: 96px;
   border: var(--sistema-borde);
   background-image: var(--sistema-trama-escritorio);
-  background-size: var(--sistema-trama-tamano) var(--sistema-trama-tamano);
+  background-size: var(--sistema-trama-tamano);
+  background-repeat: var(--sistema-trama-repeticion);
+  background-position: var(--sistema-trama-posicion);
   background-color: var(--sistema-fondo);
 }
 

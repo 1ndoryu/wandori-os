@@ -53,7 +53,7 @@ function localValue(): { wallpaper: string; font: string; scale: number } {
 /** Aplicar el remoto (efectivo, con defaults resueltos) campo a campo. */
 function applyRemote(remote: UserPreferences): void {
   const local = localValue();
-  const remoteWallpaper = remote.wallpaper ?? '';
+  const remoteWallpaper = remote.wallpaper || DEFAULT_APPEARANCE.wallpaper;
   const remoteFont = isOsFont(remote.font) ? remote.font : DEFAULT_APPEARANCE.font;
   const remoteScale = normalizeScale(remote.scale ?? DEFAULT_APPEARANCE.scale);
 
@@ -209,7 +209,7 @@ export function initAppearanceSync(): () => void {
 
 /** Inicializar apariencia local desde los defaults globales del admin. */
 export function initAppearanceFromSettings(settings: Record<string, string>): void {
-  const wallpaper = settings.appearance_wallpaper ?? '';
+  const wallpaper = settings.appearance_wallpaper || DEFAULT_APPEARANCE.wallpaper;
   const font = isOsFont(settings.appearance_font) ? settings.appearance_font : DEFAULT_APPEARANCE.font;
   const scale = normalizeScale(Number(settings.appearance_scale ?? 1));
   setAppearanceField('wallpaper', wallpaper, 'init');
