@@ -264,7 +264,8 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--espacio-sm) - 2px);
-  margin-top: calc(var(--espacio-lg) - 6px);
+  /* Sin margen extra: ya manda el gap de .account-app entre bloques. */
+  margin-top: 0;
 }
 
 .cuenta-dev__estado {
@@ -316,7 +317,43 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--espacio-lg) - 6px);
+  border-top: var(--borde);
+  padding-top: calc(var(--espacio-lg) - 6px);
   padding-bottom: var(--espacio-lg);
+}
+
+/* Separadores y ritmo iguales en los tres paneles autenticado. */
+.account-app .preferences-panel {
+  gap: calc(var(--espacio-lg) - 6px);
+  padding-top: calc(var(--espacio-lg) - 6px);
+}
+
+.account-app .security-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--espacio-lg) - 6px);
+  border-top: var(--borde);
+  padding-top: calc(var(--espacio-lg) - 6px);
+}
+
+.account-app .security-panel__setup,
+.account-app .security-panel__disable,
+.account-app .security-panel__step {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--espacio-sm) - 2px);
+}
+
+/* Boton de seguridad estirado como los del formulario. */
+.account-app .security-panel__action {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Estado de sesion con el mismo estilo que titulos y botones. */
+.account-app .account-app__status {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .account-app .licensing-panel .account-app__actions {
@@ -370,10 +407,9 @@
   font-weight: normal;
 }
 
-/* Etiquetas del formulario invitado ocultas, no borradas (pedido de la
- * usuaria): siguen en el DOM; quitar esta regla las devuelve. Solo el
- * form invitado, no los paneles de la cuenta autenticada. */
-.account-app .account-app__form .campo-etiqueta {
+/* Etiquetas de campo ocultas, no borradas (pedido de la usuaria): siguen
+ * en el DOM en todo Cuenta; quitar esta regla las devuelve. */
+.account-app .campo-etiqueta {
   display: none;
 }
 
