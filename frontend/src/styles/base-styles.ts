@@ -8,4 +8,5 @@ import './pages.css';
 import './estilo-vst.css';
 import './account.css';
 import './configuracion.css';
+import './admin.css';
 import './mobile/mobile-prototype.css';

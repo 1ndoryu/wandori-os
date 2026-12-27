@@ -117,6 +117,6 @@ export async function renderArticleList(container: HTMLElement): Promise<void> {
   }
 
   if (listResult.value.items.length === 0) {
-    container.appendChild(createVacio('no hay articulos'));
+    container.appendChild(createVacio('no hay artículos'));
   }
 }

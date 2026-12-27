@@ -46,7 +46,7 @@ function switchTab(
       const lista = createEl('div', { className: 'admin-lista' });
       contentArea.appendChild(lista);
       renderArticleList(lista);
-      const btnNuevo = createEl('button', { className: 'boton', textContent: '+ nuevo articulo' });
+      const btnNuevo = createEl('button', { className: 'boton', textContent: 'nuevo artículo' });
       btnNuevo.addEventListener('click', () => openEditor());
       setWindowActions(actionsBar, [btnNuevo]);
       break;
@@ -55,7 +55,7 @@ function switchTab(
       const lista = createEl('div', { className: 'admin-lista' });
       contentArea.appendChild(lista);
       renderProjectList(lista);
-      const btnNuevo = createEl('button', { className: 'boton', textContent: '+ nuevo proyecto' });
+      const btnNuevo = createEl('button', { className: 'boton', textContent: 'nuevo proyecto' });
       btnNuevo.addEventListener('click', () => openProjectEditor());
       setWindowActions(actionsBar, [btnNuevo]);
       break;
@@ -64,7 +64,7 @@ function switchTab(
       const lista = createEl('div', { className: 'admin-lista' });
       contentArea.appendChild(lista);
       renderProductList(lista);
-      const btnNuevo = createEl('button', { className: 'boton', textContent: '+ nuevo producto' });
+      const btnNuevo = createEl('button', { className: 'boton', textContent: 'nuevo producto' });
       btnNuevo.addEventListener('click', () => openProductEditor());
       setWindowActions(actionsBar, [btnNuevo]);
       break;
@@ -92,20 +92,20 @@ function switchTab(
  * ocultan. Los botones de acción primaria van al final (derecha). */
 export function createAdminWindowView(): { page: Promise<HTMLElement>; actions: HTMLElement } {
   showProfile.set(false);
-  const page = createEl('div', { className: 'admin-pagina' });
+  const page = createEl('div', { className: 'admin-pagina', 'data-estilo': 'vst' });
   /* Franja de acciones de la ventana: hija directa de .desktop-window, debajo
    * del body padded y fuera de su scroll. La rellena switchTab según el tab. */
-  const actionsBar = createEl('div', { className: 'desktop-window__actions' });
+  const actionsBar = createEl('div', { className: 'desktop-window__actions', 'data-estilo': 'vst' });
   actionsBar.hidden = true;
   const contentArea = createEl('div', { id: 'admin-articulos', className: 'admin-contenido' });
   const tabs = createTabs({
     tabs: [
-      { id: 'articulos', label: 'articulos' },
+      { id: 'articulos', label: 'artículos' },
       { id: 'proyectos', label: 'proyectos' },
       { id: 'productos', label: 'productos' },
       { id: 'fuentes', label: 'fuentes' },
       { id: 'sitio', label: 'sitio' },
-      { id: 'estadisticas', label: 'estadisticas' },
+      { id: 'estadisticas', label: 'estadísticas' },
     ],
     initial: 'articulos',
     onSwitch: (name) => switchTab(name, page, contentArea, actionsBar),
@@ -121,7 +121,7 @@ export async function renderAdmin(): Promise<HTMLElement> {
 }
 
 function renderSitioTab(): { element: HTMLElement; createSaveAction: () => HTMLElement } {
-  const container = createEl('div', { className: 'flex-columna gap-lg' });
+  const container = createEl('div', { className: 'admin-sitio' });
   container.appendChild(createEl('h3', { textContent: 'contenido del sitio' }));
 
   let aboutContent = '';
@@ -151,7 +151,7 @@ function renderSitioTab(): { element: HTMLElement; createSaveAction: () => HTMLE
 }
 
 function renderEstadisticasTab(contentArea: HTMLElement): void {
-  const statsContainer = createEl('div');
+  const statsContainer = createEl('div', { className: 'admin-estadisticas' });
   statsContainer.innerHTML = '<p class="cargando">cargando...</p>';
   contentArea.appendChild(statsContainer);
 
@@ -175,7 +175,7 @@ function renderEstadisticasTab(contentArea: HTMLElement): void {
     statsContainer.appendChild(grid);
 
     if (stats.top_articles.length > 0) {
-      statsContainer.appendChild(createEl('h3', { className: 'mt-lg mb-md', textContent: 'articulos mas vistos' }));
+      statsContainer.appendChild(createEl('h3', { textContent: 'artículos más vistos' }));
       for (const art of stats.top_articles) {
         const item = createEl('div', { className: 'admin-item' },
           createEl('span', { textContent: art.title }),
@@ -186,6 +186,6 @@ function renderEstadisticasTab(contentArea: HTMLElement): void {
     }
   }).catch(() => {
     /* [317A-2] Estado de error via componente universal (en vez de innerHTML). */
-    statsContainer.replaceChildren(createVacio('error al cargar estadisticas'));
+    statsContainer.replaceChildren(createVacio('error al cargar estadísticas'));
   });
 }

@@ -74,38 +74,4 @@
   width: 100%;
 }
 
-/* === CUENTA / PERFIL === */
-.control-panel .profile-settings-panel {
-  width: 100%;
-  gap: var(--vst-gap-bloque);
-}
-
-.control-panel .profile-settings-panel > .boton {
-  width: 100%;
-}
-
-.control-panel .config-imagen-preview {
-  display: block;
-  margin-bottom: 0;
-  border: var(--sistema-borde);
-}
-
-.control-panel .config-tab-separador {
-  width: 100%;
-  height: 0;
-  border-top: var(--sistema-borde);
-}
-
-.control-panel .campo {
-  gap: calc(var(--espacio-sm) - 2px);
-}
-
-.control-panel .enlace-url {
-  min-width: 0;
-}
-
-.control-panel .enlaces-editor > .boton {
-  width: 100%;
-}
-
 } /* @layer components */

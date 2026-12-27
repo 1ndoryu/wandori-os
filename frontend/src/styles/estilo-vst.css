@@ -287,4 +287,84 @@
   color: var(--sistema-superficie);
 }
 
+/* === PESTAÑAS SEGMENTADAS (Admin y futuras apps VST) === */
+[data-estilo='vst'] .barra-tabs {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0;
+}
+
+[data-estilo='vst'] .barra-tabs .barra-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-xs) calc(var(--espacio-sm) + var(--espacio-xs));
+  border: var(--sistema-borde);
+  opacity: 1;
+  line-height: normal;
+}
+
+[data-estilo='vst'] .barra-tabs .barra-tabs__tab + .barra-tabs__tab {
+  border-left: 0;
+}
+
+[data-estilo='vst'] .barra-tabs .barra-tabs__tab--activa {
+  background: var(--sistema-texto);
+  color: var(--sistema-superficie);
+}
+
+/* === PANEL DE PERFIL/ REDES COMPARTIDO (Configuración y Admin · fuentes) === */
+[data-estilo='vst'] .profile-settings-panel {
+  width: 100%;
+  gap: var(--vst-gap-bloque);
+}
+
+[data-estilo='vst'] .profile-settings-panel > .boton,
+[data-estilo='vst'] .enlaces-editor > .boton {
+  width: 100%;
+}
+
+[data-estilo='vst'] .config-imagen-preview {
+  display: block;
+  margin-bottom: 0;
+  border: var(--sistema-borde);
+}
+
+[data-estilo='vst'] .config-tab-separador {
+  width: 100%;
+  height: 0;
+  border-top: var(--sistema-borde);
+}
+
+[data-estilo='vst'] .campo {
+  gap: calc(var(--espacio-sm) - 2px);
+}
+
+[data-estilo='vst'] .enlace-url {
+  min-width: 0;
+}
+
+/* === TEXTAREA Y ESTADOS VACIOS / CARGA === */
+[data-estilo='vst'] .campo-textarea {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+}
+
+[data-estilo='vst'] .vacio p {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-style: normal;
+  font-weight: normal;
+  color: var(--sistema-texto-secundario);
+}
+
+[data-estilo='vst'] .cargando {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  color: var(--sistema-texto-secundario);
+}
+
 } /* @layer components */

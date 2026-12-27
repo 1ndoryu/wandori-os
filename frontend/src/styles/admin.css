@@ -1,0 +1,97 @@
+/* wandori.os — Admin
+ * App del estilo VST (el scope data-estilo="vst" vive en estilo-vst.css).
+ * Aquí solo van el layout y los controles propios de Admin. */
+
+@layer components {
+
+.admin-pagina {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+  padding-bottom: var(--espacio-lg);
+}
+
+.admin-contenido {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+}
+
+.admin-lista {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--espacio-sm) - 2px);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.admin-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(var(--espacio-sm) - 2px);
+  padding: calc(var(--espacio-sm) - 2px) 0;
+  border-bottom: var(--sistema-borde);
+}
+
+.admin-acciones {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--espacio-sm) - 2px);
+  flex: none;
+}
+
+.admin-item small {
+  color: var(--sistema-texto-secundario);
+}
+
+.admin-pagina h3,
+.admin-pagina h4 {
+  margin: 0;
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+  letter-spacing: var(--vst-tracking);
+  text-transform: uppercase;
+}
+
+.admin-sitio,
+.admin-estadisticas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+}
+
+.admin-estadisticas .stats-grid {
+  margin-bottom: 0;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: calc(var(--espacio-sm) - 2px);
+}
+
+.admin-estadisticas .stats-item {
+  padding: calc(var(--espacio-sm) + var(--espacio-xs));
+  border: var(--sistema-borde);
+}
+
+.admin-estadisticas .stats-valor,
+.admin-estadisticas .stats-etiqueta {
+  font-family: var(--fuente-vst);
+  font-size: var(--vst-texto);
+  font-weight: normal;
+}
+
+.admin-estadisticas .stats-etiqueta {
+  color: var(--sistema-texto-secundario);
+  letter-spacing: var(--vst-tracking);
+  text-transform: uppercase;
+}
+
+} /* @layer components */
