@@ -7,7 +7,8 @@
 .campo {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-sm);
+  /* -2px de gap (prueba de densidad pedida por la usuaria). */
+  gap: calc(var(--espacio-sm) - 2px);
   width: 100%;
 }
 
@@ -27,7 +28,8 @@
 
 .campo-entrada {
   width: 100%;
-  padding: var(--espacio-sm);
+  /* -2px de padding (prueba de densidad pedida por la usuaria). */
+  padding: calc(var(--espacio-sm) - 2px);
   border: var(--borde);
   border-radius: var(--radio-sm);
   font-family: var(--fuente-texto);

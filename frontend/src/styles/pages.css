@@ -165,7 +165,8 @@
 .account-app {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  /* -2px de gap (prueba de densidad). */
+  gap: calc(var(--espacio-lg) - 2px);
   max-width: 360px;
   margin: 0 auto;
 }
@@ -185,16 +186,20 @@
 .account-app__form {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: calc(var(--espacio-lg) - 2px);
 }
 
-.account-app__submit,
-.account-app__action {
+/* Especificidad de contenedor: debe ganar el gap a la regla de superficie
+ * .desktop-window .boton-con-icono (Button.css). */
+.account-app .account-app__submit,
+.account-app .account-app__action {
   display: inline-flex;
   align-items: center;
-  gap: var(--espacio-sm);
+  gap: calc(var(--espacio-sm) - 2px);
   align-self: flex-start;
   text-decoration: none;
+  /* -1px de tamano (prueba pedida por la usuaria). */
+  font-size: calc(var(--tamano-texto) - 1px);
 }
 
 /* Primera letra del texto del boton en mayuscula (pedido de la usuaria). */
@@ -210,8 +215,9 @@
 .account-app__icon {
   display: inline-grid;
   place-items: center;
-  width: var(--espacio-md);
-  height: var(--espacio-md);
+  /* -1px, acompana al tamano del boton. */
+  width: calc(var(--espacio-md) - 1px);
+  height: calc(var(--espacio-md) - 1px);
 }
 
 .account-app__icon svg {
@@ -224,7 +230,7 @@
 .account-app__actions {
   display: flex;
   align-items: center;
-  gap: var(--espacio-sm);
+  gap: calc(var(--espacio-sm) - 2px);
   margin: 0;
 }
 
