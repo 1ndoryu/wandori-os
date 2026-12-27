@@ -30,6 +30,7 @@
         var tema = localStorage.getItem('wandorius:tema');
         var oscuro = tema === 'oscuro' || (tema === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (oscuro) document.documentElement.setAttribute('data-tema', 'oscuro');
+        else if (tema !== 'claro' && tema !== 'system') document.documentElement.setAttribute('data-tema', 'analogico');
       } catch (e) { /* sin almacenamiento: tema claro por defecto */ }
     })();
   </script>

@@ -1,4 +1,5 @@
-/* [297A-18] Tema claro/oscuro del OS.
+/* [297A-18] Tema del OS con el mismo sistema que los VST (plugin-base): claro, oscuro y
+ * analogico (ids de `plugin-base` salvo claro, que es el tema base sin atributo `data-tema`).
  * Store global del modo de tema (system | claro | oscuro) con resolución a un
  * tema concreto, persistencia local y aplicación al atributo raíz del shell.
  * La sincronización remota llega con 297A-13 (overlay remoto); aquí el ámbito
@@ -8,16 +9,16 @@
 import { createStore } from '../../../store';
 import { dispatchEvent } from '../../analytics/dispatcher';
 
-export type ThemeMode = 'system' | 'claro' | 'oscuro';
-export type ResolvedTheme = 'claro' | 'oscuro';
+export type ThemeMode = 'system' | 'claro' | 'oscuro' | 'analogico';
+export type ResolvedTheme = 'claro' | 'oscuro' | 'analogico';
 
 const STORAGE_KEY = 'wandorius:tema';
-const VALID_MODES: readonly ThemeMode[] = ['system', 'claro', 'oscuro'];
+const VALID_MODES: readonly ThemeMode[] = ['system', 'claro', 'oscuro', 'analogico'];
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-/** Leer el modo persistido con fallback a 'claro'.
- * [por que] El OS nace en blanco: seguir a `prefers-color-scheme` pintaba de
- * negro el escritorio a quien tiene el SO en oscuro. 'system' sigue disponible
+/** Leer el modo persistido con fallback a 'analogico' (el tema por defecto de los VST).
+ * [por que] El OS nace en analógico como los plugins: seguir a `prefers-color-scheme`
+ * pintaba de negro el escritorio a quien tiene el SO en oscuro. 'system' sigue disponible
  * como elección explícita desde el panel de control. */
 function readStoredMode(): ThemeMode {
   try {
@@ -26,7 +27,7 @@ function readStoredMode(): ThemeMode {
   } catch {
     /* Almacenamiento no disponible: modo por defecto. */
   }
-  return 'claro';
+  return 'analogico';
 }
 
 export const themeStore = createStore<ThemeMode>(readStoredMode());
@@ -41,6 +42,7 @@ export function resolveTheme(mode: ThemeMode): ResolvedTheme {
 export function applyTheme(theme: ResolvedTheme): void {
   const root = document.documentElement;
   if (theme === 'oscuro') root.setAttribute('data-tema', 'oscuro');
+  else if (theme === 'analogico') root.setAttribute('data-tema', 'analogico');
   else root.removeAttribute('data-tema');
 }
 
@@ -67,7 +69,8 @@ function syncSystemListener(mode: ThemeMode): void {
 /** Aplicar tema y emitir analytics solo cuando el tema resuelto cambia. */
 function setResolvedTheme(next: ResolvedTheme, mode: ThemeMode): void {
   const root = document.documentElement;
-  const current = root.getAttribute('data-tema') === 'oscuro' ? 'oscuro' : 'claro';
+  const attr = root.getAttribute('data-tema');
+  const current: ResolvedTheme = attr === 'oscuro' ? 'oscuro' : attr === 'analogico' ? 'analogico' : 'claro';
   if (next === current) return;
   applyTheme(next);
   dispatchEvent({

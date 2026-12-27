@@ -23,7 +23,8 @@ CommandRegistry.register({
     const { themeStore, resolveTheme } = await import('../sync/theme-store');
     const mode = themeStore.get();
     const current = resolveTheme(mode);
-    themeStore.set(current === 'claro' ? 'oscuro' : 'claro');
+    /* Ciclo de los tres temas del sistema (claro → oscuro → analogico), como en los VST. */
+    themeStore.set(current === 'claro' ? 'oscuro' : current === 'oscuro' ? 'analogico' : 'claro');
     return { status: 'success' };
   },
 });

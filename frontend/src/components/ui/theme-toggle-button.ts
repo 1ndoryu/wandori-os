@@ -4,7 +4,7 @@
  * theme:toggle (una sola fuente de verdad). Icono Lucide de 1px, etiqueta
  * accesible y estado aria-pressed. */
 
-import { Moon, Sun } from 'lucide';
+import { Moon, Palette, Sun } from 'lucide';
 import { crearIcono as createElement } from './icons/crear-icono';
 import { createEl } from '../../utils/dom';
 import { themeStore, resolveTheme } from '../../features/runtime/sync/theme-store';
@@ -22,12 +22,12 @@ export function createThemeToggleButton(className: string): ThemeToggleButton {
   function render(): void {
     if (destroyed) return;
     const theme = resolveTheme(themeStore.get());
-    const next = theme === 'claro' ? 'oscuro' : 'claro';
-    const icon = createElement(theme === 'claro' ? Sun : Moon);
+    const next = theme === 'claro' ? 'oscuro' : theme === 'oscuro' ? 'analogico' : 'claro';
+    const icon = createElement(theme === 'claro' ? Sun : theme === 'oscuro' ? Moon : Palette);
     icon.classList.add('temaToggle__icono');
     button.replaceChildren(icon);
-    button.setAttribute('aria-label', `Cambiar a tema ${next === 'claro' ? 'claro' : 'oscuro'}`);
-    button.setAttribute('aria-pressed', theme === 'oscuro' ? 'true' : 'false');
+    button.setAttribute('aria-label', `Cambiar a tema ${next === 'claro' ? 'claro' : next}`);
+    button.setAttribute('aria-pressed', theme === 'claro' ? 'false' : 'true');
     button.title = button.getAttribute('aria-label') ?? '';
   }
   render();

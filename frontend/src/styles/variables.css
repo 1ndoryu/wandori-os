@@ -273,3 +273,45 @@
    * seleccion, que sigue negro sobre la seleccion blanca. */
   --color-fondo: #070707;
 }
+
+/* [analogico] Mismo tema que los VST (plugin-base/interfaz/src/temas/analogico): chasis crema
+ * y tinta carbón sobre los tokens del OS, con el mismo reparto de ámbitos que el oscuro
+ * (chrome del OS + aside + contenido de ventanas; las páginas legacy quedan claras). */
+[data-tema='analogico'] {
+  color-scheme: light;
+  --sistema-fondo: #e7e5df;
+  --sistema-borde: 1px solid #47443d;
+  --sistema-borde-doble: var(--sistema-borde); /* alias como en claro ([308A-6] en :root) */
+  --sistema-superficie: #f3f1ec;
+  --sistema-texto: #1c1b18;
+  --sistema-texto-secundario: #5a564e;
+  --sistema-texto-deshabilitado: rgba(28, 27, 24, 0.45);
+  --sistema-inverso-fondo: var(--sistema-texto);
+  --sistema-inverso-texto: var(--sistema-superficie);
+  --sistema-drop-target-fondo: rgb(28 27 24 / 10%);
+  --sistema-drop-hover-fondo: rgb(28 27 24 / 6%);
+  --sistema-trama-escritorio: radial-gradient(circle, rgba(28, 27, 24, 0.14) 0.5px, transparent 0.75px);
+}
+
+[data-tema='analogico'] .sidebar {
+  --color-sidebar-fondo: #eceae4;
+  --color-sidebar-texto: #1c1b18;
+  --color-texto-secundario: #5a564e;
+  --color-texto-deshabilitado: rgba(28, 27, 24, 0.45);
+  --color-borde: #47443d;
+}
+
+[data-tema='analogico'] .desktop-windows-container .desktop-window,
+[data-tema='analogico'] .movilOs .movilApp,
+[data-tema='analogico'] .movilOs .movilLauncher {
+  --color-texto: #1c1b18;
+  --color-texto-secundario: #5a564e;
+  --color-texto-deshabilitado: rgba(28, 27, 24, 0.45);
+  --color-borde: #47443d;
+  --borde: 1px solid var(--color-borde);
+  --color-select-flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%231c1b18' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+  --color-seleccion: var(--color-borde);
+  --color-seleccion-texto: #f3f1ec;
+  --color-fondo: #e7e5df;
+}
+
