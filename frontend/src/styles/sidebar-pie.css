@@ -95,12 +95,14 @@
 .sidebar-tema-menu {
   position: absolute;
   left: 0;
-  right: 0;
   bottom: calc(100% + var(--espacio-xs));
   z-index: 30;
   display: flex;
   flex-direction: column;
+  /* Ancho como .desktop-context-menu: al contenido entre 180 y 280px. */
+  width: max-content;
   min-width: 180px;
+  max-width: 280px;
   background: var(--sistema-superficie);
   border: var(--sistema-borde);
   border-radius: var(--radio-sm);
