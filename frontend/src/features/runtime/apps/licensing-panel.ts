@@ -150,7 +150,7 @@ function montarSecciones(
         })
         .catch(() => avisar('no se pudo abrir el pago; intentalo de nuevo.'));
     }),
-    boton('gestionar suscripcion', 'Gestionar suscripcion en Stripe', () => {
+    boton('gestionar', 'Gestionar suscripcion en Stripe', () => {
       void postJson<{ url: string }>('/api/billing/portal', {})
         .then((r) => {
           window.location.href = r.url;
