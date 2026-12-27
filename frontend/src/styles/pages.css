@@ -161,53 +161,6 @@
   margin-top: var(--espacio-xs);
 }
 
-/* === ADMIN === */
-/* [317A-2] Cadena de fill-height dentro de la ventana Admin:
- * app-contenedor (ventana) -> admin-pagina -> admin-contenido -> admin-lista,
- * cada nivel flex:1 + min-height:0 para que el estado vacio llene la ventana. */
-.admin-pagina {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  /* [317A-4] 2 columnas: barra-tabs (izquierda) + contenido (derecha).
-   * El gap sustituye el margen que antes separaba en vertical. */
-  display: flex;
-  flex-direction: row;
-  gap: var(--espacio-lg);
-}
-
-.admin-contenido {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.admin-lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-md);
-  flex: 1;
-  min-height: 0;
-  /* [018A-1] scroll interno: la franja de acciones vive en el chrome de la
-   * ventana (debajo del body), así que la lista absorbe su propio scroll y
-   * la franja permanece fija con listas largas. */
-  overflow-y: auto;
-}
-
-.admin-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--espacio-sm) 0;
-  border-bottom: var(--borde);
-}
-
-.admin-acciones {
-  display: flex;
-  gap: var(--espacio-md);
-}
-
 /* [317A-2] Paginas raiz (galeria, proyectos) que renderizan en el area de
  * contenido principal: llenan la altura para centrar los estados vacios. */
 .pagina-contenido {

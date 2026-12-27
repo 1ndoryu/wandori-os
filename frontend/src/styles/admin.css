@@ -63,35 +63,10 @@
   text-transform: uppercase;
 }
 
-.admin-sitio,
-.admin-estadisticas {
+.admin-sitio {
   display: flex;
   flex-direction: column;
   gap: var(--vst-gap-bloque);
-}
-
-.admin-estadisticas .stats-grid {
-  margin-bottom: 0;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: calc(var(--espacio-sm) - 2px);
-}
-
-.admin-estadisticas .stats-item {
-  padding: calc(var(--espacio-sm) + var(--espacio-xs));
-  border: var(--sistema-borde);
-}
-
-.admin-estadisticas .stats-valor,
-.admin-estadisticas .stats-etiqueta {
-  font-family: var(--fuente-vst);
-  font-size: var(--vst-texto);
-  font-weight: normal;
-}
-
-.admin-estadisticas .stats-etiqueta {
-  color: var(--sistema-texto-secundario);
-  letter-spacing: var(--vst-tracking);
-  text-transform: uppercase;
 }
 
 } /* @layer components */

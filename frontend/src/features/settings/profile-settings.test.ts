@@ -20,7 +20,7 @@ describe('createProfileSettingsPanel', () => {
     expect(btnImg).toBeDefined();
     expect(panel.querySelector('input[type="file"]')).not.toBeNull();
 
-    /* Sliders: Tamaño, Ancho, Alto (perfil) + tamaño/separación redes */
+    /* Sliders: Ancho, Alto (perfil) + tamaño/separación redes */
     const sliders = panel.querySelectorAll('input.slider-input[type="range"]');
     expect(sliders.length).toBeGreaterThanOrEqual(3);
 

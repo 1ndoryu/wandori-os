@@ -7,7 +7,7 @@ import { createPathDeepLink } from '../session/deep-links';
 import { dispatchEvent } from '../../analytics/dispatcher';
 import type { MountedView, RenderContext } from '../../../core/lifecycle';
 import { SettingsService } from '../../../services';
-import { appendSanitizedHtml } from '../../../utils/sanitize-html';
+import { renderAboutContent } from '../../about/about-content';
 import { createTrashPreview } from '../../desktop/apps/trash/trash-preview';
 import { createPropertiesPreview } from '../../desktop/apps/properties/properties-preview';
 
@@ -16,9 +16,7 @@ async function loadAboutContent(container: HTMLElement, ctx: RenderContext): Pro
     if (ctx.signal.aborted) return;
     const settings = await SettingsService.getPublic();
     if (ctx.signal.aborted) return;
-    const content = settings.about_content || '';
-    if (content) appendSanitizedHtml(container, content);
-    else container.appendChild(createEl('p', { textContent: 'Contenido about no configurado.' }));
+    renderAboutContent(container, settings.about_content || '');
   } catch {
     container.appendChild(createEl('p', { textContent: 'Error al cargar contenido about.' }));
   }
@@ -45,7 +43,7 @@ function registerAboutApp(): void {
     requires: 'public',
     routePatterns: ['/about'],
     deepLink: createPathDeepLink('/about'),
-    layout: 'full-bleed',
+    layout: 'padded',
     render: (ctx: RenderContext): MountedView => renderAboutApp(ctx),
   });
 }

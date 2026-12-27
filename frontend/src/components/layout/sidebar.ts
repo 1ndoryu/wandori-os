@@ -16,6 +16,8 @@ import { localeStore, setLocale, type Locale } from '../../features/i18n/locale-
 import { AppRegistry } from '../../features/runtime/apps/app-registry';
 import { themeStore, type ThemeMode } from '../../features/runtime/sync/theme-store';
 import { translate, type UiTextKey } from '../../features/i18n/dictionary';
+import { siteConfig } from '../../store';
+import { sidebarBioText } from '../../features/about/about-content';
 import {
   CONTENIDO_VACIO,
   cargarContenidoAside,
@@ -359,8 +361,14 @@ export function createSidebar(): HTMLElement {
     renderizar(getCurrentPath());
   });
 
+  /* La bio del aside sale del about configurado (primer bloque) o del texto i18n. */
+  function actualizarBio(): void {
+    bio.textContent = sidebarBioText(siteConfig.get().aboutContent);
+  }
+  siteConfig.subscribeSimple(actualizarBio);
+
   function renderizar(path: string): void {
-    bio.textContent = translate('sidebar.bio');
+    actualizarBio();
     /* Rótulos de las herramientas en el idioma activo. */
     for (const [boton, clave] of [
       [botonContraer, 'sidebar.collapseAll'],

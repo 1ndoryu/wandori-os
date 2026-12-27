@@ -2,17 +2,15 @@
  * Panel de administración. Orquesta tabs y delega a módulos.
  * [Auditoría v4 §1.2] Migrado a createEl(). */
 
-import { SettingsService, AnalyticsService } from '../../services';
-import { showProfile } from '../../store';
+import { SettingsService } from '../../services';
+import { showProfile, siteConfig } from '../../store';
 import { showToast } from '../../components/ui/toast';
 import { createTextarea } from '../../components/ui/textarea';
-import { createProfileSettingsPanel } from '../../features/settings/profile-settings';
 import { safeClick, safeRun, safeEffect } from '../../utils/safe-async';
 import { renderArticleList, openEditor, disposeAdminArticleLists } from './admin-articles';
 import { renderProjectList, openProjectEditor, disposeAdminProjectLists } from './admin-projects';
 import { renderProductList, openProductEditor, disposeAdminProductLists } from './admin-products';
 import { createTabs } from '../../components/ui/tabs';
-import { createVacio } from '../../components/ui/empty-state';
 import { createEl } from '../../utils/dom';
 
 /** Cleanup de recursos editoriales antes de desmontar la página Admin. */
@@ -69,20 +67,12 @@ function switchTab(
       setWindowActions(actionsBar, [btnNuevo]);
       break;
     }
-    case 'fuentes':
-      contentArea.appendChild(createProfileSettingsPanel());
-      setWindowActions(actionsBar, []);
-      break;
     case 'sitio': {
       const sitio = renderSitioTab();
       contentArea.appendChild(sitio.element);
       setWindowActions(actionsBar, [sitio.createSaveAction()]);
       break;
     }
-    case 'estadisticas':
-      renderEstadisticasTab(contentArea);
-      setWindowActions(actionsBar, []);
-      break;
   }
 }
 
@@ -103,9 +93,7 @@ export function createAdminWindowView(): { page: Promise<HTMLElement>; actions: 
       { id: 'articulos', label: 'artículos' },
       { id: 'proyectos', label: 'proyectos' },
       { id: 'productos', label: 'productos' },
-      { id: 'fuentes', label: 'fuentes' },
       { id: 'sitio', label: 'sitio' },
-      { id: 'estadisticas', label: 'estadísticas' },
     ],
     initial: 'articulos',
     onSwitch: (name) => switchTab(name, page, contentArea, actionsBar),
@@ -122,16 +110,21 @@ export async function renderAdmin(): Promise<HTMLElement> {
 
 function renderSitioTab(): { element: HTMLElement; createSaveAction: () => HTMLElement } {
   const container = createEl('div', { className: 'admin-sitio' });
-  container.appendChild(createEl('h3', { textContent: 'contenido del sitio' }));
 
-  let aboutContent = '';
+  let aboutContent = siteConfig.get().aboutContent;
   const aboutArea = createTextarea({
     label: 'contenido about (html)',
     placeholder: '<h1>about</h1><p>tu contenido...</p>',
-    rows: 8,
+    rows: 10,
     onInput: (v) => { aboutContent = v; },
   });
-  container.appendChild(aboutArea);
+  container.append(
+    aboutArea,
+    createEl('p', {
+      className: 'account-app__message',
+      textContent: 'se muestra en la ventana About; su primer bloque es el texto de arriba del aside.',
+    }),
+  );
 
   safeEffect(async () => {
     const s = await SettingsService.getPublic();
@@ -145,47 +138,11 @@ function renderSitioTab(): { element: HTMLElement; createSaveAction: () => HTMLE
   const btnGuardarSitio = createEl('button', { className: 'boton', textContent: 'guardar' });
   btnGuardarSitio.addEventListener('click', safeClick(async () => {
     const result = await safeRun(SettingsService.save({ about_content: aboutContent }), 'error al guardar');
-    if (result.ok) showToast('contenido actualizado');
+    if (result.ok) {
+      /* Conecta el guardado con el aside y la ventana About sin recargar. */
+      siteConfig.update((s) => ({ ...s, aboutContent }));
+      showToast('contenido actualizado');
+    }
   }));
   return { element: container, createSaveAction: () => btnGuardarSitio };
-}
-
-function renderEstadisticasTab(contentArea: HTMLElement): void {
-  const statsContainer = createEl('div', { className: 'admin-estadisticas' });
-  statsContainer.innerHTML = '<p class="cargando">cargando...</p>';
-  contentArea.appendChild(statsContainer);
-
-  AnalyticsService.getStats().then(stats => {
-    statsContainer.innerHTML = '';
-    const grid = createEl('div', { className: 'stats-grid' });
-    const metrics = [
-      { valor: stats.total_page_views, etiqueta: 'page views' },
-      { valor: stats.total_clicks, etiqueta: 'clicks' },
-      { valor: stats.total_downloads, etiqueta: 'descargas' },
-      { valor: stats.total_purchases, etiqueta: 'compras' },
-    ];
-
-    for (const m of metrics) {
-      const item = createEl('div', { className: 'stats-item' },
-        createEl('div', { className: 'stats-valor', textContent: String(m.valor) }),
-        createEl('div', { className: 'stats-etiqueta', textContent: m.etiqueta }),
-      );
-      grid.appendChild(item);
-    }
-    statsContainer.appendChild(grid);
-
-    if (stats.top_articles.length > 0) {
-      statsContainer.appendChild(createEl('h3', { textContent: 'artículos más vistos' }));
-      for (const art of stats.top_articles) {
-        const item = createEl('div', { className: 'admin-item' },
-          createEl('span', { textContent: art.title }),
-          createEl('span', { textContent: `${art.views} views` }),
-        );
-        statsContainer.appendChild(item);
-      }
-    }
-  }).catch(() => {
-    /* [317A-2] Estado de error via componente universal (en vez de innerHTML). */
-    statsContainer.replaceChildren(createVacio('error al cargar estadísticas'));
-  });
 }

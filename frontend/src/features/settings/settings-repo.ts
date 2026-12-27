@@ -42,9 +42,13 @@ export async function loadProfileSettings(): Promise<void> {
       };
     }
     if (settings.profile_image) profileImage.set(settings.profile_image);
-    if (settings.show_entries_on_home !== undefined) {
-      siteConfig.update(s => ({ ...s, showEntriesOnHome: settings.show_entries_on_home === 'true' }));
-    }
+    siteConfig.update(s => ({
+      ...s,
+      showEntriesOnHome: settings.show_entries_on_home !== undefined
+        ? settings.show_entries_on_home === 'true'
+        : s.showEntriesOnHome,
+      aboutContent: settings.about_content ?? s.aboutContent,
+    }));
     if (settings.social_links) {
       try {
         const links = JSON.parse(settings.social_links) as Array<{ nombre: string; url: string }>;

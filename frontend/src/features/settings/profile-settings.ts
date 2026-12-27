@@ -4,7 +4,8 @@
  * Se monta DENTRO de la ventana Perfil (no es un modal global) y se abre
  * con el comando admin-only 'profile:settings' del toolbar.
  * Reutiliza recetas compartidas: config-tab-content, campo-etiqueta,
- * checkbox-personalizado, enlaces-editor y slider del sistema. */
+ * checkbox-personalizado, enlaces-editor y slider del sistema.
+ * Dimensiones con Ancho y Alto (sin slider Tamaño duplicado). */
 
 import { safeRun, safeClick } from '../../utils/safe-async';
 import { profileStore, profileImage, siteConfig } from '../../store';
@@ -54,10 +55,6 @@ export function createProfileSettingsPanel(): HTMLElement {
     SettingsService.save({ show_entries_on_home: String(checked) }).catch((error: unknown) => { console.warn('[perfil] no se pudo guardar el ajuste', error); });
   }).label;
 
-  const imgSizeSlider = createSizeSlider('Tamaño', 40, 600, cfg.profileWidth, (v) => {
-    updateSize('profileWidth', v);
-    updateSize('profileHeight', v);
-  });
   const imgWidthSlider = createSizeSlider('Ancho', 40, 600, cfg.profileWidth, (v) => updateSize('profileWidth', v));
   const imgHeightSlider = createSizeSlider('Alto', 40, 600, cfg.profileHeight, (v) => updateSize('profileHeight', v));
 
@@ -70,6 +67,6 @@ export function createProfileSettingsPanel(): HTMLElement {
   const separador = createEl('div', { className: 'config-tab-separador' });
   const socialElements = renderSocialLinksSection(cfg, updateSize as (k: string, v: number) => void);
 
-  panel.append(imgLabel, imgPreview, btnImg, imgInput, imgSizeSlider, imgWidthSlider, imgHeightSlider, borderLabel, entradasLabel, separador, ...socialElements);
+  panel.append(imgLabel, imgPreview, btnImg, imgInput, imgWidthSlider, imgHeightSlider, borderLabel, entradasLabel, separador, ...socialElements);
   return panel;
 }

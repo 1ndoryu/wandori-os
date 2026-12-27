@@ -124,10 +124,13 @@ export const profileImage = createStore<string>('/profile.jpg');
 /* Configuración del sitio */
 export interface SiteConfig {
   showEntriesOnHome: boolean;
+  /** Contenido About de settings (HTML); alimenta About y la bio del aside. */
+  aboutContent: string;
 }
 
 export const siteConfig = createStore<SiteConfig>({
   showEntriesOnHome: false,
+  aboutContent: '',
 });
 
 /* Redes sociales configurables */
