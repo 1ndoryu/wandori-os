@@ -67,6 +67,23 @@
   overflow: auto;
   background: var(--sistema-superficie);
 }
+/* [analogico] Chasis satinado de los VST (plugin-base/temas/analogico/.marco): degradado
+ * diagonal + trama fina sobre el papel, y barra con el degradado vertical de su .barra. */
+[data-tema='analogico'] .desktop-window {
+  background-color: var(--sistema-fondo);
+  background-image: var(--sistema-chasis-fondo);
+  box-shadow: var(--sistema-luz-chasis);
+}
+
+[data-tema='analogico'] .desktop-window__titlebar {
+  background: var(--sistema-barra-fondo);
+}
+
+[data-tema='analogico'] .desktop-window__title,
+[data-tema='analogico'] .desktop-window__body {
+  background: transparent;
+}
+
 
 /* Ventana operativa dentro del contenedor sin eventos: reactiva los suyos
  * (desktop-shell.ts) y oculta las minimizadas sin inline. */
