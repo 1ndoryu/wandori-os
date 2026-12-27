@@ -206,6 +206,13 @@
   letter-spacing: 0.1em;
   /* Fuente de los VST (prueba pedida por la usuaria). */
   font-family: var(--fuente-vst);
+  /* Grosor normal, sin negrita (pedido de la usuaria). */
+  font-weight: normal;
+}
+
+/* Etiquetas de Cuenta con grosor normal (quedan en 600 por .campo-etiqueta). */
+.account-app .campo-etiqueta {
+  font-weight: normal;
 }
 
 /* Sin iconos en los botones de Cuenta (prueba pedida por la usuaria):
