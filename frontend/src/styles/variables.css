@@ -291,9 +291,6 @@
   --sistema-drop-target-fondo: rgb(28 27 24 / 10%);
   --sistema-drop-hover-fondo: rgb(28 27 24 / 6%);
   --sistema-trama-escritorio: radial-gradient(circle, rgba(28, 27, 24, 0.14) 0.5px, transparent 0.75px);
-  /* Chasis satinado y barra de los VST (plugin-base/temas/analogico/.marco y .barra). */
-  --sistema-chasis-fondo: repeating-linear-gradient(0deg, rgb(255 255 255 / 4%) 0px, rgb(255 255 255 / 4%) 1px, rgb(0 0 0 / 1.8%) 1px, rgb(0 0 0 / 1.8%) 2px), linear-gradient(135deg, #f8f6f1 0%, #f3f1ec 48%, #eceae3 100%);
-  --sistema-barra-fondo: linear-gradient(180deg, #faf8f4 0%, #f3f1ec 100%);
   --sistema-luz-chasis: inset 0 1px 0 rgb(255 255 255 / 70%);
   --sistema-sombra-ventana: 0 12px 32px rgb(28 27 24 / 20%);
   /* Hover de boton fisico de los VST (tema analogico de plugin-base), sin sombra. */
