@@ -59,6 +59,11 @@ function mountWindow(
     });
   }
   el.addEventListener('mousedown', () => { focusWindow(win.instanceId); });
+  /* El toque sobre el cuerpo tambien trae la ventana al frente: en captura y con
+   * pointerdown, porque el contenido (p. ej. el grid del Finder) puede frenar el
+   * mousedown de compatibilidad del tactil y la ventana de abajo no se enfocaba
+   * salvo tocando su barra de titulo. */
+  el.addEventListener('pointerdown', () => { focusWindow(win.instanceId); }, true);
   /* El contenido VST es un iframe: el clic dentro no burbujea al padre, pero el iframe sí gana
    * el foco al tocarlo; ese foco trae su ventana al frente igual que el mousedown fuera de él. */
   const alEntrarFoco = () => {
