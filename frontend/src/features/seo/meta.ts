@@ -86,27 +86,63 @@ function setJsonLd(data: Record<string, unknown>): void {
   document.head.appendChild(script);
 }
 
+const REDES = [
+  'https://instagram.com/wandorius',
+  'https://facebook.com/wandorius',
+  'https://threads.net/wandorius',
+  'https://youtube.com/@wandorius',
+  'https://open.spotify.com/user/wandorius',
+  'https://github.com/1ndoryu',
+];
+
+/* Fichas de los 4 VST web: nombre visible y descripcion corta para SoftwareApplication. */
+const VST: Record<string, { nombre: string; descripcion: string }> = {
+  replica: { nombre: 'Réplica', descripcion: 'Sintetizador aditivo de Wandorius' },
+  gramo: { nombre: 'Gramo', descripcion: 'Granulador de Wandorius' },
+  separador: { nombre: 'Separador', descripcion: 'Separador de pistas de Wandorius' },
+  pulso: { nombre: 'Pulso', descripcion: 'Secuenciador y sampler de Wandorius' },
+};
+
 export function setSiteJsonLd(): void {
   const nombre = siteName();
+  const url = siteUrl();
   setJsonLd({
     '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: nombre,
-    url: siteUrl(),
-    description: descripcionDefecto(),
-    author: {
-      '@type': 'Person',
-      name: nombre,
-      url: siteUrl(),
-      sameAs: [
-        'https://instagram.com/wandorius',
-        'https://facebook.com/wandorius',
-        'https://threads.net/wandorius',
-        'https://youtube.com/@wandorius',
-        'https://open.spotify.com/user/wandorius',
-        'https://github.com/1ndoryu',
-      ],
-    },
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${url}/#website`,
+        name: nombre,
+        url: `${url}/`,
+        description: descripcionDefecto(),
+        inLanguage: 'es',
+        publisher: { '@id': `${url}/#organization` },
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${url}/#organization`,
+        name: nombre,
+        url: `${url}/`,
+        sameAs: REDES,
+      },
+    ],
+  });
+}
+
+/** Ficha SoftwareApplication de un VST web (`/replica`, `/gramo`, `/separador`, `/pulso`).
+ *  Ignora cualquier otro id sin tocar el JSON-LD que haya puesto la pagina. */
+export function setVstJsonLd(id: string): void {
+  const vst = VST[id];
+  if (!vst) return;
+  setJsonLd({
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: vst.nombre,
+    description: vst.descripcion,
+    url: canonicalUrl(`/${id}`),
+    applicationCategory: 'MusicApplication',
+    operatingSystem: 'Windows',
+    isPartOf: { '@type': 'WebSite', name: siteName(), url: `${siteUrl()}/` },
   });
 }
 

@@ -34,8 +34,9 @@
       } catch (e) { /* sin almacenamiento: tema claro por defecto */ }
     })();
   </script>
+  <!-- JSON-LD estatico (sin JS): WebSite + Organization; el runtime lo reemplaza con setSiteJsonLd. -->
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebSite","name":"__SITE_NAME__","url":"__SITE_URL__"}
+  {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"__SITE_URL__/#website","name":"__SITE_NAME__","url":"__SITE_URL__/","description":"escritorio, blog, portfolio y proyectos de __SITE_NAME__","inLanguage":"es","publisher":{"@id":"__SITE_URL__/#organization"}},{"@type":"Organization","@id":"__SITE_URL__/#organization","name":"__SITE_NAME__","url":"__SITE_URL__/","sameAs":["https://instagram.com/wandorius","https://facebook.com/wandorius","https://threads.net/wandorius","https://youtube.com/@wandorius","https://open.spotify.com/user/wandorius","https://github.com/1ndoryu"]}]}
   </script>
 </head>
 <body>

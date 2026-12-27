@@ -5,7 +5,7 @@
 
 import { onNavigate, getCurrentPath } from '../../router';
 import { siteName } from '../site';
-import { updateMeta } from './meta';
+import { setVstJsonLd, updateMeta } from './meta';
 
 interface PageMeta {
   title: string;
@@ -61,6 +61,9 @@ function metaForPath(pathname: string): PageMeta | null {
   if (pathname === '/separador') {
     return { title: 'separador', description: desc(`separador en ${nombre}`) };
   }
+  if (pathname === '/pulso') {
+    return { title: 'pulso', description: desc(`pulso en ${nombre}`) };
+  }
   if (pathname === '/navegador') {
     return { title: 'navegador', description: desc(`navegador en ${nombre}`) };
   }
@@ -74,8 +77,11 @@ function metaForPath(pathname: string): PageMeta | null {
 /** Aplica la meta de la ruta actual; devuelve teardown idempotente. */
 export function initPageMeta(): () => void {
   const apply = (): void => {
-    const meta = metaForPath(getCurrentPath());
+    const ruta = getCurrentPath();
+    const meta = metaForPath(ruta);
     if (meta) updateMeta({ title: meta.title, description: meta.description, robots: meta.robots });
+    /* Los VST llevan ficha SoftwareApplication; en el resto de rutas no hace nada. */
+    setVstJsonLd(ruta.replace(/^\/+|\/+$/g, ''));
   };
   const stop = onNavigate(apply);
   apply();
