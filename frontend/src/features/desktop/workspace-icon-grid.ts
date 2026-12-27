@@ -10,6 +10,7 @@ import {
 } from 'lucide';
 import { createEl } from '../../utils/dom';
 import { createDesktopIcon } from './components/desktop-icon';
+import { createIconContrast } from './utils/icon-contrast';
 import { selectionStore, selectMany, clearSelection, isSelected } from '../runtime/selection-store';
 import { workspaceStore } from '../runtime/workspace/workspace-store';
 import type { ResolvedNode } from '../runtime/workspace/types';
@@ -182,6 +183,7 @@ function createGridSelectionBand(grid: HTMLElement): () => void {
 
 export function createWorkspaceIconGrid(extraActions?: Record<string, () => void>): WorkspaceIconGrid {
   const grid = createEl('div', { className: 'desktop-icon-grid', ariaLabel: 'Objetos del escritorio' });
+  const iconContrast = createIconContrast(grid);
   const dragCleanups = new Map<string, () => void>();
   /* [058A-4] Nodos visibles actuales en orden de grid: idsInOrder para el rango
    * con Shift y fuente de ítems de la banda de selección. Se actualiza en cada
@@ -200,6 +202,7 @@ export function createWorkspaceIconGrid(extraActions?: Record<string, () => void
       }
     }
     renderGridChildren(grid, activableNodes, extraActions, dragCleanups, () => activableNodes.map(n => n.id));
+    iconContrast.schedule();
   });
   const stopSelection = bindSelectionVisuals(grid);
   const stopSelectionBand = createGridSelectionBand(grid);
@@ -208,7 +211,10 @@ export function createWorkspaceIconGrid(extraActions?: Record<string, () => void
    * El reflow se aplica en un único update batch del overlay, y no toca el
    * store si no hay movimientos (métricas iguales ⇒ return O(1)). */
   const reflowState: GridReflowState = { lastColumns: 0, lastRows: 0 };
-  const doReflow = (): void => { performGridReflow(grid, reflowState); };
+  const doReflow = (): void => {
+    performGridReflow(grid, reflowState);
+    iconContrast.schedule();
+  };
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
   let frameHandle: number | undefined;
   const onWindowResize = (): void => {
@@ -225,6 +231,7 @@ export function createWorkspaceIconGrid(extraActions?: Record<string, () => void
     stopWorkspace();
     stopSelection();
     stopSelectionBand();
+    iconContrast.destroy();
     window.removeEventListener('resize', onWindowResize);
     window.clearTimeout(resizeTimer);
     if (frameHandle !== undefined) cancelAnimationFrame(frameHandle);
