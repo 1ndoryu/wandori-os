@@ -261,6 +261,7 @@ pub fn create_router(pool: sqlx::PgPool, config: crate::config::AppConfig) -> Ro
     let site_url_spa = config.site_url.clone();
     let site_name_spa = config.site_name.clone();
 
+    let pool_spa = pool.clone();
     let state = AppState {
         pool,
         upload_dir: config.upload_dir,
@@ -299,7 +300,7 @@ pub fn create_router(pool: sqlx::PgPool, config: crate::config::AppConfig) -> Ro
     let dist = PathBuf::from(&config.frontend_dist);
     if dist.join("index.html").is_file() {
         tracing::info!("Sirviendo el front estatico de {}", dist.display());
-        router.fallback_service(spa_de(&dist, site_url_spa, site_name_spa))
+        router.fallback_service(spa_de(&dist, site_url_spa, site_name_spa, pool_spa))
     } else {
         router
     }
@@ -344,7 +345,7 @@ async fn sin_cache(req: Request, next: Next) -> Response {
  * cacheo; lo unico propio son los 404 de los prefijos reservados, que van como
  * rutas de este router en vez de envolver el servicio: envolverlo obligaria al
  * future a retener la respuesta de `ServeDir`, que no es `Send`. */
-fn spa_de(dist: &std::path::Path, site_url: String, site_name: String) -> Router {
+fn spa_de(dist: &std::path::Path, site_url: String, site_name: String, pool: sqlx::PgPool) -> Router {
     let mut spa = Router::new();
     for prefijo in RESERVED {
         spa = spa.route(&format!("{prefijo}/*resto"), any(no_encontrado));
@@ -356,7 +357,7 @@ fn spa_de(dist: &std::path::Path, site_url: String, site_name: String) -> Router
         ServeDir::new(dist).fallback(ServeFile::new(dist.join("index.html"))),
     )
     .layer(middleware::from_fn_with_state(
-        MarcaPagina { site_url, site_name },
+        MarcaPagina { site_url, site_name, pool },
         inyectar_marca_spa,
     ))
     /* [por que] El fallback se monta después del `CompressionLayer` del router principal: sin esto el JS/CSS del
@@ -375,6 +376,7 @@ const CSP_SPA: &str = "default-src 'self'; style-src 'self' 'unsafe-inline'; img
 struct MarcaPagina {
     site_url: String,
     site_name: String,
+    pool: sqlx::PgPool,
 }
 
 fn generar_nonce() -> String {
@@ -492,7 +494,17 @@ async fn inyectar_marca_spa(
         .replace("__SITE_NAME__", &marca.site_name)
         .replace("__CSP_NONCE__", &nonce);
     // JSON-LD del sitio en todas las páginas y meta propia de la ficha en las de un VST web (sin depender del dist).
-    let texto = seo::prerender_html(&texto, &marca.site_url, &marca.site_name, &ruta);
+    let mut texto = seo::prerender_html(&texto, &marca.site_url, &marca.site_name, &ruta);
+    // Artículo: meta, JSON-LD BlogPosting y cuerpo en texto plano sin depender de JS; si no existe, noindex.
+    if let Some(slug) = seo::slug_de_articulo(&ruta) {
+        match crate::services::article::ArticleService::get_by_slug(&marca.pool, slug).await {
+            Ok(articulo) => {
+                let ficha = seo::FichaArticulo::de_articulo(&articulo);
+                texto = seo::prerender_articulo(&texto, &marca.site_url, &marca.site_name, &ficha);
+            }
+            Err(_) => texto = seo::marcar_noindex(&texto),
+        }
+    }
     let mut builder = Response::builder().status(status);
     for (nombre, valor) in &headers {
         /* El cuerpo sustituido mide distinto que el original: copiar el
@@ -648,6 +660,7 @@ mod tests {
      * vs reservado), no la base. */
     fn router_with_dist(dist: &std::path::Path) -> Router {
         let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(300))
             .connect_lazy("postgres://test:test@127.0.0.1:1/none")
             .expect("pool perezoso");
         create_router(
@@ -742,6 +755,25 @@ mod tests {
         assert!(String::from_utf8_lossy(&cuerpo).contains("REPLICA-VST"));
         assert_eq!(get(&router, "/vst/replica/replica.wasm").await.status(), StatusCode::OK);
         assert_eq!(get(&router, "/vst/nope/x.js").await.status(), StatusCode::NOT_FOUND);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[tokio::test]
+    async fn articulo_sin_base_sale_con_noindex_y_sin_cuerpo() {
+        let dir = std::env::temp_dir().join(format!("wandorius-spa-art-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dist de prueba");
+        std::fs::write(
+            dir.join("index.html"),
+            "<title>__SITE_NAME__</title><meta name=\"robots\" content=\"index, follow\" /><div id=\"app\"></div>",
+        )
+        .expect("index");
+        let router = router_with_dist(&dir);
+        let r = get(&router, "/article/no-existe").await;
+        assert_eq!(r.status(), StatusCode::OK);
+        let cuerpo = axum::body::to_bytes(r.into_body(), 64 * 1024).await.expect("cuerpo");
+        let texto = String::from_utf8_lossy(&cuerpo);
+        assert!(texto.contains("noindex, follow"), "{texto}");
+        assert!(texto.contains("<div id=\"app\"></div>"), "{texto}");
         std::fs::remove_dir_all(&dir).ok();
     }
 
