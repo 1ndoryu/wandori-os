@@ -173,6 +173,8 @@
 .account-app {
   display: flex;
   flex-direction: column;
+  /* Un poco mas arriba del centro (pedido de la usuaria). */
+  transform: translateY(calc(var(--espacio-lg) * -1));
   /* -6px de gap (prueba de densidad; los de botones no se tocan). */
   gap: calc(var(--espacio-lg) - 6px);
   /* Ancho del formulario: 320px ocupando el disponible (sin textos de
