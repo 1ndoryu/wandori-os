@@ -317,7 +317,6 @@
   --color-seleccion: var(--color-borde);
   --color-seleccion-texto: #f3f1ec;
   --color-fondo: #e7e5df;
-  /* Marco de ventana con el mismo papel que el fondo de los VST en analogico. */
-  --sistema-superficie: var(--sistema-fondo);
+  /* Sin superficie propia: la ventana hereda la del chrome (= aside) en analogico. */
 }
 

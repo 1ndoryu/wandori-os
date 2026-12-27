@@ -70,7 +70,7 @@
 /* [analogico] Chasis satinado de los VST (plugin-base/temas/analogico/.marco): degradado
  * diagonal + trama fina sobre el papel, y barra con el degradado vertical de su .barra. */
 [data-tema='analogico'] .desktop-window {
-  background-color: var(--sistema-fondo);
+  /* Fondo plano del aside (--sistema-superficie heredada); sin degradado. */
   box-shadow: var(--sistema-luz-chasis), var(--sistema-sombra-ventana);
 }
 
