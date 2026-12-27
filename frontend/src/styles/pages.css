@@ -161,25 +161,40 @@
   margin-top: var(--espacio-xs);
 }
 
-/* === CUENTA === */
+/* === CUENTA ===
+ * Rediseno desde cero con el lenguaje del modal de configuracion del VST
+ * (plugin-base .dialogo/.campo): caja con borde y sombra dura, cabecera en
+ * banda con titulo en mayusculas espaciado, campos entre dos reglas (borde
+ * arriba y abajo) y botones con marco, sin subrayado. Las fuentes siguen
+ * siendo las del OS, distintas de las del VST, como se pidio. */
 .account-app {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-lg);
-  max-width: 360px;
+  max-width: 400px;
   margin: 0 auto;
+  padding: 0 var(--espacio-md) var(--espacio-md);
+  border: 1px solid var(--color-borde);
+  background: var(--sistema-superficie);
+  box-shadow: var(--espacio-xs) var(--espacio-xs) 0 var(--color-texto-secundario);
 }
 
 .account-app__title {
-  margin: 0;
-  font-family: var(--fuente-titulo);
-  font-size: var(--tamano-titulo);
+  margin: 0 calc(var(--espacio-md) * -1);
+  padding: var(--espacio-sm) var(--espacio-md);
+  border-bottom: 1px solid var(--color-borde);
+  font-family: var(--fuente-menu);
+  font-size: var(--tamano-pequeno);
   font-weight: var(--peso-normal);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .account-app__message {
   margin: 0;
-  line-height: var(--linea-altura);
+  font-size: var(--tamano-pequeno);
+  line-height: 1.5;
+  color: var(--color-texto-secundario);
 }
 
 .account-app__form {
@@ -188,13 +203,49 @@
   gap: var(--espacio-lg);
 }
 
+/* Campos entre dos reglas: borde arriba y abajo, sin laterales (el generico
+ * .campo-entrada solo lleva el inferior). */
+.account-app .campo-etiqueta {
+  font-family: var(--fuente-menu);
+  font-size: var(--tamano-pequeno);
+  font-weight: var(--peso-normal);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.account-app .campo-entrada {
+  border-top: var(--borde);
+  padding: var(--espacio-sm);
+}
+
+.account-app .campo-entrada:focus {
+  border-top-width: 2px;
+}
+
+/* Botones con marco de 1px (como .boton/.dialogo__cerrar del VST): sin
+ * subrayado ni tachado; al pasar el raton o con foco se invierten. */
 .account-app__submit,
 .account-app__action {
   display: inline-flex;
   align-items: center;
   gap: var(--espacio-sm);
   align-self: flex-start;
-  text-decoration: underline;
+  padding: var(--espacio-xs) var(--espacio-sm);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  background: transparent;
+  color: var(--sistema-texto);
+  font-family: var(--fuente-menu);
+  text-decoration: none;
+}
+
+.account-app__submit:hover,
+.account-app__action:hover,
+.account-app__submit:focus-visible,
+.account-app__action:focus-visible {
+  background: var(--sistema-inverso-fondo);
+  color: var(--sistema-inverso-texto);
 }
 
 .account-app__submit:disabled {
@@ -214,16 +265,25 @@
   stroke-width: var(--sistema-icono-trazo);
 }
 
+.account-app__feedback {
+  margin: 0;
+  font-size: var(--tamano-pequeno);
+  color: var(--color-texto-secundario);
+}
+
 .account-app__status,
 .account-app__actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--espacio-sm);
   margin: 0;
 }
 
 .account-app__status {
   font-size: var(--tamano-pequeno);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /* === ADMIN === */
