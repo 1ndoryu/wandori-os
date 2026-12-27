@@ -131,6 +131,7 @@
 /* Pie del aside: misma altura que la barra de tareas; su separador
  * superior queda a la misma altura que el borde superior de aquélla. */
 .sidebar-pie {
+  position: relative;
   flex: none;
   height: var(--sistema-tareas-alto);
   border-top: 1px solid var(--color-borde);
@@ -139,10 +140,19 @@
   padding: 0 var(--espacio-md);
 }
 
+.sidebar-tema-wrap {
+  position: relative;
+  width: 100%;
+}
+
 /* Selector de tema del pie: tokens del aside (redefinidos por tema), asi se
  * ve igual de bien en claro, oscuro y analogico. */
 .sidebar-tema {
   width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-xs);
+  font-size: var(--tamano-aside);
   font-family: var(--fuente-menu);
   font-size: var(--tamano-aside);
   color: var(--color-sidebar-texto);
@@ -151,11 +161,66 @@
   border-radius: var(--radio-sm, 4px);
   padding: var(--espacio-xs) var(--espacio-sm);
   cursor: pointer;
+  text-align: left;
 }
 
 .sidebar-tema:focus-visible {
   outline: 1px solid var(--color-borde);
   outline-offset: 1px;
+}
+
+/* Menu del selector: se abre hacia arriba (el pie esta en el borde inferior). */
+.sidebar-tema-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + var(--espacio-xs));
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  padding: var(--espacio-xs);
+  background: var(--color-sidebar-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm, 4px);
+}
+
+.sidebar-tema-menu[hidden] {
+  display: none;
+}
+
+.sidebar-tema-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tamano-aside);
+  height: var(--tamano-aside);
+}
+
+.sidebar-tema-icono svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sidebar-tema-opcion {
+  font-family: var(--fuente-menu);
+  font-size: var(--tamano-aside);
+  font-size: var(--tamano-aside);
+  color: var(--color-sidebar-texto);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radio-sm, 4px);
+  padding: var(--espacio-xs) var(--espacio-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-tema-opcion:hover,
+.sidebar-tema-opcion:focus-visible {
+  background: var(--sistema-drop-hover-fondo);
+}
+
+.sidebar-tema-opcion[aria-selected='true'] {
+  font-weight: var(--peso-medio);
 }
 
 /* Navegacion del menu */

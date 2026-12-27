@@ -112,15 +112,19 @@ describe('sidebar', () => {
     expect(raiz.querySelector('button[aria-label="Buscar"]')).not.toBeNull();
     expect(raiz.querySelector('.sidebar-pie')).not.toBeNull();
     expect(raiz.querySelector('.sidebar-pie')).not.toBeNull();
-    const selectorTema = raiz.querySelector('.sidebar-tema') as HTMLSelectElement | null;
+    const selectorTema = raiz.querySelector('.sidebar-tema') as HTMLButtonElement | null;
     expect(selectorTema).not.toBeNull();
-    expect(selectorTema?.querySelectorAll('option')).toHaveLength(4);
-    expect(selectorTema?.value).toBe(themeStore.get());
-    if (selectorTema) {
-      selectorTema.value = 'oscuro';
-      selectorTema.dispatchEvent(new Event('change'));
-      expect(themeStore.get()).toBe('oscuro');
-    }
+    const menuTema = raiz.querySelector('.sidebar-tema-menu');
+    expect(menuTema?.hidden).toBe(true);
+    selectorTema?.click();
+    expect(menuTema?.hidden).toBe(false);
+    const opciones = menuTema?.querySelectorAll('.sidebar-tema-opcion');
+    expect(opciones).toHaveLength(4);
+    const opcionOscuro = [...(opciones ?? [])].find((o) => o.textContent === 'Oscuro') as HTMLButtonElement | undefined;
+    opcionOscuro?.click();
+    expect(themeStore.get()).toBe('oscuro');
+    expect(menuTema?.hidden).toBe(true);
+    expect(selectorTema?.textContent).toBe('Oscuro');
   });
 
   it('contraer cierra las 4 categorías y expandir las vuelve a abrir', () => {

@@ -8,7 +8,7 @@
  * carga sidebar-content desde los servicios públicos: vacío hasta que
  * haya productos, proyectos, media o artículos reales. */
 
-import { ChevronsDownUp, ChevronsUpDown, Search } from 'lucide';
+import { ChevronsDownUp, ChevronsUpDown, Monitor, Moon, Palette, Search, Sun } from 'lucide';
 import { createEl } from '../../utils/dom';
 import { crearIcono } from '../ui/icons/crear-icono';
 import { navigate, getCurrentPath, onNavigate } from '../../router';
@@ -41,20 +41,67 @@ const TEMAS_SELECTOR: readonly (readonly [ThemeMode, string])[] = [
 type ListaId = 'vsts' | 'proyectos' | 'arte' | 'articulos';
 type GrupoId = 'music' | 'programming' | 'art' | 'blog';
 
-/** Selector de tema del pie: mismos modos que el panel de Cuenta; cambiarlo
- * va por themeStore (source 'user'), que sincroniza la cuenta, y refleja
- * cambios externos (boton de tema, panel, sync). */
-function crearSelectorTema(): HTMLSelectElement {
-  const selector = createEl('select', { className: 'sidebar-tema', 'aria-label': 'Tema' });
-  for (const [modo, etiqueta] of TEMAS_SELECTOR) {
-    selector.append(createEl('option', { value: modo, textContent: etiqueta }));
-  }
-  selector.value = themeStore.get();
-  selector.addEventListener('change', () => themeStore.set(selector.value as ThemeMode));
-  themeStore.subscribeSimple((mode) => {
-    if (selector.value !== mode) selector.value = mode;
+/** Selector de tema del pie: desplegable propio que abre hacia arriba (el
+ * pie esta abajo del todo y el popup nativo de un select caeria fuera).
+ * Mismos modos que el panel de Cuenta; elegir va por themeStore (source
+ * 'user', sincroniza la cuenta) y refleja cambios externos. */
+function crearSelectorTema(): HTMLElement {
+  const wrap = createEl('div', { className: 'sidebar-tema-wrap' });
+  const boton = createEl('button', {
+    type: 'button', className: 'sidebar-tema', 'aria-label': 'Tema',
+    'aria-haspopup': 'listbox', 'aria-expanded': 'false',
   });
-  return selector;
+  const menu = createEl('div', { className: 'sidebar-tema-menu', role: 'listbox', 'aria-label': 'Tema' });
+  menu.hidden = true; /* createEl no aplica el atributo hidden: se fija por propiedad */
+  const iconoTema = createEl('span', { className: 'sidebar-tema-icono' });
+  const etiquetaTema = createEl('span', { className: 'sidebar-tema-etiqueta' });
+  boton.append(iconoTema, etiquetaTema);
+  const opciones = TEMAS_SELECTOR.map(([modo, etiqueta]) => {
+    const opcion = createEl('button', {
+      type: 'button', className: 'sidebar-tema-opcion', role: 'option',
+      'aria-selected': 'false', textContent: etiqueta,
+    });
+    opcion.addEventListener('click', () => {
+      themeStore.set(modo);
+      cerrar();
+      boton.focus();
+    });
+    menu.append(opcion);
+    return { modo, opcion };
+  });
+  const etiquetaDe = (mode: ThemeMode): string =>
+    TEMAS_SELECTOR.find(([m]) => m === mode)?.[1] ?? mode;
+  const iconoDe = (mode: ThemeMode) =>
+    mode === 'oscuro' ? Moon : mode === 'analogico' ? Palette : mode === 'system' ? Monitor : Sun;
+  const aplicarModo = (mode: ThemeMode): void => {
+    etiquetaTema.textContent = etiquetaDe(mode);
+    iconoTema.replaceChildren(crearIcono(iconoDe(mode)));
+    for (const { modo, opcion } of opciones) {
+      opcion.setAttribute('aria-selected', String(modo === mode));
+    }
+  };
+  const cerrar = (): void => {
+    menu.hidden = true;
+    boton.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', alPunteroFuera, true);
+  };
+  const alPunteroFuera = (e: PointerEvent): void => {
+    if (!wrap.contains(e.target as Node)) cerrar();
+  };
+  boton.addEventListener('click', () => {
+    const abierto = menu.hidden;
+    menu.hidden = !abierto;
+    boton.setAttribute('aria-expanded', String(abierto));
+    if (abierto) document.addEventListener('pointerdown', alPunteroFuera, true);
+    else document.removeEventListener('pointerdown', alPunteroFuera, true);
+  });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { cerrar(); boton.focus(); }
+  });
+  aplicarModo(themeStore.get());
+  themeStore.subscribeSimple(aplicarModo);
+  wrap.append(boton, menu);
+  return wrap;
 }
 
 function esActivo(path: string, destino: string): boolean {
