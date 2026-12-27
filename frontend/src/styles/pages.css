@@ -183,14 +183,6 @@
   line-height: var(--linea-altura);
 }
 
-/* Todo el formulario de Cuenta en mayusculas (pedido de la usuaria). */
-.account-app .account-app__title,
-.account-app .account-app__message,
-.account-app__feedback,
-.account-app .campo-etiqueta,
-.account-app .campo-entrada {
-  text-transform: uppercase;
-}
 
 .account-app__form {
   display: flex;
@@ -207,8 +199,8 @@
   gap: calc(var(--espacio-sm) - 2px);
   align-self: flex-start;
   text-decoration: none;
-  /* -2px de tamano: 13px -> 11px (prueba pedida por la usuaria). */
-  font-size: calc(var(--tamano-texto) - 2px);
+  /* -3px de tamano: 13px -> 10px (prueba pedida por la usuaria). */
+  font-size: calc(var(--tamano-texto) - 3px);
   /* Letras en mayusculas (prueba pedida por la usuaria). */
   text-transform: uppercase;
   /* Separacion entre letras: sin esto las mayusculas se ven pegadas. */
