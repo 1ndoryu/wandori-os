@@ -161,8 +161,12 @@ export function crearVistaVst(ctx: RenderContext, opciones: OpcionesVistaVst): M
 
   /* Tema del OS hacia el iframe: nace como ?tema= y se reenvia por mensaje si cambia
    * (data-tema de la raiz lo cubre tambien en modo system). El VST lo aplica en su puente. */
-  const temaActual = (): 'claro' | 'oscuro' =>
-    document.documentElement.getAttribute('data-tema') === 'oscuro' ? 'oscuro' : 'claro';
+  /* Ids del sistema de temas de los VST (plugin-base): base (= claro del OS, sin atributo),
+   * oscuro, analogico. `claro` no es un id valido ahi y caeria a su defecto. */
+  const temaActual = (): 'base' | 'oscuro' | 'analogico' => {
+    const attr = document.documentElement.getAttribute('data-tema');
+    return attr === 'oscuro' ? 'oscuro' : attr === 'analogico' ? 'analogico' : 'base';
+  };
   const observadorTema = new MutationObserver(() => {
     iframe.contentWindow?.postMessage({ tipo: 'wandori:tema', tema: temaActual() }, origenIframe);
   });

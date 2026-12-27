@@ -282,7 +282,7 @@
   --sistema-fondo: #e7e5df;
   --sistema-borde: 1px solid #47443d;
   --sistema-borde-doble: var(--sistema-borde); /* alias como en claro ([308A-6] en :root) */
-  --sistema-superficie: #f3f1ec;
+  --sistema-superficie: #eceae4;
   --sistema-texto: #1c1b18;
   --sistema-texto-secundario: #5a564e;
   --sistema-texto-deshabilitado: rgba(28, 27, 24, 0.45);
@@ -294,7 +294,7 @@
 }
 
 [data-tema='analogico'] .sidebar {
-  --color-sidebar-fondo: #eceae4;
+  --color-sidebar-fondo: var(--sistema-superficie); /* mismo fondo que la taskbar */
   --color-sidebar-texto: #1c1b18;
   --color-texto-secundario: #5a564e;
   --color-texto-deshabilitado: rgba(28, 27, 24, 0.45);
@@ -313,5 +313,7 @@
   --color-seleccion: var(--color-borde);
   --color-seleccion-texto: #f3f1ec;
   --color-fondo: #e7e5df;
+  /* Marco de ventana con el mismo papel que el fondo de los VST en analogico. */
+  --sistema-superficie: var(--sistema-fondo);
 }
 

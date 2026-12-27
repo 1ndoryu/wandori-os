@@ -124,7 +124,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: var(--sistema-superficie);
+  background: transparent;
 }
 
 .desktop-icon--selected .desktop-icon__label {
