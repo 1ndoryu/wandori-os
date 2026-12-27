@@ -8,6 +8,7 @@ import { RotateCcw, Trash2, Link, Upload, Image as ImageIcon, FileText } from 'l
 import { crearIcono as createElement } from '../../../../components/ui/icons/crear-icono';
 import { createEl } from '../../../../utils/dom';
 import { createVacio } from '../../../../components/ui/empty-state';
+import { crearPanelVst } from '../../../../components/ui/panel-vst';
 import { MediaService } from '../../../../services';
 import { setMediaViewHandler, type MediaFilter } from '../../../runtime/commands/media-commands';
 import { publishMediaChanged, type MediaChangedFileType } from '../../../runtime/events/media-events';
@@ -195,7 +196,8 @@ function createItemCard(
 }
 
 export function createMediaLibraryPreview(options: MediaLibraryOptions): MediaLibraryView {
-  const container = createEl('div', { className: 'media-library' });
+  const panel = crearPanelVst({ ancho: 'ancho', className: 'media-library' });
+  const container = panel.root;
   /* [018A-1 F3] Franja de acciones inferior (chrome): se crea síncrona para
    * que el shell la coloque; la acción primaria (subir archivo) vive aquí,
    * no en el toolbar del contenido. */
@@ -225,7 +227,12 @@ export function createMediaLibraryPreview(options: MediaLibraryOptions): MediaLi
    * de Lucide) se iba a la segunda línea y el botón quedaba alto y roto. */
   const uploadBtn = createEl('button', { type: 'button', className: 'boton boton-con-icono' },
     createElement(Upload), createEl('span', { textContent: 'subir archivo' }));
-  const fileInput = createEl('input', { type: 'file', accept: 'image/*,audio/*,video/*', className: 'oculto' });
+  const fileInput = createEl('input', {
+    type: 'file',
+    accept: 'image/*,audio/*,video/*',
+    className: 'oculto',
+    'aria-label': 'elegir archivo para subir a la biblioteca',
+  });
   fileInput.addEventListener('change', () => {
     const file = fileInput.files?.[0];
     fileInput.value = '';
@@ -238,7 +245,7 @@ export function createMediaLibraryPreview(options: MediaLibraryOptions): MediaLi
    * vive en el app toolbar de la ventana (grupo "Ver" declarativo), no en
    * el body. */
   const list = createEl('div', { className: 'media-library__grid' });
-  container.append(list);
+  panel.contenido.append(list);
   actionsBar.append(uploadBtn, fileInput);
   actionsBar.hidden = false;
 

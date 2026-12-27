@@ -1,13 +1,15 @@
 /* wandori.os — Estadísticas como programa del OS
  * Tres vistas reales con los datos de AnalyticsService.getStats():
  * resumen (métricas), contenido (top artículos) y actividad (últimos eventos).
- * Sin pestañas ni textos para dimensiones que el backend no entrega. */
+ * Sin pestañas ni textos para dimensiones que el backend no entrega.
+ * El scope VST lo aplica el shell (AppDefinition.estilo = 'vst'). */
 
 import { Download } from 'lucide';
 import { crearIcono as createElement } from '../../components/ui/icons/crear-icono';
 import { AnalyticsService } from '../../services';
 import type { AnalyticsStats } from '../../api/types';
-import { createTabs } from '../../components/ui/tabs';
+import { createTabs, conectarTabPanel } from '../../components/ui/tabs';
+import { crearPanelVst } from '../../components/ui/panel-vst';
 import { createVacio } from '../../components/ui/empty-state';
 import { createEl } from '../../utils/dom';
 
@@ -27,7 +29,7 @@ const ETIQUETAS_EVENTO: Record<string, string> = {
 };
 
 function metricGrid(stats: AnalyticsStats): HTMLElement {
-  const grid = createEl('div', { className: 'estadisticas-grid' });
+  const grid = createEl('div', { className: 'vst-metricas' });
   const metrics = [
     [stats.total_page_views, 'páginas vistas'],
     [stats.total_clicks, 'clics'],
@@ -35,9 +37,9 @@ function metricGrid(stats: AnalyticsStats): HTMLElement {
     [stats.total_purchases, 'compras'],
   ] as const;
   for (const [value, label] of metrics) {
-    grid.appendChild(createEl('div', { className: 'estadisticas-item' },
-      createEl('div', { className: 'estadisticas-valor', textContent: String(value) }),
-      createEl('div', { className: 'estadisticas-etiqueta', textContent: label }),
+    grid.appendChild(createEl('div', { className: 'vst-metrica' },
+      createEl('div', { className: 'vst-metrica__valor', textContent: String(value) }),
+      createEl('div', { className: 'vst-metrica__etiqueta', textContent: label }),
     ));
   }
   return grid;
@@ -50,20 +52,20 @@ function renderPanel(panel: HTMLElement, id: PanelId, stats: AnalyticsStats): vo
     return;
   }
   if (id === 'contenido') {
-    panel.appendChild(createEl('h3', { textContent: 'artículos más vistos' }));
+    panel.appendChild(createEl('h3', { className: 'vst-titulo', textContent: 'artículos más vistos' }));
     if (stats.top_articles.length === 0) {
       panel.appendChild(createVacio('no hay artículos con visitas.'));
       return;
     }
     for (const article of stats.top_articles) {
-      panel.appendChild(createEl('div', { className: 'estadisticas-fila' },
+      panel.appendChild(createEl('div', { className: 'vst-fila' },
         createEl('span', { textContent: article.title }),
-        createEl('span', { className: 'estadisticas-fila__meta', textContent: `${article.views} vistas` }),
+        createEl('span', { className: 'vst-fila__meta', textContent: `${article.views} vistas` }),
       ));
     }
     return;
   }
-  panel.appendChild(createEl('h3', { textContent: 'actividad reciente' }));
+  panel.appendChild(createEl('h3', { className: 'vst-titulo', textContent: 'actividad reciente' }));
   if (stats.recent_events.length === 0) {
     panel.appendChild(createVacio('no hay actividad reciente.'));
     return;
@@ -71,10 +73,10 @@ function renderPanel(panel: HTMLElement, id: PanelId, stats: AnalyticsStats): vo
   for (const event of stats.recent_events) {
     const etiqueta = ETIQUETAS_EVENTO[event.event_type] ?? event.event_type;
     const detalle = event.target_type ? `${etiqueta} · ${event.target_type}` : etiqueta;
-    panel.appendChild(createEl('div', { className: 'estadisticas-fila' },
+    panel.appendChild(createEl('div', { className: 'vst-fila' },
       createEl('span', { textContent: detalle }),
       createEl('time', {
-        className: 'estadisticas-fila__meta',
+        className: 'vst-fila__meta',
         textContent: new Date(event.created_at).toLocaleString('es'),
       }),
     ));
@@ -82,9 +84,10 @@ function renderPanel(panel: HTMLElement, id: PanelId, stats: AnalyticsStats): vo
 }
 
 export function createAnalyticsPanel(signal?: AbortSignal): { element: HTMLElement; actions: HTMLElement; destroy: () => void } {
-  const root = createEl('div', { className: 'analyticsPanel', 'data-estilo': 'vst' });
+  const panelVst = crearPanelVst({ ancho: 'ancho', className: 'analyticsPanel' });
+  const root = panelVst.root;
   /* La exportación vive en la franja de acciones de la ventana (como Admin). */
-  const actionsBar = createEl('div', { className: 'desktop-window__actions', 'data-estilo': 'vst' });
+  const actionsBar = createEl('div', { className: 'desktop-window__actions' });
   actionsBar.hidden = true;
   const exportButton = createEl('button', {
     type: 'button', className: 'boton boton-con-icono', 'aria-label': 'exportar estadísticas',
@@ -92,8 +95,10 @@ export function createAnalyticsPanel(signal?: AbortSignal): { element: HTMLEleme
   exportButton.disabled = true;
   actionsBar.appendChild(exportButton);
 
-  const panel = createEl('div', { className: 'analyticsPanel__contenido' });
-  panel.appendChild(createEl('p', { className: 'cargando', textContent: 'cargando…' }));
+  const panel = panelVst.contenido;
+  panel.classList.add('analyticsPanel__contenido');
+  conectarTabPanel(panel, 'analytics', 'resumen');
+  panel.appendChild(panelVst.cargando());
 
   let stats: AnalyticsStats | null = null;
   let active: PanelId = 'resumen';
@@ -101,6 +106,7 @@ export function createAnalyticsPanel(signal?: AbortSignal): { element: HTMLEleme
 
   const render = (): void => {
     if (!stats || disposed) return;
+    conectarTabPanel(panel, 'analytics', active);
     renderPanel(panel, active, stats);
   };
   const tabs = createTabs({
@@ -109,9 +115,11 @@ export function createAnalyticsPanel(signal?: AbortSignal): { element: HTMLEleme
       { id: 'contenido', label: 'contenido' },
       { id: 'actividad', label: 'actividad' },
     ],
+    panelId: 'analytics',
+    label: 'Vistas de estadísticas',
     onSwitch: id => { active = id as PanelId; render(); },
   });
-  root.append(tabs.el, panel);
+  root.prepend(tabs.el);
 
   exportButton.addEventListener('click', () => {
     if (!stats) return;
@@ -124,14 +132,14 @@ export function createAnalyticsPanel(signal?: AbortSignal): { element: HTMLEleme
     URL.revokeObjectURL(url);
   });
 
-  void AnalyticsService.getStats().then(value => {
+  void AnalyticsService.getStats(signal).then(value => {
     if (disposed || signal?.aborted) return;
     stats = value;
     actionsBar.hidden = false;
     exportButton.disabled = false;
     render();
   }).catch(() => {
-    if (!disposed && !signal?.aborted) panel.replaceChildren(createVacio('error al cargar estadísticas.'));
+    if (!disposed && !signal?.aborted) panel.replaceChildren(panelVst.error('error al cargar estadísticas.'));
   });
 
   return {

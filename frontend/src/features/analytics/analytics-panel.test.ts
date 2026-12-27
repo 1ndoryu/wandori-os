@@ -47,9 +47,34 @@ describe('analytics panel', () => {
     expect(tabs).toHaveLength(3);
     expect(view.element.textContent).not.toContain('fiabilidad');
     tabs[1]?.click();
-    expect(view.element.textContent).toContain('no hay artículos con visitas.');
+    expect(view.element.textContent).toContain('No hay artículos con visitas.');
     tabs[2]?.click();
-    expect(view.element.textContent).toContain('no hay actividad reciente.');
+    expect(view.element.textContent).toContain('No hay actividad reciente.');
+    view.destroy();
+  });
+
+  it('expone el patron ARIA de pestanas y el tabpanel activo', async () => {
+    vi.spyOn(AnalyticsService, 'getStats').mockResolvedValue(stats);
+    const view = createAnalyticsPanel();
+    document.body.appendChild(view.element);
+    await Promise.resolve();
+    const tabs = [...view.element.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panel = view.element.querySelector<HTMLElement>('[role="tabpanel"]');
+    expect(panel).not.toBeNull();
+    expect(panel?.id).toBe('analytics-panel-resumen');
+    expect(tabs[0]?.getAttribute('aria-controls')).toBe('analytics-panel-resumen');
+    expect(panel?.getAttribute('aria-labelledby')).toBe('analytics-tab-resumen');
+    tabs[1]?.click();
+    expect(panel?.id).toBe('analytics-panel-contenido');
+    view.destroy();
+  });
+
+  it('propaga la señal de aborto a la carga de estadísticas', async () => {
+    const spy = vi.spyOn(AnalyticsService, 'getStats').mockResolvedValue(stats);
+    const controller = new AbortController();
+    const view = createAnalyticsPanel(controller.signal);
+    expect(spy).toHaveBeenCalledWith(controller.signal);
+    controller.abort();
     view.destroy();
   });
 

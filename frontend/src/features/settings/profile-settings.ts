@@ -17,8 +17,10 @@ import { saveProfileSettings } from './settings-repo';
 import { createEl } from '../../utils/dom';
 import { createCheckboxMac } from '../../components/ui/checkbox-mac';
 
+let profileSettingsSeq = 0;
+
 export function createProfileSettingsPanel(): HTMLElement {
-  const panel = createEl('div', { className: 'profile-settings-panel config-tab-content' });
+  const panel = createEl('div', { className: 'vst-pila profile-settings-panel config-tab-content' });
 
   function updateSize(key: 'profileWidth' | 'profileHeight' | 'redesSize' | 'redesGap', value: number): void {
     profileStore.update(s => ({ ...s, [key]: value }));
@@ -27,14 +29,15 @@ export function createProfileSettingsPanel(): HTMLElement {
 
   const cfg = profileStore.get();
 
-  const imgPreview = createEl('img', { className: 'config-imagen-preview', src: profileImage.get() });
+  const imgPreview = createEl('img', { className: 'vst-imagen-preview config-imagen-preview', src: profileImage.get() });
   imgPreview.onerror = () => { imgPreview.classList.add('oculto'); };
 
-  const imgInput = createEl('input', { type: 'file' });
+  const imgInput = createEl('input', { type: 'file', 'aria-label': 'elegir imagen de perfil' });
   imgInput.accept = 'image/*';
   imgInput.classList.add('oculto');
 
-  const btnImg = createEl('button', { className: 'boton', textContent: 'cambiar imagen' });
+  const btnImgId = 'profile-img-btn-' + (++profileSettingsSeq);
+  const btnImg = createEl('button', { id: btnImgId, className: 'boton', textContent: 'cambiar imagen' });
   btnImg.addEventListener('click', () => imgInput.click());
 
   imgInput.addEventListener('change', safeClick(async () => {
@@ -63,8 +66,8 @@ export function createProfileSettingsPanel(): HTMLElement {
     saveProfileSettings();
   }).label;
 
-  const imgLabel = createEl('label', { className: 'campo-etiqueta', textContent: 'Imagen' });
-  const separador = createEl('div', { className: 'config-tab-separador' });
+  const imgLabel = createEl('label', { className: 'campo-etiqueta', htmlFor: btnImgId, textContent: 'Imagen' });
+  const separador = createEl('div', { className: 'vst-separador config-tab-separador' });
   const socialElements = renderSocialLinksSection(cfg, updateSize as (k: string, v: number) => void);
 
   panel.append(imgLabel, imgPreview, btnImg, imgInput, imgWidthSlider, imgHeightSlider, borderLabel, entradasLabel, separador, ...socialElements);

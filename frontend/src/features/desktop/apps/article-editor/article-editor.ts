@@ -13,6 +13,7 @@ import { createTextarea } from '../../../../components/ui/textarea';
 import { createSelect } from '../../../../components/ui/select';
 import { createEl } from '../../../../utils/dom';
 import { createVacio } from '../../../../components/ui/empty-state';
+import { crearPanelVst } from '../../../../components/ui/panel-vst';
 import { safeClick, safeRun } from '../../../../utils/safe-async';
 import { showToast } from '../../../../components/ui/toast';
 import { tryCatch } from '../../../../utils/result';
@@ -43,12 +44,6 @@ async function loadArticle(ctx: RenderContext): Promise<Article | undefined> {
   return result.value;
 }
 
-function createLoadingView(): HTMLElement {
-  return createEl('div', { className: 'article-editor flex-columna gap-lg' },
-    createEl('p', { className: 'cargando', textContent: 'cargando editor...' }),
-  );
-}
-
 async function loadArticleBundle(ctx: RenderContext) {
   const article = await loadArticle(ctx);
   const [{ Editor }, StarterKitModule, ImageModule] = await Promise.all([
@@ -70,13 +65,13 @@ function createArticleFields(
 } {
   const titleInput = createInput({
     label: 'titulo',
-    placeholder: 'titulo del articulo',
+    placeholder: 'Título del artículo',
     value: state.title,
     onInput: value => { state.title = value; scheduleAutosave(); },
   });
   const excerptInput = createTextarea({
     label: 'extracto',
-    placeholder: 'resumen breve del articulo',
+    placeholder: 'Resumen breve del artículo',
     value: state.excerpt,
     rows: 3,
     onInput: value => { state.excerpt = value; scheduleAutosave(); },
@@ -229,7 +224,9 @@ async function hydrateArticleEditor(
  * esperar red ni chunks; la hidratación vive dentro del lifecycle de la app.
  */
 export function renderArticleEditor(ctx: RenderContext): MountedView {
-  const container = createLoadingView();
+  const panel = crearPanelVst({ ancho: 'ancho', className: 'article-editor' });
+  const container = panel.contenido;
+  container.appendChild(panel.cargando('cargando editor...'));
   /* [018A-1 F2] Franja de acciones inferior (chrome de la ventana): se crea
    * síncrona para que el shell la coloque debajo del body antes de que
    * termine la hidratación; hydrate la rellena (fijar + crear/guardar) y la
@@ -249,11 +246,13 @@ export function renderArticleEditor(ctx: RenderContext): MountedView {
   void hydrateArticleEditor(ctx, container, actionsBar, state, isActive);
   const abortHandler = (): void => {
     disposed = true;
+    state.autosaveCleanup?.();
+    state.autosaveCleanup = undefined;
     destroyEditor();
   };
   ctx.signal.addEventListener('abort', abortHandler, { once: true });
   return {
-    element: container,
+    element: panel.root,
     actions: actionsBar,
     destroy: () => {
       disposed = true;

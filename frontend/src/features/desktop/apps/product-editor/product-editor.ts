@@ -9,6 +9,7 @@ import { createTextarea } from '../../../../components/ui/textarea';
 import { createSelect } from '../../../../components/ui/select';
 import { createEl } from '../../../../utils/dom';
 import { createVacio } from '../../../../components/ui/empty-state';
+import { crearPanelVst } from '../../../../components/ui/panel-vst';
 import { safeClick, safeRun } from '../../../../utils/safe-async';
 import { showToast } from '../../../../components/ui/toast';
 import { tryCatch } from '../../../../utils/result';
@@ -29,12 +30,6 @@ interface ProductEditorState {
   updateSaveLabel: () => void;
 }
 
-function createLoadingView(): HTMLElement {
-  return createEl('div', { className: 'product-editor flex-columna gap-lg' },
-    createEl('p', { className: 'cargando', textContent: 'cargando editor...' }),
-  );
-}
-
 async function loadProduct(ctx: RenderContext): Promise<Product | undefined> {
   const productId = ctx.params?.productId;
   if (!productId) return undefined;
@@ -46,13 +41,13 @@ async function loadProduct(ctx: RenderContext): Promise<Product | undefined> {
 function createProductFields(state: ProductEditorState, scheduleAutosave: () => void): HTMLElement[] {
   const nameInput = createInput({
     label: 'nombre',
-    placeholder: 'nombre del producto',
+    placeholder: 'Nombre del producto',
     value: state.name,
     onInput: value => { state.name = value; scheduleAutosave(); },
   });
   const descriptionInput = createTextarea({
     label: 'descripcion',
-    placeholder: 'descripcion del producto',
+    placeholder: 'Descripción del producto',
     value: state.description,
     rows: 3,
     onInput: value => { state.description = value; scheduleAutosave(); },
@@ -183,7 +178,9 @@ async function hydrateProductEditor(
 
 /** Renderiza un editor de producto nuevo o existente como vista del OS. */
 export function renderProductEditor(ctx: RenderContext): MountedView {
-  const container = createLoadingView();
+  const panel = crearPanelVst({ ancho: 'ancho', className: 'product-editor' });
+  const container = panel.contenido;
+  container.appendChild(panel.cargando('cargando editor...'));
   /* [018A-1 F2] Franja de acciones inferior (chrome): síncrona para que el
    * shell la coloque; hydrate la rellena (crear/guardar) y la oculta mientras
    * carga o si falla. El body absorbe su scroll y la franja queda fija. */
@@ -196,10 +193,14 @@ export function renderProductEditor(ctx: RenderContext): MountedView {
   };
   const isActive = (): boolean => !disposed && !ctx.signal.aborted;
   void hydrateProductEditor(ctx, container, actionsBar, state, isActive);
-  const abortHandler = (): void => { disposed = true; };
+  const abortHandler = (): void => {
+    disposed = true;
+    state.autosaveCleanup?.();
+    state.autosaveCleanup = undefined;
+  };
   ctx.signal.addEventListener('abort', abortHandler, { once: true });
   return {
-    element: container,
+    element: panel.root,
     actions: actionsBar,
     destroy: () => {
       disposed = true;

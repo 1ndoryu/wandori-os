@@ -10,6 +10,7 @@ import { createSelect } from '../../../../components/ui/select';
 import { createCoverField } from '../../../../components/ui/cover-field';
 import { createEl } from '../../../../utils/dom';
 import { createVacio } from '../../../../components/ui/empty-state';
+import { crearPanelVst } from '../../../../components/ui/panel-vst';
 import { safeClick, safeRun } from '../../../../utils/safe-async';
 import { showToast } from '../../../../components/ui/toast';
 import { tryCatch } from '../../../../utils/result';
@@ -30,12 +31,6 @@ interface ProjectEditorState {
   updateSaveLabel: () => void;
 }
 
-function createLoadingView(): HTMLElement {
-  return createEl('div', { className: 'project-editor flex-columna gap-lg' },
-    createEl('p', { className: 'cargando', textContent: 'cargando editor...' }),
-  );
-}
-
 async function loadProject(ctx: RenderContext): Promise<Project | undefined> {
   const projectId = ctx.params?.projectId;
   if (!projectId) return undefined;
@@ -47,20 +42,20 @@ async function loadProject(ctx: RenderContext): Promise<Project | undefined> {
 function createProjectFields(state: ProjectEditorState, scheduleAutosave: () => void): HTMLElement[] {
   const titleInput = createInput({
     label: 'titulo',
-    placeholder: 'titulo del proyecto',
+    placeholder: 'Título del proyecto',
     value: state.title,
     onInput: value => { state.title = value; scheduleAutosave(); },
   });
   const descriptionInput = createTextarea({
     label: 'descripcion',
-    placeholder: 'descripcion del proyecto',
+    placeholder: 'Descripción del proyecto',
     value: state.description,
     rows: 3,
     onInput: value => { state.description = value; scheduleAutosave(); },
   });
   const urlInput = createInput({
     label: 'url',
-    placeholder: 'https://...',
+    placeholder: 'Ejemplo: https://...',
     value: state.url,
     onInput: value => { state.url = value; scheduleAutosave(); },
   });
@@ -201,7 +196,9 @@ async function hydrateProjectEditor(
 
 /** Renderiza un editor de proyecto nuevo o existente como vista del OS. */
 export function renderProjectEditor(ctx: RenderContext): MountedView {
-  const container = createLoadingView();
+  const panel = crearPanelVst({ ancho: 'ancho', className: 'project-editor' });
+  const container = panel.contenido;
+  container.appendChild(panel.cargando('cargando editor...'));
   /* [018A-1 F2] Franja de acciones inferior (chrome): síncrona para que el
    * shell la coloque; hydrate la rellena (crear/guardar) y la oculta mientras
    * carga o si falla. El body absorbe su scroll y la franja queda fija. */
@@ -214,10 +211,14 @@ export function renderProjectEditor(ctx: RenderContext): MountedView {
   };
   const isActive = (): boolean => !disposed && !ctx.signal.aborted;
   void hydrateProjectEditor(ctx, container, actionsBar, state, isActive);
-  const abortHandler = (): void => { disposed = true; };
+  const abortHandler = (): void => {
+    disposed = true;
+    state.autosaveCleanup?.();
+    state.autosaveCleanup = undefined;
+  };
   ctx.signal.addEventListener('abort', abortHandler, { once: true });
   return {
-    element: container,
+    element: panel.root,
     actions: actionsBar,
     destroy: () => {
       disposed = true;

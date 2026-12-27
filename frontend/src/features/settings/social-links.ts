@@ -11,6 +11,7 @@ import { crearIcono } from '../../components/ui/icons/crear-icono';
 import { createCheckboxMac } from '../../components/ui/checkbox-mac';
 
 let socialSaveTimer: ReturnType<typeof setTimeout> | null = null;
+let socialLinksSeq = 0;
 
 function saveSocialLinks(): void {
   const links = socialLinksStore.get();
@@ -41,12 +42,17 @@ export function renderSocialLinksSection(
   cfg: { redesSize: number; redesGap: number },
   updateSize: SizeUpdateFn,
 ): HTMLElement[] {
-  const enlacesLabel = createEl('label', { className: 'campo-etiqueta', textContent: 'Enlaces' });
+  const enlacesLabelId = 'enlaces-label-' + (++socialLinksSeq);
+  const enlacesLabel = createEl('span', { className: 'campo-etiqueta', id: enlacesLabelId, textContent: 'Enlaces' });
 
   const redesSizeSlider = createSizeSlider('Tamaño enlaces', 8, 24, cfg.redesSize, (v) => updateSize('redesSize', v));
   const redesGapSlider = createSizeSlider('Separación enlaces', 0, 20, cfg.redesGap, (v) => updateSize('redesGap', v));
 
-  const enlacesContainer = createEl('div', { className: 'enlaces-editor' });
+  const enlacesContainer = createEl('div', {
+    className: 'vst-enlaces enlaces-editor',
+    role: 'group',
+    'aria-labelledby': enlacesLabelId,
+  });
 
   /* Toggle layout inline/stacked */
   const layoutLabel = createCheckboxMac('uno por linea', redesLayoutStore.get() === 'stacked', (checked) => {
@@ -63,6 +69,7 @@ export function renderSocialLinksSection(
       const nombreInput = createEl('input', {
         className: 'campo-entrada enlace-nombre',
         placeholder: 'Nombre',
+        'aria-label': 'Nombre del enlace',
       });
       nombreInput.value = links[i].nombre;
       nombreInput.addEventListener('input', () => {
@@ -71,7 +78,8 @@ export function renderSocialLinksSection(
 
       const urlInput = createEl('input', {
         className: 'campo-entrada enlace-url',
-        placeholder: 'https://...',
+        placeholder: 'Ejemplo: https://...',
+        'aria-label': 'URL del enlace',
       });
       urlInput.value = links[i].url;
       urlInput.addEventListener('input', () => {

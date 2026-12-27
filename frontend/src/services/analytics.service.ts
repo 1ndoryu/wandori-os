@@ -6,7 +6,6 @@
 import { unwrapGeneratedResponse } from '../api/client';
 import {
   getAnalyticsStats,
-  purgeAnalytics,
   trackEvents,
 } from '../api/generated/settings-handler/settings-handler';
 import type { AnalyticsStats } from '../api/types';
@@ -32,15 +31,9 @@ export const AnalyticsService = {
     unwrapGeneratedResponse<void>(response, [204]);
   },
 
-  /** Purga eventos antiguos según la política administrativa (30–730 días). */
-  async purge(maxAgeDays: number): Promise<{ deleted: number; cutoff: string }> {
-    const response = await purgeAnalytics({ max_age_days: maxAgeDays });
-    return unwrapGeneratedResponse<{ deleted: number; cutoff: string }>(response, [200]);
-  },
-
-  /** Obtener estadísticas (admin). */
-  async getStats(): Promise<AnalyticsStats> {
-    const response = await getAnalyticsStats();
+  /** Obtener estadísticas (admin); admite señal para cancelar al cerrar la vista. */
+  async getStats(signal?: AbortSignal): Promise<AnalyticsStats> {
+    const response = await getAnalyticsStats(signal ? { signal } : undefined);
     return unwrapGeneratedResponse<AnalyticsStats>(response, [200]);
   },
 };
