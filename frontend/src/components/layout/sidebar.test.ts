@@ -1,8 +1,8 @@
 /* wandori.os — Sidebar Tests
  * Árbol de categorías (Music / Programming / Art / Blog), sin datos de
  * ejemplo: el contenido real llega de sidebar-content (servicios públicos)
- * y hasta que haya contenido las listas quedan vacías. Sin reproductor ni
- * toggle dentro del aside, por diseño. */
+ * y hasta que haya contenido las listas quedan vacías. Sin reproductor
+ * en el aside; el pie lleva los selectores de tema e idioma, por diseño. */
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createSidebar } from './sidebar';
@@ -60,7 +60,8 @@ describe('sidebar', () => {
     expect(itemsConTexto(raiz, 'Todos los VST')).toHaveLength(1);
     expect(raiz.querySelector('audio')).toBeNull();
     expect(raiz.querySelector('.sidebar-reproductor')).toBeNull();
-    expect(raiz.querySelector('.sidebar-idioma')).toBeNull();
+    /* El idioma sí vive en el pie (icono junto al tema); el reproductor, no. */
+    expect(raiz.querySelector('.sidebar-idioma')).not.toBeNull();
   });
 
   it('música: sin subcarpeta VST, Réplica suelta en la categoría y «Todos los VST» es botón', () => {
@@ -125,6 +126,21 @@ describe('sidebar', () => {
     expect(themeStore.get()).toBe('oscuro');
     expect(menuTema?.hidden).toBe(true);
     expect(selectorTema?.textContent).toBe('Oscuro');
+    /* Selector de idioma: solo icono, junto al de tema. */
+    const selectorIdioma = raiz.querySelector('.sidebar-idioma') as HTMLButtonElement | null;
+    expect(selectorIdioma).not.toBeNull();
+    expect(selectorIdioma?.querySelector('svg')).not.toBeNull();
+    expect(selectorIdioma?.textContent?.trim()).toBe('');
+    const menuIdioma = raiz.querySelector('.sidebar-idioma-menu');
+    expect(menuIdioma?.hidden).toBe(true);
+    selectorIdioma?.click();
+    expect(menuIdioma?.hidden).toBe(false);
+    const opcionesIdioma = menuIdioma?.querySelectorAll('.sidebar-idioma-opcion');
+    expect(opcionesIdioma).toHaveLength(2);
+    const opcionIngles = [...(opcionesIdioma ?? [])].find((o) => o.textContent === 'English') as HTMLButtonElement | undefined;
+    opcionIngles?.click();
+    expect(getLocale()).toBe('en');
+    expect(menuIdioma?.hidden).toBe(true);
   });
 
   it('contraer cierra las 4 categorías y expandir las vuelve a abrir', () => {

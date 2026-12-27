@@ -8,11 +8,11 @@
  * carga sidebar-content desde los servicios públicos: vacío hasta que
  * haya productos, proyectos, media o artículos reales. */
 
-import { ChevronsDownUp, ChevronsUpDown, Monitor, Moon, Palette, Search, Sun } from 'lucide';
+import { ChevronsDownUp, ChevronsUpDown, Globe, Monitor, Moon, Palette, Search, Sun } from 'lucide';
 import { createEl } from '../../utils/dom';
 import { crearIcono } from '../ui/icons/crear-icono';
 import { navigate, getCurrentPath, onNavigate } from '../../router';
-import { localeStore } from '../../features/i18n/locale-store';
+import { localeStore, setLocale, type Locale } from '../../features/i18n/locale-store';
 import { AppRegistry } from '../../features/runtime/apps/app-registry';
 import { themeStore, type ThemeMode } from '../../features/runtime/sync/theme-store';
 import { translate, type UiTextKey } from '../../features/i18n/dictionary';
@@ -36,6 +36,12 @@ const TEMAS_SELECTOR: readonly (readonly [ThemeMode, string])[] = [
   ['claro', 'Claro'],
   ['oscuro', 'Oscuro'],
   ['analogico', 'Analógico'],
+];
+
+/** Idiomas del selector del pie (endonimos: cada uno se lee igual en ambos). */
+const IDIOMAS_SELECTOR: readonly (readonly [Locale, string])[] = [
+  ['es', 'Español'],
+  ['en', 'English'],
 ];
 
 type ListaId = 'vsts' | 'proyectos' | 'arte' | 'articulos';
@@ -100,6 +106,63 @@ function crearSelectorTema(): HTMLElement {
   });
   aplicarModo(themeStore.get());
   themeStore.subscribeSimple(aplicarModo);
+  wrap.append(boton, menu);
+  return wrap;
+}
+
+/** Selector de idioma del pie: solo icono; el menu abre hacia arriba como el
+ * de tema. Elegir va por setLocale (persiste y re-renderiza el aside). */
+function crearSelectorIdioma(): HTMLElement {
+  const wrap = createEl('div', { className: 'sidebar-tema-wrap sidebar-idioma-wrap' });
+  const boton = createEl('button', {
+    type: 'button', className: 'sidebar-tema sidebar-idioma',
+    'aria-label': translate('common.language'),
+    'aria-haspopup': 'listbox', 'aria-expanded': 'false',
+  });
+  /* Globe (no Languages): es el que tiene equivalente en el conjunto Mac 1-Bit. */
+  boton.append(crearIcono(Globe));
+  const menu = createEl('div', { className: 'sidebar-tema-menu sidebar-idioma-menu', role: 'listbox', 'aria-label': translate('common.language') });
+  menu.hidden = true;
+  const opciones = IDIOMAS_SELECTOR.map(([codigo, etiqueta]) => {
+    const opcion = createEl('button', {
+      type: 'button', className: 'sidebar-tema-opcion sidebar-idioma-opcion', role: 'option',
+      'aria-selected': 'false', textContent: etiqueta,
+    });
+    opcion.addEventListener('click', () => {
+      setLocale(codigo);
+      cerrar();
+      boton.focus();
+    });
+    menu.append(opcion);
+    return { codigo, opcion };
+  });
+  const aplicarIdioma = (locale: Locale): void => {
+    boton.setAttribute('aria-label', translate('common.language'));
+    menu.setAttribute('aria-label', translate('common.language'));
+    for (const { codigo, opcion } of opciones) {
+      opcion.setAttribute('aria-selected', String(codigo === locale));
+    }
+  };
+  const cerrar = (): void => {
+    menu.hidden = true;
+    boton.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', alPunteroFuera, true);
+  };
+  const alPunteroFuera = (e: PointerEvent): void => {
+    if (!wrap.contains(e.target as Node)) cerrar();
+  };
+  boton.addEventListener('click', () => {
+    const abierto = menu.hidden;
+    menu.hidden = !abierto;
+    boton.setAttribute('aria-expanded', String(abierto));
+    if (abierto) document.addEventListener('pointerdown', alPunteroFuera, true);
+    else document.removeEventListener('pointerdown', alPunteroFuera, true);
+  });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { cerrar(); boton.focus(); }
+  });
+  aplicarIdioma(localeStore.get());
+  localeStore.subscribeSimple(aplicarIdioma);
   wrap.append(boton, menu);
   return wrap;
 }
@@ -379,7 +442,7 @@ export function createSidebar(): HTMLElement {
   /* Pie fijo a la altura de la barra de tareas: selector de tema. Cambiarlo
    * va por themeStore (source 'user'), que sincroniza la preferencia de cuenta. */
   const pie = createEl('footer', { className: 'sidebar-pie' });
-  pie.append(crearSelectorTema());
+  pie.append(crearSelectorTema(), crearSelectorIdioma());
   sidebar.append(cabecera, scroll, pie);
   return sidebar;
 }

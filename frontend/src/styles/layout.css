@@ -137,12 +137,38 @@
   border-top: 1px solid var(--color-borde);
   display: flex;
   align-items: center;
+  gap: var(--espacio-sm);
   padding: 0 var(--espacio-md);
 }
 
 .sidebar-tema-wrap {
   position: relative;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Selector de idioma: solo icono, junto al de tema. */
+.sidebar-idioma-wrap {
+  flex: none;
+}
+
+.sidebar-idioma {
+  width: auto;
+  aspect-ratio: 1;
+  justify-content: center;
+  padding: var(--espacio-xs);
+}
+
+.sidebar-idioma svg {
+  width: var(--sistema-texto-tamano);
+  height: var(--sistema-texto-tamano);
+}
+
+/* Especificidad doble: debe ganar a .sidebar-tema-menu (definida despues). */
+.sidebar-tema-menu.sidebar-idioma-menu {
+  left: auto;
+  width: max-content;
+  min-width: 8rem;
 }
 
 /* Selector de tema del pie: tokens del aside (redefinidos por tema), asi se
