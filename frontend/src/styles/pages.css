@@ -197,7 +197,6 @@
   display: inline-flex;
   align-items: center;
   gap: calc(var(--espacio-sm) - 2px);
-  align-self: flex-start;
   text-decoration: none;
   /* -3px de tamano: 13px -> 10px (prueba pedida por la usuaria). */
   font-size: calc(var(--tamano-texto) - 3px);
@@ -209,6 +208,18 @@
   font-family: var(--fuente-vst);
   /* Grosor normal, sin negrita (pedido de la usuaria). */
   font-weight: normal;
+}
+
+/* Botones estirados (pedido de la usuaria): el principal a todo el ancho
+ * del formulario; los secundarios se reparten el pie a partes iguales. */
+.account-app .account-app__submit {
+  align-self: stretch;
+  justify-content: center;
+}
+
+.account-app .account-app__action {
+  flex: 1 1 0;
+  justify-content: center;
 }
 
 /* Etiquetas de Cuenta con grosor normal (quedan en 600 por .campo-etiqueta). */
