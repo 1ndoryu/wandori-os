@@ -175,10 +175,10 @@
   flex-direction: column;
   /* -6px de gap (prueba de densidad; los de botones no se tocan). */
   gap: calc(var(--espacio-lg) - 6px);
-  /* Mas ancho que los 360px originales, sin pasarse: 400px ocupando el
-   * ancho disponible (sin textos de arriba el shrink-to-fit lo encogia). */
+  /* Ancho del formulario: 320px ocupando el disponible (sin textos de
+   * arriba el shrink-to-fit lo encogia a ~247px). */
   width: 100%;
-  max-width: 400px;
+  max-width: 320px;
   margin: 0 auto;
 }
 
