@@ -217,7 +217,9 @@
 
   /* === ESPACIADO === */
   --espacio-xs: 4px;
-  --espacio-sm: var(--sistema-trama-tamano);
+  /* Independiente del tamaño de la trama: un fondo de imagen pone
+   * --sistema-trama-tamano en cover y antes arrastraba todo el espaciado a 0. */
+  --espacio-sm: 8px;
   --espacio-md: var(--sidebar-sep-height);
   --espacio-lg: 24px;
   --espacio-xl: var(--sistema-icono-alto);
