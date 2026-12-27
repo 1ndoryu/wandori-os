@@ -175,10 +175,10 @@
   flex-direction: column;
   /* -6px de gap (prueba de densidad; los de botones no se tocan). */
   gap: calc(var(--espacio-lg) - 6px);
-  /* Mas ancho (pedido de la usuaria): 360px -> 480px, ocupando el ancho
-   * disponible (sin los textos de arriba el shrink-to-fit lo encogia). */
+  /* Mas ancho que los 360px originales, sin pasarse: 400px ocupando el
+   * ancho disponible (sin textos de arriba el shrink-to-fit lo encogia). */
   width: 100%;
-  max-width: 480px;
+  max-width: 400px;
   margin: 0 auto;
 }
 
