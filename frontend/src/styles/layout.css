@@ -214,8 +214,11 @@
   padding: 0 var(--espacio-sm);
 }
 
-.sidebar-pie .sidebar-tema:hover {
-  background: var(--sistema-drop-hover-fondo);
+/* Hover espejo de la taskbar: en claro/oscuro sin fondo (como nav-control y
+ * activate); en analogico, el mismo boton fisico (--sistema-boton-hover). */
+[data-tema='analogico'] .sidebar-pie .sidebar-tema:hover,
+[data-tema='analogico'] .sidebar-pie .sidebar-tema:focus-visible {
+  background: var(--sistema-boton-hover);
 }
 
 /* Menu del selector: se abre hacia arriba (el pie esta en el borde inferior). */
