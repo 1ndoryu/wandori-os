@@ -246,6 +246,15 @@
   border: 0;
   background: var(--sistema-superficie, transparent);
 }
+/* Foco de ventana VST: el clic dentro del iframe no llega al padre (y sus controles pueden
+ * impedir que tome el foco), así que sin foco una cortina transparente recoge ese primer clic:
+ * burbujea al shell, que eleva la ventana, y al activarse la cortina desaparece. */
+.desktop-window:not(.desktop-window--active) .vst-host::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5; /* sobre el iframe (sin z), bajo los agarres de resize (6) */
+}
 .vst-host__aviso {
   position: absolute;
   inset: auto 0 0 0;
