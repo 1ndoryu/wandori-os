@@ -44,6 +44,8 @@ AppRegistry.registerLazy({
   /* Programa de utilidad, como la Terminal; no es un VST de Música. */
   grupoAside: 'programming',
   enMenuAplicaciones: true,
+  /* Siempre expandida al abrir (peticion de la usuaria); al restaurar usa tamanoInicial. */
+  openMaximized: true,
   tamanoInicial: { ancho: 1120, alto: 760 },
   load: cargarNavegador,
 });
