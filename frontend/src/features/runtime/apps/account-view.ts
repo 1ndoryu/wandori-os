@@ -39,6 +39,39 @@ function createActionButton(
   return button;
 }
 
+/* Cuentas dev reales provisionadas en la BD de dev (glory_backend_wandorius
+ * en la 66): la sesion la emite el servidor via AuthService.login, con el rol
+ * leido de BD por /auth/me. Nada simulado. Solo visible en DEV. */
+/* Contraseñas fuera del repo: llegan por entorno Vite desde la config local
+ * de sentinela del proyecto (VITE_DEV_*_PASSWORD en ~/.config/sentinela). */
+const DEV_ADMIN = { email: 'admin-dev@wandori.dev', password: import.meta.env.VITE_DEV_ADMIN_PASSWORD ?? '' };
+const DEV_USUARIO = { email: 'usuario-dev@wandori.dev', password: import.meta.env.VITE_DEV_USUARIO_PASSWORD ?? '' };
+
+async function switchDevAccount(cuenta: { email: string; password: string }): Promise<void> {
+  if (authStore.get().isAuthenticated) await AuthService.logout();
+  const result = await AuthService.login(cuenta.email, cuenta.password);
+  if (result.mfaRequired) throw new Error('la cuenta dev pide segundo factor');
+}
+
+/** Cambio rapido entre deslogeado/admin/usuario en dev, con sesiones reales. */
+function createDevSwitcher(state: AuthState): HTMLElement | null {
+  if (!import.meta.env.DEV) return null;
+  const estado = state.isAuthenticated ? (state.userEmail ?? state.capability) : 'sin sesion';
+  const botones = createEl('div', { className: 'cuenta-dev__botones' },
+    createActionButton('salir', LogOut, () => {
+      if (authStore.get().isAuthenticated) void safeRun(AuthService.logout(), 'no se pudo salir');
+    }, 'Salir (deslogeado)'),
+    createActionButton('admin', ShieldCheck, () => {
+      void safeRun(switchDevAccount(DEV_ADMIN), 'no se pudo entrar como admin dev');
+    }, 'Entrar como admin dev'),
+    createActionButton('usuario', UserRound, () => {
+      void safeRun(switchDevAccount(DEV_USUARIO), 'no se pudo entrar como usuario dev');
+    }, 'Entrar como usuario dev'),
+  );
+  return createEl('div', { className: 'cuenta-dev' },
+    createEl('p', { className: 'cuenta-dev__estado', textContent: `dev · ${estado}` }), botones);
+}
+
 type GuestMode = 'login' | 'register' | 'recover' | 'totp';
 
 interface GuestState {
@@ -340,25 +373,18 @@ function renderGuest(container: HTMLElement): void {
 }
 
 function renderAuthenticated(container: HTMLElement, state: AuthState): void {
-  const title = createEl('h1', {
-    className: 'account-app__title',
-    textContent: 'cuenta',
-  });
+  /* Como el formulario de inicio de sesion: sin textos de arriba. */
   const status = createEl('p', {
     className: 'account-app__status',
     role: 'status',
   }, icon(state.capability === 'admin' ? ShieldCheck : UserRound), createEl('span', {
     textContent: state.capability === 'admin' ? 'sesión activa · admin' : 'sesión activa',
   }));
-  const message = createEl('p', {
-    className: 'account-app__message',
-    textContent: 'tus preferencias y organización se sincronizan con esta cuenta.',
-  });
   const actions = createEl('div', { className: 'account-app__actions' });
   actions.appendChild(createActionButton('cerrar sesión', LogOut, () => {
     void safeRun(AuthService.logout(), 'no se pudo cerrar sesión');
   }, 'Cerrar sesión'));
-  container.append(title, status, message, actions);
+  container.append(status, actions);
 }
 
 function renderView(container: HTMLElement, state: AuthState): void {
@@ -395,6 +421,8 @@ function mount(ctx: RenderContext): AccountMount {
     securityPanel = null;
     licensingPanel = null;
     renderView(container, state);
+    const devSwitcher = createDevSwitcher(state);
+    if (devSwitcher) container.append(devSwitcher);
     /* [297A-26] Las preferencias (tema + resolución de conflicto) viven dentro
      * de la ventana Cuenta como panel embebido, no como modal global del
      * sistema. El panel siempre muestra la preferencia; si el conflicto sigue

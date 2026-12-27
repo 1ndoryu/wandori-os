@@ -162,12 +162,17 @@
 }
 
 /* === CUENTA === */
-/* Formulario de Cuenta centrado en vertical en su ventana (en horizontal
- * ya lo centraba el margin auto con max-width). */
+/* Formulario de Cuenta centrado en su ventana con margenes auto en la
+ * propia caja: si el contenido crece (paneles autenticado) los auto pasan
+ * a 0 y se ve desde arriba con scroll, sin recorte por centrado flex. */
 .desktop-window__body--padded:has(> .account-app) {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+}
+
+/* En autenticado el contenido es alto: sin el desplazamiento hacia arriba. */
+.desktop-window__body--padded:has(.account-app__status) .account-app {
+  transform: none;
 }
 
 .account-app {
@@ -181,7 +186,7 @@
    * arriba el shrink-to-fit lo encogia a ~247px). */
   width: 100%;
   max-width: 320px;
-  margin: 0 auto;
+  margin: auto;
 }
 
 .account-app__title {
@@ -252,6 +257,28 @@
 .account-app .account-app__action {
   flex: 1 1 0;
   justify-content: center;
+}
+
+/* Cambio rapido dev (deslogeado/admin/usuario) con sesiones reales. */
+.cuenta-dev {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--espacio-sm) - 2px);
+  margin-top: calc(var(--espacio-lg) - 6px);
+}
+
+.cuenta-dev__estado {
+  margin: 0;
+  font-family: var(--fuente-vst);
+  font-size: calc(var(--tamano-texto) - 3px);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sistema-texto-secundario);
+}
+
+.cuenta-dev__botones {
+  display: flex;
+  gap: calc(var(--espacio-sm) - 2px);
 }
 
 /* Etiquetas de Cuenta con grosor normal (quedan en 600 por .campo-etiqueta). */
