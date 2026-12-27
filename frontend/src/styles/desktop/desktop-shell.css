@@ -300,6 +300,14 @@ body.desktop-band-active iframe { pointer-events: none; }
   white-space: nowrap;
 }
 
+/* [analogico] Hover de boton fisico de los VST en la taskbar (sin sombra). */
+[data-tema='analogico'] .desktop-taskbar__activate:hover,
+[data-tema='analogico'] .desktop-taskbar__activate:focus-visible,
+[data-tema='analogico'] .desktop-taskbar__nav-control:hover,
+[data-tema='analogico'] .desktop-taskbar__nav-control:focus-visible {
+  background: var(--sistema-boton-hover);
+}
+
 .desktop-profile-window {
   top: clamp(var(--espacio-xl), 9vh, var(--espacio-3xl));
   left: clamp(var(--espacio-lg), 7%, var(--espacio-3xl));

@@ -72,7 +72,7 @@
 [data-tema='analogico'] .desktop-window {
   background-color: var(--sistema-fondo);
   background-image: var(--sistema-chasis-fondo);
-  box-shadow: var(--sistema-luz-chasis);
+  box-shadow: var(--sistema-luz-chasis), var(--sistema-sombra-ventana);
 }
 
 [data-tema='analogico'] .desktop-window__titlebar {
