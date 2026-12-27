@@ -49,6 +49,7 @@
 /* Especificidad doble: debe ganar a .sidebar-tema-menu (definida despues). */
 .sidebar-tema-menu.sidebar-idioma-menu {
   left: auto;
+  right: 0; /* ancla a la derecha: sin esto nace a la izquierda del wrap y el aside (overflow hidden) lo corta */
   width: max-content;
 }
 
