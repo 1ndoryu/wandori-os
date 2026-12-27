@@ -152,9 +152,8 @@
   display: flex;
   align-items: center;
   gap: var(--espacio-xs);
-  font-size: var(--tamano-aside);
+  font-size: var(--sistema-texto-tamano); /* mismo tamano que la barra superior */
   font-family: var(--fuente-menu);
-  font-size: var(--tamano-aside);
   color: var(--color-sidebar-texto);
   background: transparent;
   border: 1px solid var(--color-borde);
@@ -192,8 +191,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: var(--tamano-aside);
-  height: var(--tamano-aside);
+  width: var(--sistema-texto-tamano);
+  height: var(--sistema-texto-tamano);
 }
 
 .sidebar-tema-icono svg {
@@ -203,8 +202,7 @@
 
 .sidebar-tema-opcion {
   font-family: var(--fuente-menu);
-  font-size: var(--tamano-aside);
-  font-size: var(--tamano-aside);
+  font-size: var(--sistema-texto-tamano);
   color: var(--color-sidebar-texto);
   background: transparent;
   border: 0;
