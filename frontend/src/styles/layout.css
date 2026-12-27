@@ -136,13 +136,14 @@
   height: var(--sistema-tareas-alto);
   border-top: 1px solid var(--color-borde);
   display: flex;
-  align-items: center;
-  gap: var(--espacio-sm);
+  align-items: stretch;
+  gap: 0;
   padding: 0 var(--espacio-md);
 }
 
 .sidebar-tema-wrap {
   position: relative;
+  display: flex;
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -152,11 +153,25 @@
   flex: none;
 }
 
+/* Tema e idioma pegados en un solo bloque: sin hueco ni borde duplicado
+ * (el borde derecho del tema hace de divisor; radios solo en los extremos). */
+.sidebar-tema:not(.sidebar-idioma) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 .sidebar-idioma {
   width: auto;
   aspect-ratio: 1;
   justify-content: center;
   padding: var(--espacio-xs);
+}
+
+/* Doble clase: gana al shorthand border de .sidebar-tema (definido despues). */
+.sidebar-tema.sidebar-idioma {
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
 .sidebar-idioma svg {
@@ -175,6 +190,7 @@
  * ve igual de bien en claro, oscuro y analogico. */
 .sidebar-tema {
   width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   gap: var(--espacio-xs);
