@@ -83,9 +83,8 @@ pub async fn retransmitir(
         }
     }
 
-    let respuesta = match peticion.send().await {
-        Ok(r) => r,
-        Err(_) => return error(StatusCode::BAD_GATEWAY, "relay_sin_proveedor"),
+    let Ok(respuesta) = peticion.send().await else {
+        return error(StatusCode::BAD_GATEWAY, "relay_sin_proveedor");
     };
     let estado = StatusCode::from_u16(respuesta.status().as_u16())
         .unwrap_or(StatusCode::BAD_GATEWAY);
@@ -94,9 +93,8 @@ pub async fn retransmitir(
         .get(header::CONTENT_TYPE)
         .cloned()
         .unwrap_or_else(|| header::HeaderValue::from_static("application/json"));
-    let datos = match respuesta.bytes().await {
-        Ok(d) => d,
-        Err(_) => return error(StatusCode::BAD_GATEWAY, "relay_respuesta_ilegible"),
+    let Ok(datos) = respuesta.bytes().await else {
+        return error(StatusCode::BAD_GATEWAY, "relay_respuesta_ilegible");
     };
     let mut salida = Response::new(axum::body::Body::from(datos));
     *salida.status_mut() = estado;
