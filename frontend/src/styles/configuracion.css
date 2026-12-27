@@ -1,0 +1,109 @@
+/* wandori.os — Configuración (panel de control)
+ * App del estilo VST (el scope data-estilo="vst" vive en estilo-vst.css).
+ * Aquí solo van el layout y los controles propios de Configuración. */
+
+@layer components {
+
+.control-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding-bottom: var(--espacio-lg);
+}
+
+.control-panel__seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vst-gap-bloque);
+  border-top: var(--sistema-borde);
+  padding-top: var(--vst-gap-bloque);
+}
+
+/* La primera sección abre el panel sin raya: el título ya está en la ventana. */
+.control-panel__seccion:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.control-panel__seccion > .boton {
+  width: 100%;
+}
+
+/* Campos con el patrón etiqueta/valor del estilo VST. */
+.control-panel .preferences-panel__selector {
+  width: 100%;
+}
+
+/* === FONDO DE PANTALLA === */
+.control-panel__wallpaper {
+  display: flex;
+  align-items: stretch;
+  gap: calc(var(--espacio-sm) - 2px);
+  width: 100%;
+}
+
+.control-panel__wallpaper-vista {
+  width: 100%;
+  min-height: 96px;
+  border: var(--sistema-borde);
+  background-image: var(--sistema-trama-escritorio);
+  background-size: var(--sistema-trama-tamano) var(--sistema-trama-tamano);
+  background-color: var(--sistema-fondo);
+}
+
+.control-panel__wallpaper .boton {
+  flex: 1 1 0;
+}
+
+/* === ESCALA === */
+.control-panel__escala {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* Mismo aire entre bloques que el resto de la seccion: el boton de restaurar
+   * no va pegado a la linea del slider. */
+  gap: var(--vst-gap-bloque);
+}
+
+.control-panel__escala .boton {
+  width: 100%;
+}
+
+/* === CUENTA / PERFIL === */
+.control-panel .profile-settings-panel {
+  width: 100%;
+  gap: var(--vst-gap-bloque);
+}
+
+.control-panel .profile-settings-panel > .boton {
+  width: 100%;
+}
+
+.control-panel .config-imagen-preview {
+  display: block;
+  margin-bottom: 0;
+  border: var(--sistema-borde);
+}
+
+.control-panel .config-tab-separador {
+  width: 100%;
+  height: 0;
+  border-top: var(--sistema-borde);
+}
+
+.control-panel .campo {
+  gap: calc(var(--espacio-sm) - 2px);
+}
+
+.control-panel .enlace-url {
+  min-width: 0;
+}
+
+.control-panel .enlaces-editor > .boton {
+  width: 100%;
+}
+
+} /* @layer components */

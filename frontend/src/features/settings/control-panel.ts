@@ -36,9 +36,17 @@ function hint(text: string): HTMLElement {
   return createEl('p', { className: 'account-app__message', textContent: text });
 }
 
+/** Campo del estilo VST: cabecera con etiqueta y valor actual (como el modal
+ * del Separador) sobre el control correspondiente. */
+function campo(etiqueta: string, valor: string, ...children: HTMLElement[]): HTMLElement {
+  const label = createEl('span', { className: 'preferences-panel__etiqueta', textContent: etiqueta });
+  const actual = createEl('span', { className: 'preferences-panel__valor', textContent: valor });
+  const cabeza = createEl('div', { className: 'preferences-panel__cabeza' }, label, actual);
+  return createEl('div', { className: 'preferences-panel__selector' }, cabeza, ...children);
+}
+
 /** Selector de fuente del OS (system/mono/sans). */
 function buildFontSelector(current: OsFont, disabled: boolean): HTMLElement {
-  const label = createEl('span', { className: 'preferences-panel__etiqueta', textContent: 'fuente' });
   const options = createEl('div', { className: 'preferences-panel__temas', role: 'group', 'aria-label': 'Seleccionar fuente' });
   for (const option of FONT_OPTIONS) {
     const button = createEl('button', {
@@ -52,12 +60,12 @@ function buildFontSelector(current: OsFont, disabled: boolean): HTMLElement {
     button.addEventListener('click', () => setAppearanceField('font', option.value));
     options.append(button);
   }
-  return createEl('div', { className: 'preferences-panel__selector' }, label, options);
+  const activa = FONT_OPTIONS.find((option) => option.value === current) ?? FONT_OPTIONS[0];
+  return campo('fuente', `apariencia · ${activa.label}`, options);
 }
 
 /** Selector de conjunto de iconos (Lucide / Mac 1-Bit; futuros conjuntos entran en el registro). */
 function buildIconSetSelector(current: ConjuntoIconosId, disabled: boolean): HTMLElement {
-  const label = createEl('span', { className: 'preferences-panel__etiqueta', textContent: 'iconos' });
   const options = createEl('div', { className: 'preferences-panel__temas', role: 'group', 'aria-label': 'Seleccionar conjunto de iconos' });
   for (const option of conjuntosIconos) {
     const button = createEl('button', {
@@ -71,7 +79,8 @@ function buildIconSetSelector(current: ConjuntoIconosId, disabled: boolean): HTM
     button.addEventListener('click', () => setConjuntoIconos(option.id));
     options.append(button);
   }
-  return createEl('div', { className: 'preferences-panel__selector' }, label, options);
+  const activo = conjuntosIconos.find((option) => option.id === current);
+  return campo('iconos', `apariencia · ${activo?.etiqueta ?? current}`, options);
 }
 
 /** Fondo de pantalla: subir imagen (MediaService) o restaurar la trama. */
@@ -82,7 +91,7 @@ function buildWallpaperControl(current: string): HTMLElement {
 
   const uploadButton = createEl('button', {
     className: 'boton',
-    textContent: current ? 'cambiar fondo' : 'elegir imagen de fondo',
+    textContent: current ? 'cambiar imagen' : 'elegir imagen',
   });
   uploadButton.addEventListener('click', () => fileInput.click());
 
@@ -97,11 +106,12 @@ function buildWallpaperControl(current: string): HTMLElement {
 
   const restoreButton = createEl('button', {
     className: 'boton',
-    textContent: 'restaurar fondo por defecto',
+    textContent: 'restaurar fondo',
   });
   restoreButton.addEventListener('click', () => setAppearanceField('wallpaper', ''));
 
-  return createEl('div', { className: 'control-panel__wallpaper' }, preview, uploadButton, fileInput, restoreButton);
+  const actions = createEl('div', { className: 'control-panel__wallpaper' }, uploadButton, fileInput, restoreButton);
+  return campo('fondo', `apariencia · ${current ? 'imagen' : 'trama'}`, preview, actions);
 }
 
 /** Escala del shell (0.85–1.3) con restauración. */
@@ -148,14 +158,13 @@ function buildAdminDefaults(): HTMLElement | null {
 
 /** Panel de control reactivo. */
 export function createControlPanel(): { element: HTMLElement; destroy: () => void } {
-  const element = createEl('div', { className: 'control-panel' });
+  const element = createEl('div', { className: 'control-panel', 'data-estilo': 'vst' });
   let stopped = false;
 
   const render = (): void => {
     if (stopped) return;
     element.replaceChildren();
     const a = appearanceStore.get();
-    const title = createEl('h1', { className: 'account-app__title', textContent: 'configuración' });
     const apariencia = section(
       'apariencia',
       hint('fondo de pantalla, fuente, iconos y escala se aplican al instante; cada campo tiene restauración.'),
@@ -166,7 +175,7 @@ export function createControlPanel(): { element: HTMLElement; destroy: () => voi
     );
     const adminDefaults = buildAdminDefaults();
     const account = buildAccountSection();
-    element.append(title, apariencia);
+    element.append(apariencia);
     if (adminDefaults) element.append(adminDefaults);
     element.append(account);
   };

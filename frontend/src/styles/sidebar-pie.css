@@ -81,11 +81,11 @@
   padding: 0 var(--espacio-sm);
 }
 
-/* Hover espejo de la taskbar: en claro/oscuro sin fondo (como nav-control y
- * activate); en analogico, el mismo boton fisico (--sistema-boton-hover). */
-[data-tema='analogico'] .sidebar-pie .sidebar-tema:hover,
-[data-tema='analogico'] .sidebar-pie .sidebar-tema:focus-visible {
-  background: var(--sistema-boton-hover);
+/* Hover espejo de la taskbar: mismo token de tema que nav-control/activate
+ * (superficie en planos; boton fisico en analogico). */
+.sidebar-pie .sidebar-tema:hover,
+.sidebar-pie .sidebar-tema:focus-visible {
+  background: var(--sistema-boton-hover, var(--sistema-superficie));
 }
 
 /* Menu del selector (hacia arriba): misma receta que .desktop-context-menu. */

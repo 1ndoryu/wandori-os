@@ -9,6 +9,8 @@
   background: var(--sistema-superficie);
   color: var(--sistema-texto);
   overflow: hidden;
+  /* Rasgo del tema (none en planos; elevación física en analogico). */
+  box-shadow: var(--sistema-elevacion-ventana);
   /* Cursor de borde fijado por drag-resize.ts vía --win-cursor. */
   cursor: var(--win-cursor, default);
   /* Position via CSS custom properties — set by shell/drag-resize */
@@ -36,7 +38,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: var(--sistema-superficie);
+  background: var(--sistema-ventana-fondo);
   font-weight: var(--peso-medio);
 }
 
@@ -48,7 +50,7 @@
   padding: 0;
   border: var(--sistema-borde);
   border-radius: var(--radio-sm);
-  background: var(--sistema-superficie);
+  background: var(--sistema-ventana-fondo);
   color: var(--sistema-texto);
   opacity: 1;
 }
@@ -65,21 +67,7 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  background: var(--sistema-superficie);
-}
-/* [analogico] Chasis satinado de los VST (plugin-base/temas/analogico/.marco): degradado
- * diagonal + trama fina sobre el papel, y barra con el degradado vertical de su .barra. */
-[data-tema='analogico'] .desktop-window {
-  /* Fondo plano del aside (--sistema-superficie heredada); sin degradado. */
-  box-shadow: var(--sistema-luz-chasis), var(--sistema-sombra-ventana);
-}
-
-/* Sin parches planos sobre el chasis: controles y toolbar transparentes en analogico. */
-[data-tema='analogico'] .desktop-window__title,
-[data-tema='analogico'] .desktop-window__body,
-[data-tema='analogico'] .desktop-window__control,
-[data-tema='analogico'] .desktop-app-toolbar {
-  background: transparent;
+  background: var(--sistema-ventana-fondo);
 }
 
 

@@ -13,7 +13,7 @@
   align-items: stretch;
   min-height: var(--sistema-titulo-alto);
   border-bottom: var(--sistema-borde);
-  background: var(--sistema-superficie);
+  background: var(--sistema-ventana-fondo);
   font-family: var(--fuente-sistema);
   /* 1 px menos que el texto del sistema: la barra de menús de ventana va un punto por debajo. */
   font-size: calc(var(--sistema-texto-tamano) - 1px);

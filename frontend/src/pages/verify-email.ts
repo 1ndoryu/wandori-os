@@ -13,6 +13,7 @@ export function renderVerifyEmail(ctx: RenderContext): HTMLElement {
   const container = createEl('section', {
     className: 'account-app',
     ariaLabel: 'Verificar correo',
+    'data-estilo': 'vst',
   });
 
   const token = new URLSearchParams(window.location.search).get('token') ?? '';

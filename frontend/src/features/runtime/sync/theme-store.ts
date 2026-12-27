@@ -1,6 +1,6 @@
 /* [297A-18] Tema del OS con el mismo sistema que los VST (plugin-base): claro, oscuro y
  * analogico (ids de `plugin-base` salvo claro, que es el tema base sin atributo `data-tema`).
- * Store global del modo de tema (system | claro | oscuro) con resolución a un
+ * Store global del modo de tema (system | claro | oscuro | analogico) con resolución a un
  * tema concreto, persistencia local y aplicación al atributo raíz del shell.
  * La sincronización remota llega con 297A-13 (overlay remoto); aquí el ámbito
  * del evento de analytics es siempre 'local'. Un modo inválido o la falta de

@@ -41,6 +41,7 @@ export function renderAuthPlugin(ctx: RenderContext): HTMLElement {
   const container = createEl('section', {
     className: 'account-app',
     ariaLabel: 'Autorizar plugin',
+    'data-estilo': 'vst',
   });
   const params = leerParametros();
   const title = createEl('h1', {

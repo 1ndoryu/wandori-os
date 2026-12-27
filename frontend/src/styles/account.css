@@ -1,13 +1,13 @@
 /* wandori.os — Cuenta
- * Estilos de la app Cuenta: formulario invitado, sesión y paneles.
- * Extraído de pages.css para mantener cada archivo por debajo del límite. */
+ * Estilos propios de la app Cuenta: layout del formulario, estado de sesión,
+ * cambio dev y ocultaciones pedidas. La tipografía y los componentes de
+ * panel viven en el estilo VST compartido (estilo-vst.css). */
 
 @layer components {
 
-/* === CUENTA === */
-/* Formulario de Cuenta centrado en su ventana con margenes auto en la
- * propia caja: si el contenido crece (paneles autenticado) los auto pasan
- * a 0 y se ve desde arriba con scroll, sin recorte por centrado flex. */
+/* Formulario centrado en su ventana con margenes auto en la propia caja: si
+ * el contenido crece (paneles autenticado) los auto pasan a 0 y se ve desde
+ * arriba con scroll, sin recorte por centrado flex. */
 .desktop-window__body--padded:has(> .account-app) {
   display: flex;
   flex-direction: column;
@@ -25,88 +25,54 @@
   flex-direction: column;
   /* Un poco mas arriba del centro (pedido de la usuaria). */
   transform: translateY(calc(var(--espacio-lg) * -1));
-  /* -6px de gap (prueba de densidad; los de botones no se tocan). */
-  gap: calc(var(--espacio-lg) - 6px);
-  /* Ancho del formulario: 320px ocupando el disponible (sin textos de
-   * arriba el shrink-to-fit lo encogia a ~247px). */
+  gap: var(--vst-gap-bloque);
+  /* Ancho del formulario: 320px ocupando el disponible. */
   width: 100%;
   max-width: 320px;
   margin: auto;
 }
 
-.account-app__title {
+.account-app .account-app__actions {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--espacio-sm) - 2px);
   margin: 0;
-  font-family: var(--fuente-titulo);
-  font-size: var(--tamano-titulo);
-  font-weight: var(--peso-normal);
+  /* Gap pequeno entre ENTRAR y los botones de abajo: se cancela con margen
+   * casi todo el gap de .account-app y queda el del token sm - 2px (6px). */
+  margin-top: calc((var(--espacio-sm) - 2px) - var(--vst-gap-bloque));
 }
-
-.account-app__message {
-  margin: 0;
-  line-height: var(--linea-altura);
-}
-
-/* Primera letra en mayuscula en los textos de arriba (titulo y mensaje),
- * como en las etiquetas de formulario. */
-.account-app .account-app__title::first-letter,
-.account-app .account-app__message::first-letter {
-  text-transform: uppercase;
-}
-
-/* Todo el formulario con el mismo tamano y la misma fuente que los
- * botones (Departure Mono, 10px): antes Dosage hacia verlos diferentes. */
-.account-app .account-app__title,
-.account-app .account-app__message,
-.account-app__feedback,
-.account-app .campo-etiqueta,
-.account-app .campo-entrada,
-.account-app .account-app__status {
-  font-size: calc(var(--tamano-texto) - 3px);
-  font-family: var(--fuente-vst);
-}
-
-/* El feedback oculto no debe aportar margenes de parrafo al aparecer. */
-.account-app__feedback {
-  margin: 0;
-}
-
 
 .account-app__form {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--espacio-lg) - 6px);
-}
-
-/* Especificidad de contenedor: debe ganar el gap a la regla de superficie
- * .desktop-window .boton-con-icono (Button.css). */
-.account-app .account-app__submit,
-.account-app .account-app__action {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--espacio-sm) - 2px);
-  text-decoration: none;
-  /* -3px de tamano: 13px -> 10px (prueba pedida por la usuaria). */
-  font-size: calc(var(--tamano-texto) - 3px);
-  /* Letras en mayusculas (prueba pedida por la usuaria). */
-  text-transform: uppercase;
-  /* Separacion entre letras: sin esto las mayusculas se ven pegadas. */
-  letter-spacing: 0.1em;
-  /* Fuente de los VST (prueba pedida por la usuaria). */
-  font-family: var(--fuente-vst);
-  /* Grosor normal, sin negrita (pedido de la usuaria). */
-  font-weight: normal;
+  gap: var(--vst-gap-bloque);
 }
 
 /* Botones estirados (pedido de la usuaria): el principal a todo el ancho
  * del formulario; los secundarios se reparten el pie a partes iguales. */
+.account-app .account-app__submit,
+.account-app .account-app__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--espacio-sm) - 2px);
+  text-decoration: none;
+}
+
 .account-app .account-app__submit {
   align-self: stretch;
-  justify-content: center;
 }
 
 .account-app .account-app__action {
   flex: 1 1 0;
-  justify-content: center;
+}
+
+/* Estado de sesion en fila (icono + texto; el icono se oculta abajo). */
+.account-app__status {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--espacio-sm) - 2px);
+  margin: 0;
 }
 
 /* Cambio rapido dev (deslogeado/admin/usuario) con sesiones reales. */
@@ -114,15 +80,12 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--espacio-sm) - 2px);
-  /* Sin margen extra: ya manda el gap de .account-app entre bloques. */
   margin-top: 0;
 }
 
-/* El correo dev se muestra tal cual (en minusculas, no como un rótulo). */
+/* El correo dev se muestra tal cual (en minusculas, no como un rotulo). */
 .cuenta-dev__estado {
   margin: 0;
-  font-family: var(--fuente-vst);
-  font-size: calc(var(--tamano-texto) - 3px);
   color: var(--sistema-texto-secundario);
 }
 
@@ -131,165 +94,12 @@
   gap: calc(var(--espacio-sm) - 2px);
 }
 
-/* Paneles autenticado con la misma fuente/tamano que el formulario y los
- * botones (Departure Mono 10px), sin iconos. */
-.account-app .preferences-conflict__title,
-.account-app .preferences-panel__etiqueta,
-.account-app .preferences-panel__tema,
-.account-app .security-panel__action,
-.account-app .licensing-panel .boton {
-  font-family: var(--fuente-vst);
-  font-size: calc(var(--tamano-texto) - 3px);
-  font-weight: normal;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.account-app .security-panel__hint,
-.account-app .security-panel__uri {
-  font-family: var(--fuente-vst);
-  font-size: calc(var(--tamano-texto) - 3px);
-  font-weight: normal;
-}
-
 /* Sin iconos en estado ni paneles (quedan en el DOM, ocultos). */
 .account-app .account-app__status .account-app__icon,
 .account-app .preferences-panel svg,
 .account-app .security-panel svg,
 .account-app .licensing-panel svg {
   display: none;
-}
-
-/* Plugins/suscripcion: sin CSS propio quedaba amontonado. Columna con el
- * mismo gap del formulario, filas texto/boton separadas y padding abajo. */
-.account-app .licensing-panel {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--espacio-lg) - 6px);
-  border-top: var(--borde);
-  padding-top: calc(var(--espacio-lg) - 6px);
-}
-
-/* Cajas de dispositivos/descargas aun vacias (cargando o sin contenido) no
- * ocupan un hueco de la columna. */
-.account-app .licensing-panel > div:empty {
-  display: none;
-}
-
-/* Separadores y ritmo iguales en los tres paneles autenticado. */
-.account-app .preferences-panel {
-  gap: calc(var(--espacio-lg) - 6px);
-  padding-top: calc(var(--espacio-lg) - 6px);
-}
-
-.account-app .security-panel {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--espacio-lg) - 6px);
-  border-top: var(--borde);
-  padding-top: calc(var(--espacio-lg) - 6px);
-}
-
-.account-app .security-panel__setup,
-.account-app .security-panel__disable,
-.account-app .security-panel__step {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--espacio-sm) - 2px);
-}
-
-/* Boton de seguridad estirado como los del formulario. */
-.account-app .security-panel__action {
-  width: 100%;
-  justify-content: center;
-}
-
-/* Estado de sesion con el mismo estilo que titulos y botones. */
-.account-app .account-app__status {
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.account-app .licensing-panel .account-app__actions {
-  margin-top: 0;
-}
-
-.account-app .licensing-panel [data-lic-devices] > div,
-.account-app .licensing-panel [data-lic-downloads] > div {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--espacio-sm) - 2px);
-}
-
-/* Solo las filas con boton (dispositivo/descarga) van en fila; los mensajes
- * sueltos siguen siendo texto normal como en Seguridad. */
-.account-app .licensing-panel p.account-app__message:has(.boton) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--espacio-sm) - 2px);
-}
-
-.account-app .licensing-panel p.account-app__message .account-app__action {
-  flex: none;
-}
-
-/* Selector de tema agrupado como el segmento del modal del Separador:
- * cabecera etiqueta/valor como el campo del modal, y botones pegados en una
- * fila, activo invertido. */
-.account-app .preferences-panel__selector {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: calc(var(--espacio-sm) - 2px);
-}
-
-.account-app .preferences-panel__cabeza {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: calc(var(--espacio-sm) - 2px);
-  width: 100%;
-}
-
-.account-app .preferences-panel__valor {
-  color: var(--sistema-texto-secundario);
-  font-family: var(--fuente-vst);
-  font-size: calc(var(--tamano-texto) - 3px);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.account-app .preferences-panel__temas {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  gap: 0;
-}
-
-.account-app .preferences-panel__tema {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* Mismo aire horizontal que los botones del segmentado del modal. */
-  padding-left: calc(var(--espacio-sm) + var(--espacio-xs));
-  padding-right: calc(var(--espacio-sm) + var(--espacio-xs));
-  border: var(--borde);
-}
-
-/* Sin borde izquierdo en los siguientes: la linea divisoria es solo el
- * borde derecho del anterior (con margin -1px se veian dos lineas). */
-.account-app .preferences-panel__tema + .preferences-panel__tema {
-  border-left: 0;
-}
-
-.account-app .preferences-panel__tema[aria-pressed='true'] {
-  background: var(--sistema-texto);
-  color: var(--sistema-superficie);
-}
-
-/* Etiquetas de Cuenta con grosor normal (quedan en 600 por .campo-etiqueta). */
-.account-app .campo-etiqueta {
-  font-weight: normal;
 }
 
 /* Etiquetas de campo ocultas, no borradas (pedido de la usuaria): siguen
@@ -312,7 +122,6 @@
 .account-app__icon {
   display: inline-grid;
   place-items: center;
-  /* -1px, acompana al tamano del boton. */
   width: calc(var(--espacio-md) - 1px);
   height: calc(var(--espacio-md) - 1px);
 }
@@ -322,25 +131,5 @@
   height: 100%;
   stroke-width: var(--sistema-icono-trazo);
 }
-
-.account-app__status,
-.account-app__actions {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--espacio-sm) - 2px);
-  margin: 0;
-}
-
-/* Gap pequeno entre ENTRAR y los botones de abajo: se cancela con margen
- * casi todo el gap (espacio-lg - 2px) de .account-app y queda el del
- * token sm - 2px (6px). */
-.account-app .account-app__actions {
-  margin-top: calc((var(--espacio-sm) - 2px) - (var(--espacio-lg) - 6px));
-}
-
-.account-app__status {
-  font-size: var(--tamano-pequeno);
-}
-
 
 } /* @layer components */

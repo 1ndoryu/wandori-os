@@ -14,6 +14,7 @@ import { createSizeSlider } from '../../components/ui/slider';
 import { renderSocialLinksSection } from './social-links';
 import { saveProfileSettings } from './settings-repo';
 import { createEl } from '../../utils/dom';
+import { createCheckboxMac } from '../../components/ui/checkbox-mac';
 
 export function createProfileSettingsPanel(): HTMLElement {
   const panel = createEl('div', { className: 'profile-settings-panel config-tab-content' });
@@ -48,13 +49,10 @@ export function createProfileSettingsPanel(): HTMLElement {
     }
   }));
 
-  const entradasCheck = createEl('input', { type: 'checkbox' });
-  entradasCheck.checked = siteConfig.get().showEntriesOnHome;
-  entradasCheck.addEventListener('change', () => {
-    siteConfig.update(s => ({ ...s, showEntriesOnHome: entradasCheck.checked }));
-    SettingsService.save({ show_entries_on_home: String(entradasCheck.checked) }).catch((error: unknown) => { console.warn('[perfil] no se pudo guardar el ajuste', error); });
-  });
-  const entradasLabel = createEl('label', { className: 'checkbox-personalizado' }, entradasCheck, 'mostrar entradas en inicio');
+  const entradasLabel = createCheckboxMac('mostrar entradas en inicio', siteConfig.get().showEntriesOnHome, (checked) => {
+    siteConfig.update(s => ({ ...s, showEntriesOnHome: checked }));
+    SettingsService.save({ show_entries_on_home: String(checked) }).catch((error: unknown) => { console.warn('[perfil] no se pudo guardar el ajuste', error); });
+  }).label;
 
   const imgSizeSlider = createSizeSlider('Tamaño', 40, 600, cfg.profileWidth, (v) => {
     updateSize('profileWidth', v);
@@ -63,13 +61,10 @@ export function createProfileSettingsPanel(): HTMLElement {
   const imgWidthSlider = createSizeSlider('Ancho', 40, 600, cfg.profileWidth, (v) => updateSize('profileWidth', v));
   const imgHeightSlider = createSizeSlider('Alto', 40, 600, cfg.profileHeight, (v) => updateSize('profileHeight', v));
 
-  const borderCheck = createEl('input', { type: 'checkbox' });
-  borderCheck.checked = cfg.profileBorder;
-  borderCheck.addEventListener('change', () => {
-    profileStore.update(s => ({ ...s, profileBorder: borderCheck.checked }));
+  const borderLabel = createCheckboxMac('borde', cfg.profileBorder, (checked) => {
+    profileStore.update(s => ({ ...s, profileBorder: checked }));
     saveProfileSettings();
-  });
-  const borderLabel = createEl('label', { className: 'checkbox-personalizado' }, borderCheck, 'borde');
+  }).label;
 
   const imgLabel = createEl('label', { className: 'campo-etiqueta', textContent: 'Imagen' });
   const separador = createEl('div', { className: 'config-tab-separador' });

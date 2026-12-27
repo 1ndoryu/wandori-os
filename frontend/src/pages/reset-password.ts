@@ -17,6 +17,7 @@ export function renderResetPassword(ctx: RenderContext): HTMLElement {
   const container = createEl('section', {
     className: 'account-app',
     ariaLabel: 'Restablecer contraseña',
+    'data-estilo': 'vst',
   });
 
   const token = new URLSearchParams(window.location.search).get('token') ?? '';

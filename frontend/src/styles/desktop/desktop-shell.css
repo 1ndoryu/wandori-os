@@ -300,12 +300,13 @@ body.desktop-band-active iframe { pointer-events: none; }
   white-space: nowrap;
 }
 
-/* [analogico] Hover de boton fisico de los VST en la taskbar (sin sombra). */
-[data-tema='analogico'] .desktop-taskbar__activate:hover,
-[data-tema='analogico'] .desktop-taskbar__activate:focus-visible,
-[data-tema='analogico'] .desktop-taskbar__nav-control:hover,
-[data-tema='analogico'] .desktop-taskbar__nav-control:focus-visible {
-  background: var(--sistema-boton-hover);
+/* Hover de boton: conserva la superficie en temas planos; un tema fisico
+ * puede definir --sistema-boton-hover con su propio relleno. */
+.desktop-taskbar__activate:hover,
+.desktop-taskbar__activate:focus-visible,
+.desktop-taskbar__nav-control:hover,
+.desktop-taskbar__nav-control:focus-visible {
+  background: var(--sistema-boton-hover, var(--sistema-superficie));
 }
 
 .desktop-profile-window {

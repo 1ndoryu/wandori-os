@@ -5,7 +5,10 @@
 import { socialLinksStore, redesLayoutStore, type RedesLayout } from '../../store';
 import { SettingsService } from '../../services';
 import { createSizeSlider } from '../../components/ui/slider';
+import { X } from 'lucide';
 import { createEl, createContainer } from '../../utils/dom';
+import { crearIcono } from '../../components/ui/icons/crear-icono';
+import { createCheckboxMac } from '../../components/ui/checkbox-mac';
 
 let socialSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -46,14 +49,11 @@ export function renderSocialLinksSection(
   const enlacesContainer = createEl('div', { className: 'enlaces-editor' });
 
   /* Toggle layout inline/stacked */
-  const layoutCheck = createEl('input', { type: 'checkbox' });
-  layoutCheck.checked = redesLayoutStore.get() === 'stacked';
-  layoutCheck.addEventListener('change', () => {
-    const layout: RedesLayout = layoutCheck.checked ? 'stacked' : 'inline';
+  const layoutLabel = createCheckboxMac('uno por linea', redesLayoutStore.get() === 'stacked', (checked) => {
+    const layout: RedesLayout = checked ? 'stacked' : 'inline';
     redesLayoutStore.set(layout);
     saveSocialLinks();
-  });
-  const layoutLabel = createEl('label', { className: 'checkbox-personalizado' }, layoutCheck, 'uno por linea');
+  }).label;
 
   function renderEnlaces(): void {
     enlacesContainer.innerHTML = '';
@@ -62,7 +62,7 @@ export function renderSocialLinksSection(
     for (let i = 0; i < links.length; i++) {
       const nombreInput = createEl('input', {
         className: 'campo-entrada enlace-nombre',
-        placeholder: 'nombre',
+        placeholder: 'Nombre',
       });
       nombreInput.value = links[i].nombre;
       nombreInput.addEventListener('input', () => {
@@ -78,7 +78,11 @@ export function renderSocialLinksSection(
         updateSocialLinkField(i, 'url', urlInput.value);
       });
 
-      const btnQuitar = createEl('button', { className: 'boton enlace-quitar', title: 'quitar enlace', textContent: '×' });
+      const btnQuitar = createEl('button', {
+        className: 'boton enlace-quitar',
+        title: 'quitar enlace',
+        ariaLabel: 'Quitar enlace',
+      }, crearIcono(X, 16));
       btnQuitar.addEventListener('click', () => {
         socialLinksStore.update(arr => arr.filter((_, idx) => idx !== i));
         renderEnlaces();

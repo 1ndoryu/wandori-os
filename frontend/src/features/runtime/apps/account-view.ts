@@ -407,6 +407,7 @@ function mount(ctx: RenderContext): AccountMount {
   const container = createEl('section', {
     className: 'account-app',
     ariaLabel: 'Cuenta',
+    'data-estilo': 'vst',
   });
   let stopped = false;
   let preferencesPanel: Panel | null = null;

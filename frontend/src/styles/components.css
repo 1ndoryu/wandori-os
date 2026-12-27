@@ -1,6 +1,6 @@
 /* wandori.os — Componentes UI (índice)
  * Todos los componentes son minimalistas B&W. El CSS se divide por dominio
- * en `components/` [018A-73]: Button, Form, Modal, Overlay, Commerce,
+ * en `components/` [018A-73]: Button, Form, Modal, Commerce,
  * Notifications, Analytics y Misc. Cada módulo abre su propio `@layer
  * components` (los layers con el mismo nombre se fusionan y la cascada se
  * resuelve por orden de importación).
@@ -22,7 +22,6 @@
 @import './components/Button.css';
 @import './components/Form.css';
 @import './components/Modal.css';
-@import './components/Overlay.css';
 @import './components/Commerce.css';
 @import './components/Notifications.css';
 @import './components/Analytics.css';
