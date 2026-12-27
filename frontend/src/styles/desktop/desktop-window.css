@@ -79,8 +79,11 @@
   background: var(--sistema-barra-fondo);
 }
 
+/* Sin parches planos sobre el chasis: controles y toolbar transparentes en analogico. */
 [data-tema='analogico'] .desktop-window__title,
-[data-tema='analogico'] .desktop-window__body {
+[data-tema='analogico'] .desktop-window__body,
+[data-tema='analogico'] .desktop-window__control,
+[data-tema='analogico'] .desktop-app-toolbar {
   background: transparent;
 }
 
