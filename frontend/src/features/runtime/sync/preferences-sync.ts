@@ -37,7 +37,7 @@ let updateQueue: Promise<void> = Promise.resolve();
 let syncGeneration = 0;
 
 function isThemeMode(value: string): value is ThemeMode {
-  return value === 'system' || value === 'claro' || value === 'oscuro';
+  return value === 'system' || value === 'claro' || value === 'oscuro' || value === 'analogico';
 }
 
 function setState(status: PreferencesSyncStatus): void {

@@ -1,6 +1,6 @@
 /* wandori.os — Preferences Panel
  * Panel de preferencias embebido en la ventana Cuenta [297A-26].
- * Muestra el selector de tema (sistema/claro/oscuro) siempre.
+ * Muestra el selector de tema (sistema/claro/oscuro/analógico) siempre.
  * [297A-13] El conflicto se resuelve automáticamente por LWW con aviso no
  * bloqueante (preferences-sync); ya no hay bloque de resolución aquí.
  * No conoce HTTP: cambia el tema vía themeStore (source 'user' → sync remoto). */
@@ -8,15 +8,16 @@
 import { createEl } from '../../../utils/dom';
 import { themeStore, type ThemeMode } from './theme-store';
 
-const THEME_MODES: readonly ThemeMode[] = ['system', 'claro', 'oscuro'];
+const THEME_MODES: readonly ThemeMode[] = ['system', 'claro', 'oscuro', 'analogico'];
 
 function themeLabel(theme: ThemeMode): string {
   if (theme === 'claro') return 'claro';
   if (theme === 'oscuro') return 'oscuro';
+  if (theme === 'analogico') return 'analógico';
   return 'sistema';
 }
 
-/** Selector de tema: tres modos, el actual marcado; cambia vía themeStore. */
+/** Selector de tema: cuatro modos (los tres del sistema de temas de los VST más sistema), el actual marcado; cambia vía themeStore. */
 function buildThemeSelector(current: ThemeMode): HTMLElement {
   const label = createEl('span', {
     className: 'preferences-panel__etiqueta',

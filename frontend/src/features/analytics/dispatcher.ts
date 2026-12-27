@@ -99,7 +99,7 @@ type ReliabilityEvent =
  * mode = preferencia del usuario; resolved = tema efectivamente aplicado;
  * scope = 'local' hasta que 297A-13 sincronice la preferencia de cuenta. */
 type ThemeEvent =
-  | { type: 'theme_changed'; mode: 'system' | 'claro' | 'oscuro'; resolved: 'claro' | 'oscuro'; scope: 'local' | 'account' };
+  | { type: 'theme_changed'; mode: 'system' | 'claro' | 'oscuro' | 'analogico'; resolved: 'claro' | 'oscuro' | 'analogico'; scope: 'local' | 'account' };
 
 /** Unión de todos los eventos tipados. */
 export type TrackEvent =

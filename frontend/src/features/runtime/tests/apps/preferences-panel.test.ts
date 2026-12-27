@@ -14,7 +14,7 @@ import {
 } from '../../sync/preferences-sync';
 import { createPreferencesPanel } from '../../sync/preferences-panel';
 
-function remote(theme: 'system' | 'claro' | 'oscuro', revision = 0) {
+function remote(theme: 'system' | 'claro' | 'oscuro' | 'analogico', revision = 0) {
   return { theme, wallpaper: null, font: null, scale: null, revision, updated_at: '2026-07-31T00:00:00.000Z' };
 }
 
@@ -46,8 +46,8 @@ describe('preferences panel', () => {
     const title = element.querySelector('.preferences-conflict__title');
     expect(title?.textContent).toBe('preferencias');
     const temas = element.querySelectorAll('.preferences-panel__tema');
-    expect(temas.length).toBe(3);
-    expect(Array.from(temas).map((t) => t.textContent)).toEqual(['sistema', 'claro', 'oscuro']);
+    expect(temas.length).toBe(4);
+    expect(Array.from(temas).map((t) => t.textContent)).toEqual(['sistema', 'claro', 'oscuro', 'analógico']);
     /* Nunca hay bloque de resolución: el conflicto se resuelve por LWW. */
     expect(element.querySelector('.preferences-conflict')).toBeNull();
   });
@@ -89,7 +89,7 @@ describe('preferences panel', () => {
 
     const element = mountPanel();
     expect(element.querySelector('.preferences-conflict')).toBeNull();
-    expect(element.querySelectorAll('.preferences-panel__tema').length).toBe(3);
+    expect(element.querySelectorAll('.preferences-panel__tema').length).toBe(4);
   });
 
   it('no muestra bloque de conflicto al limpiar la cuenta', () => {
@@ -101,6 +101,6 @@ describe('preferences panel', () => {
     clearPreferencesSync();
     expect(element.querySelector('.preferences-conflict')).toBeNull();
     /* Las preferencias base siguen visibles. */
-    expect(element.querySelectorAll('.preferences-panel__tema').length).toBe(3);
+    expect(element.querySelectorAll('.preferences-panel__tema').length).toBe(4);
   });
 });

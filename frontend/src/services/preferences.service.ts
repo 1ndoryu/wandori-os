@@ -11,7 +11,7 @@ import {
   updatePreferences,
 } from '../api/generated/preferences-handler/preferences-handler';
 
-export type AccountThemeMode = 'system' | 'claro' | 'oscuro';
+export type AccountThemeMode = 'system' | 'claro' | 'oscuro' | 'analogico';
 
 export interface UserPreferences {
   readonly theme: AccountThemeMode;
