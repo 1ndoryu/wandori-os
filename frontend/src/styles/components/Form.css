@@ -7,8 +7,8 @@
 .campo {
   display: flex;
   flex-direction: column;
-  /* -2px de gap (prueba de densidad pedida por la usuaria). */
-  gap: calc(var(--espacio-sm) - 2px);
+  /* -4px de gap (prueba de densidad pedida por la usuaria). */
+  gap: calc(var(--espacio-sm) - 4px);
   width: 100%;
 }
 

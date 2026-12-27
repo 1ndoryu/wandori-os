@@ -165,8 +165,8 @@
 .account-app {
   display: flex;
   flex-direction: column;
-  /* -2px de gap (prueba de densidad). */
-  gap: calc(var(--espacio-lg) - 2px);
+  /* -4px de gap (prueba de densidad; los de botones no se tocan). */
+  gap: calc(var(--espacio-lg) - 4px);
   max-width: 360px;
   margin: 0 auto;
 }
@@ -206,7 +206,7 @@
 .account-app__form {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--espacio-lg) - 2px);
+  gap: calc(var(--espacio-lg) - 4px);
 }
 
 /* Especificidad de contenedor: debe ganar el gap a la regla de superficie
@@ -283,7 +283,7 @@
  * casi todo el gap (espacio-lg - 2px) de .account-app y queda el del
  * token sm - 2px (6px). */
 .account-app .account-app__actions {
-  margin-top: calc((var(--espacio-sm) - 2px) - (var(--espacio-lg) - 2px));
+  margin-top: calc((var(--espacio-sm) - 2px) - (var(--espacio-lg) - 4px));
 }
 
 .account-app__status {
