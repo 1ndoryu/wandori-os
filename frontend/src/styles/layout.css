@@ -137,8 +137,8 @@
   border-top: 1px solid var(--color-borde);
   display: flex;
   align-items: stretch;
-  gap: var(--espacio-xs);
-  padding: 0 var(--espacio-xs);
+  /* Sin padding/gap propios: cada boton lleva el padding de los controles
+   * de la taskbar (0 var(--espacio-sm)) y el separador va pegado a ambos. */
 }
 
 /* Separador entre el selector de tema y el de idioma: a todo alto (stretch
@@ -163,9 +163,7 @@
 
 .sidebar-idioma {
   width: auto;
-  aspect-ratio: 1;
   justify-content: center;
-  padding: var(--espacio-xs);
 }
 
 .sidebar-idioma svg {
@@ -206,10 +204,12 @@
 
 /* Sin marco propio (como .sidebar-herramienta): el pie ya trae su borde
  * superior; con borde en el boton se duplicaria arriba y a los lados.
+ * Padding identico al de los controles de la taskbar (0 espacio-sm).
  * Solo fondo al pasar el raton/foco. */
 .sidebar-pie .sidebar-tema {
   border: 0;
   border-radius: var(--radio-sm);
+  padding: 0 var(--espacio-sm);
 }
 
 .sidebar-pie .sidebar-tema:hover {
