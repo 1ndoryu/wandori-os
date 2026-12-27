@@ -27,16 +27,16 @@ CommandRegistry.register({
   label: 'Cerrar ventana',
   shortcut: 'Escape',
   order: 10,
-  contexts: ['window'],
+  contexts: ['window', 'taskbar'],
   undoPolicy: 'none',
   analyticsEvent: 'window.closed',
-  isAvailable: () => {
-    const win = getFocusedWindow();
-    return win ? { state: 'enabled' } : { state: 'disabled', reason: 'no focused window' };
+  isAvailable: (ctx) => {
+    const win = resolveWindow(ctx);
+    return win ? { state: 'enabled' } : { state: 'disabled', reason: 'no window' };
   },
-  execute: (): CommandResult => {
-    const win = getFocusedWindow();
-    if (!win) return { status: 'failure', reason: 'no focused window' };
+  execute: (ctx?: CommandContext): CommandResult => {
+    const win = resolveWindow(ctx);
+    if (!win) return { status: 'failure', reason: 'no window' };
     /* closeWindow es el único dueño del abort, teardown y app_closed. */
     closeWindow(win.instanceId);
     return { status: 'success' };

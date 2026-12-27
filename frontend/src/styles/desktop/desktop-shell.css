@@ -300,29 +300,6 @@ body.desktop-band-active iframe { pointer-events: none; }
   white-space: nowrap;
 }
 
-.desktop-taskbar__close {
-  display: grid;
-  place-items: center;
-  align-self: stretch;
-  flex: 0 0 var(--sistema-titulo-alto);
-  width: var(--sistema-titulo-alto);
-  padding: 0;
-  border-top: 0;
-  border-right: 0;
-  border-bottom: 0;
-  border-left: 1px solid currentColor;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  opacity: 1;
-}
-
-.desktop-taskbar__close svg {
-  width: var(--sistema-control-icono-tamano);
-  height: var(--sistema-control-icono-tamano);
-  stroke-width: var(--sistema-icono-trazo);
-}
-
 .desktop-profile-window {
   top: clamp(var(--espacio-xl), 9vh, var(--espacio-3xl));
   left: clamp(var(--espacio-lg), 7%, var(--espacio-3xl));

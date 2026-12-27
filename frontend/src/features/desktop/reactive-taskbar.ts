@@ -3,14 +3,14 @@
 
 import {
   FileUser,
-  X,
   icons,
   type IconNode,
 } from 'lucide';
 import { crearIcono as createElement } from '../../components/ui/icons/crear-icono';
 import { createEl } from '../../utils/dom';
 import type { WindowIdentity, WindowContent } from '../runtime/session/window-store';
-import { windowStore, closeWindow, restoreWindow, focusWindow } from '../runtime/session/window-manager';
+import { windowStore, restoreWindow, focusWindow } from '../runtime/session/window-manager';
+import { openContextMenu } from './components/desktop-context-menu';
 import { showSidebar } from '../../store';
 import { CommandRegistry } from '../runtime/command-registry';
 
@@ -21,16 +21,12 @@ type TaskbarWin = WindowIdentity & Pick<WindowContent, 'icon' | 'app'>;
 function createTaskItem(win: TaskbarWin): HTMLElement {
   const svgIcon = createElement(win.icon ?? win.app?.icon ?? FileUser);
   svgIcon.classList.add('desktop-taskbar__icon');
-  /* [297A-12] El control de cerrar no puede vivir dentro de otro button:
-   * el HTML inválido hacía que el navegador separara sus nodos y desarmara
-   * visualmente la tarea de About. La envoltura agrupa dos controles hermanos. */
+  /* Sin botón de cerrar en la tarea: cerrar va por el menú contextual (clic
+   * derecho sobre la tarea), igual en todos los temas. */
   const item = createEl('div', { className: getTaskClass(win) });
   const activate = createEl('button', {
     type: 'button', className: 'desktop-taskbar__activate', ariaLabel: `Abrir ${win.title}`,
   }, svgIcon, createEl('span', { className: 'desktop-taskbar__label', textContent: win.title }));
-  const close = createEl('button', {
-    type: 'button', className: 'desktop-taskbar__close', ariaLabel: `Cerrar ${win.title}`,
-  }, createElement(X));
   activate.addEventListener('click', () => {
     const id = item.dataset.key;
     if (!id) return;
@@ -38,11 +34,18 @@ function createTaskItem(win: TaskbarWin): HTMLElement {
     if (actual?.state === 'minimized') restoreWindow(id);
     else focusWindow(id);
   });
-  close.addEventListener('click', () => {
+  item.addEventListener('contextmenu', (e) => {
     const id = item.dataset.key;
-    if (id) closeWindow(id);
+    if (!id) return;
+    e.preventDefault();
+    openContextMenu({
+      context: 'taskbar',
+      targets: [{ kind: 'window', id }],
+      x: e.clientX,
+      y: e.clientY,
+    });
   });
-  item.append(activate, close);
+  item.append(activate);
   return item;
 }
 
@@ -85,8 +88,6 @@ export function createReactiveTaskbar(): { element: HTMLElement; taskList: HTMLE
         el.className = getTaskClass(win);
         const label = el.querySelector('.desktop-taskbar__label');
         if (label && label.textContent !== win.title) label.textContent = win.title;
-        const closeBtn = el.querySelector('.desktop-taskbar__close');
-        if (closeBtn) closeBtn.setAttribute('aria-label', `Cerrar ${win.title}`);
       },
     );
   });
