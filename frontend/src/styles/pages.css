@@ -259,6 +259,13 @@
   font-weight: normal;
 }
 
+/* Etiquetas del formulario invitado ocultas, no borradas (pedido de la
+ * usuaria): siguen en el DOM; quitar esta regla las devuelve. Solo el
+ * form invitado, no los paneles de la cuenta autenticada. */
+.account-app .account-app__form .campo-etiqueta {
+  display: none;
+}
+
 /* Sin iconos en los botones de Cuenta (prueba pedida por la usuaria):
  * se oculta el envoltorio del icono; el texto queda solo. */
 .account-app .account-app__submit > .account-app__icon,

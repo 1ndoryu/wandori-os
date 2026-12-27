@@ -121,6 +121,9 @@ async function devVerificationFor(email: string): Promise<string | null> {
 }
 
 function buildGuestFields(mode: GuestMode): GuestFields {
+  /* Etiquetas de campo presentes en el DOM pero ocultas por CSS
+   * (.account-app__form .campo-etiqueta en pages.css): quitar esa regla
+   * las devuelve sin tocar este codigo. */
   const emailField = createInput({ label: 'email', type: 'email', placeholder: 'email', required: true });
   const emailInput = emailField.querySelector<HTMLInputElement>('input');
   const fields: HTMLElement[] = mode === 'totp' ? [] : [emailField];
