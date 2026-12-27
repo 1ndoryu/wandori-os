@@ -310,6 +310,33 @@
   display: none;
 }
 
+/* Plugins/suscripcion: sin CSS propio quedaba amontonado. Columna con el
+ * mismo gap del formulario, filas texto/boton separadas y padding abajo. */
+.account-app .licensing-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--espacio-lg) - 6px);
+  padding-bottom: var(--espacio-lg);
+}
+
+.account-app .licensing-panel .account-app__actions {
+  margin-top: 0;
+}
+
+.account-app .licensing-panel [data-lic-devices] > div,
+.account-app .licensing-panel [data-lic-downloads] > div {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--espacio-sm) - 2px);
+}
+
+.account-app .licensing-panel p.account-app__message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--espacio-sm) - 2px);
+}
+
 /* Selector de tema agrupado como el segmento del modal del Separador:
  * etiqueta arriba y botones pegados en una fila, activo invertido. */
 .account-app .preferences-panel__selector {
