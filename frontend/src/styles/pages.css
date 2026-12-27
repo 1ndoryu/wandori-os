@@ -200,15 +200,12 @@
   text-decoration: none;
   /* -1px de tamano (prueba pedida por la usuaria). */
   font-size: calc(var(--tamano-texto) - 1px);
-  /* Letras en mayusculas (prueba pedida por la usuaria). */
-  text-transform: uppercase;
 }
 
-/* Sin iconos en los botones de Cuenta (prueba pedida por la usuaria):
- * se oculta el envoltorio del icono; el texto queda solo. */
-.account-app .account-app__submit > .account-app__icon,
-.account-app .account-app__action > .account-app__icon {
-  display: none;
+/* Primera letra del texto del boton en mayuscula (pedido de la usuaria). */
+.account-app__submit > span:last-child::first-letter,
+.account-app__action > span:last-child::first-letter {
+  text-transform: uppercase;
 }
 
 .account-app__submit:disabled {
