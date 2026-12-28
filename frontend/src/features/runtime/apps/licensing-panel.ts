@@ -177,11 +177,14 @@ interface CheckoutEmbebidoStripe {
   mount: (el: HTMLElement) => void;
 }
 
+interface OpcionesCheckoutEmbebido {
+  clientSecret: string;
+  onComplete: () => void;
+}
+
 interface StripeEmbebido {
-  initEmbeddedCheckout: (o: {
-    client_secret: string;
-    onComplete: () => void;
-  }) => Promise<CheckoutEmbebidoStripe>;
+  createEmbeddedCheckoutPage?: (o: OpcionesCheckoutEmbebido) => Promise<CheckoutEmbebidoStripe>;
+  initEmbeddedCheckout?: (o: OpcionesCheckoutEmbebido) => Promise<CheckoutEmbebidoStripe>;
 }
 
 let stripeJsCargado: Promise<void> | null = null;
@@ -218,16 +221,23 @@ export async function abrirCheckoutEmbebido(alCompletar?: () => void): Promise<v
     await cargarStripeJs();
     const StripeCtor = (window as unknown as { Stripe?: (pk: string) => StripeEmbebido }).Stripe;
     if (!StripeCtor) throw new Error('stripe-js no cargó');
-    const checkout = await StripeCtor(r.publishable_key).initEmbeddedCheckout({
-      client_secret: r.client_secret,
+    const stripe = StripeCtor(r.publishable_key);
+    const opciones: OpcionesCheckoutEmbebido = {
+      clientSecret: r.client_secret,
       onComplete: () => {
         modal.close();
         alCompletar?.();
       },
-    });
+    };
+    /* Stripe renombró initEmbeddedCheckout a createEmbeddedCheckoutPage en 2026 y la forma vieja lanza IntegrationError. */
+    const checkout = stripe.createEmbeddedCheckoutPage
+      ? await stripe.createEmbeddedCheckoutPage(opciones)
+      : await stripe.initEmbeddedCheckout?.(opciones);
+    if (!checkout) throw new Error('stripe.js sin checkout embebido');
     aviso.hidden = true;
     checkout.mount(montaje);
-  } catch {
+  } catch (e) {
+    console.error('checkout embebido', e);
     aviso.textContent = 'no se pudo abrir el pago; entra en tu cuenta, confirma tu correo y inténtalo de nuevo.';
   }
 }
