@@ -30,11 +30,11 @@ const aliasDeDatos: Readonly<Record<string, string>> = { LayoutPanelLeft: 'Panel
 /* Iconos propios de app (sin entrada en el catalogo Lucide): su version Mac 1-Bit vive junto a
  * su nodo en calavera.ts, gramos.ts, separador.ts y task.ts (espejo de plugin-base). */
 const PROPIOS = new Map<IconNode, IconoMac1Bit & { id: string }>([
-  [Calavera, { id: 'Calavera', ...(CalaveraMac1Bit as unknown as IconoMac1Bit) }],
-  [Granos, { id: 'Granos', ...(GranosMac1Bit as unknown as IconoMac1Bit) }],
-  [Separador, { id: 'Separador', ...(SeparadorMac1Bit as unknown as IconoMac1Bit) }],
-  [Task, { id: 'Task', ...(TaskMac1Bit as unknown as IconoMac1Bit) }],
-  [Terminal, { id: 'Terminal', ...(TerminalMac1Bit as unknown as IconoMac1Bit) }],
+  [Calavera, { id: 'Calavera', ...CalaveraMac1Bit }],
+  [Granos, { id: 'Granos', ...GranosMac1Bit }],
+  [Separador, { id: 'Separador', ...SeparadorMac1Bit }],
+  [Task, { id: 'Task', ...TaskMac1Bit }],
+  [Terminal, { id: 'Terminal', ...TerminalMac1Bit }],
   [Navegador, { id: 'Navegador', ...NavegadorMac1Bit }],
 ]);
 

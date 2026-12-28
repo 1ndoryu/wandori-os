@@ -36,20 +36,25 @@ const CLAVE_EDITADOS = 'wandorius:iconos:editados';
 /** Catálogo integrado completo (Lucide traducidos + propios de app). */
 export const CATALOGO_BASE: Readonly<Record<string, IconoMac1Bit>> = {
   ...iconosMac1Bit,
-  Calavera: CalaveraMac1Bit as unknown as IconoMac1Bit,
-  Granos: GranosMac1Bit as unknown as IconoMac1Bit,
-  Separador: SeparadorMac1Bit as unknown as IconoMac1Bit,
-  Task: TaskMac1Bit as unknown as IconoMac1Bit,
-  Terminal: TerminalMac1Bit as unknown as IconoMac1Bit,
+  Calavera: CalaveraMac1Bit,
+  Granos: GranosMac1Bit,
+  Separador: SeparadorMac1Bit,
+  Task: TaskMac1Bit,
+  Terminal: TerminalMac1Bit,
   Navegador: NavegadorMac1Bit,
 };
 
+let almacenCache: Storage | null | undefined;
 function almacenamiento(): Storage | null {
+  if (almacenCache !== undefined) return almacenCache;
   try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
+    almacenCache = typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch (error) {
+    /* localStorage bloqueado (iframe sandbox o modo privado): sin persistencia, la app sigue. */
+    console.warn('[iconos] localStorage bloqueado; sin persistencia', error);
+    almacenCache = null;
   }
+  return almacenCache;
 }
 
 function leerJson<T>(clave: string): T | null {
@@ -58,7 +63,8 @@ function leerJson<T>(clave: string): T | null {
   try {
     const crudo = storage.getItem(clave);
     return crudo ? (JSON.parse(crudo) as T) : null;
-  } catch {
+  } catch (error) {
+    console.warn('[iconos] JSON guardado ilegible; se ignora', clave, error);
     return null;
   }
 }

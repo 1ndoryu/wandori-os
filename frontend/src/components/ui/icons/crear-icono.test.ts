@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Folder } from 'lucide';
 import { crearIcono } from './crear-icono';
 import { setConjuntoIconos } from './icon-set-store';
+import { Pulso } from './pulso';
 import { Task } from './task';
 
 afterEach(() => {
@@ -12,12 +13,14 @@ afterEach(() => {
 });
 
 describe('crearIcono', () => {
-  it('mac1bit: la carpeta se dibuja en píxeles y el icono de app iguala el peso (trazo 1.5)', () => {
+  it('mac1bit: la carpeta se dibuja en píxeles y el icono de app sin datos iguala el peso (trazo 1.5)', () => {
     setConjuntoIconos('mac1bit');
     const carpeta = crearIcono(Folder, 16);
     expect(carpeta.querySelectorAll('rect').length).toBeGreaterThan(0);
     expect(carpeta.style.strokeWidth).toBe('');
-    const app = crearIcono(Task, 16);
+    /* Task ya tiene datos Mac 1-Bit (task.ts); Pulso sigue siendo solo Lucide. */
+    expect(crearIcono(Task, 16).querySelectorAll('rect').length).toBeGreaterThan(0);
+    const app = crearIcono(Pulso, 16);
     expect(app.querySelectorAll('rect').length).toBe(0);
     expect(app.style.strokeWidth).toBe('1.5');
   });

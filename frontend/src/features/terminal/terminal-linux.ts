@@ -16,6 +16,10 @@ const ALPINE_URL = '/linux/alpine.erofs';
 const GLORY_URL = '/linux/glory-harness';
 const FORWARDER_URL = '/linux/vsock-forwarder';
 const PUERTO_VSOCK = 18081;
+/* Topes de espera: el relay LLM puede tardar decenas de segundos (generacion
+ * completa); los estaticos del guest son ficheros locales y no deben colgar la consola. */
+const ESPERA_RELAY_MS = 120_000;
+const ESPERA_DESCARGA_MS = 30_000;
 
 /* Guest sin red directa: glory llama al forwarder local (127.0.0.1:18080) por
  * HTTP plano y el host lo traduce por vsock al relay mismo-origen
@@ -80,7 +84,8 @@ async function atenderRelay(conn: ConexionVsock): Promise<void> {
       method: metodo,
       headers: cabeceras,
       credentials: 'include',
-      body: metodo === 'GET' || metodo === 'HEAD' ? undefined : (cuerpo as unknown as BodyInit),
+      signal: AbortSignal.timeout(ESPERA_RELAY_MS),
+      body: metodo === 'GET' || metodo === 'HEAD' ? undefined : new Uint8Array(cuerpo),
     });
     const bytes = new Uint8Array(await respuesta.arrayBuffer());
     const tipo = respuesta.headers.get('content-type') ?? 'application/json';
@@ -200,13 +205,13 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     let montajes: { readonly '/usr/local/bin': InstanceType<typeof MemoryFs> } | undefined;
     try {
       textoEstado.textContent = 'descargando glory-harness para el guest…';
-      const respuesta = await fetch(GLORY_URL);
+      const respuesta = await fetch(GLORY_URL, { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
       if (!respuesta.ok) throw new Error('glory-harness no disponible (' + respuesta.status + ')');
       const bytes = new Uint8Array(await respuesta.arrayBuffer());
       const fs = new MemoryFs();
       fs.writeFile('glory-harness', bytes, { mode: 0o755 });
       try {
-        const respFwd = await fetch(FORWARDER_URL);
+        const respFwd = await fetch(FORWARDER_URL, { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
         if (respFwd.ok) {
           fs.writeFile('vsock-forwarder', new Uint8Array(await respFwd.arrayBuffer()), { mode: 0o755 });
         }
@@ -216,10 +221,10 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
       /* TEMP PRUEBA TUI ajena (opencode): si el estatico existe, se monta al
        * lado de glory. Retirar tras la prueba; nunca en commit. */
       try {
-        const respOc = await fetch('/linux/opencode');
+        const respOc = await fetch('/linux/opencode', { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
         if (respOc.ok) fs.writeFile('opencode', new Uint8Array(await respOc.arrayBuffer()), { mode: 0o755 });
         for (const lib of ['libstdc++.so.6', 'libgcc_s.so.1']) {
-          const respLib = await fetch('/linux/' + lib);
+          const respLib = await fetch('/linux/' + lib, { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
           if (respLib.ok) fs.writeFile(lib, new Uint8Array(await respLib.arrayBuffer()), { mode: 0o755 });
         }
       } catch {
@@ -268,7 +273,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     /* Sin montar nada: el kernel ya monta wdb en /data al arrancar (log EXT4).
      * Reintentar el montaje de wda metia un aviso del kernel tras el prompt y
      * la entrada tecleada salia en la linea siguiente, no tras el prompt. */
-    const setupGuest = 'sudo mkdir -p /data/home/.local/share/glory-harness 2>/dev/null; sudo chmod 777 /data 2>/dev/null; '
+    const setupGuest = 'sudo mkdir -p /data/home/.local/share/glory-harness 2>/dev/null; sudo chmod 755 /data 2>/dev/null; '
       + 'sudo mkdir -p /data/home/.local/share/glory-harness; sudo chown -R user:user /data/home 2>/dev/null; '
       + '[ -f /data/home/.glory-harness.env ] || printf %s "' + entornoEscapado + '" > /data/home/.glory-harness.env; '
       + 'grep -q "^GLORY_URL_DEEPSEEK=" /data/home/.glory-harness.env 2>/dev/null || printf %s "' + entornoEscapado + '" >> /data/home/.glory-harness.env; '
@@ -341,7 +346,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
       if (!ctx.signal.aborted) {
         textoEstado.textContent = 'sesion terminada (' + salida.code + (salida.kind ? ', ' + salida.kind : '') + ')';
       }
-    });
+    }).catch(() => undefined);
 
     destruir = (): void => {
       ctx.signal.removeEventListener('abort', alAbortar);
