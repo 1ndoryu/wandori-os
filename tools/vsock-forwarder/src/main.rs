@@ -18,6 +18,7 @@ const TOPE_CABECERA: usize = 64 * 1024;
 const TOPE_CUERPO: usize = 1024 * 1024;
 
 fn conectar_vsock() -> Option<std::fs::File> {
+    // SAFETY: socket/connect/close de libc sobre un sockaddr_vm propio (zeroed + campos); el fd se comprueba antes de usarlo y solo se envuelve en File si connect tuvo exito.
     unsafe {
         let fd = libc::socket(libc::AF_VSOCK, libc::SOCK_STREAM, 0);
         if fd < 0 {
@@ -75,7 +76,10 @@ fn atender(mut cliente: TcpStream) {
     if !leer_hasta(&mut cliente, &mut datos, b"\r\n\r\n") {
         return;
     }
-    let pos = datos.windows(4).position(|w| w == b"\r\n\r\n").unwrap() + 4;
+    let Some(pos) = datos.windows(4).position(|w| w == b"\r\n\r\n") else {
+        return;
+    };
+    let pos = pos + 4;
     let cabecera: Vec<u8> = datos[..pos].to_vec();
     let mut cuerpo: Vec<u8> = datos[pos..].to_vec();
     let falta = content_length(&cabecera);
@@ -93,7 +97,10 @@ fn atender(mut cliente: TcpStream) {
     cuerpo.truncate(falta);
 
     let Some(mut canal) = conectar_vsock() else {
-        let _ = cliente.write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n");
+        // sin vsock no hay respuesta real: se intenta el 502 y se cierra igual (si el cliente ya cerro, da igual).
+        if cliente.write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n").is_err() {
+            return;
+        }
         return;
     };
     if canal.write_all(&cabecera).is_err() || canal.write_all(&cuerpo).is_err() {
@@ -101,6 +108,7 @@ fn atender(mut cliente: TcpStream) {
     }
     let _ = canal.flush();
     let fd = canal.as_raw_fd();
+    // SAFETY: fd es el socket abierto por conectar_vsock y sigue vivo: `canal` no se ha movido ni cerrado.
     unsafe { libc::shutdown(fd, libc::SHUT_WR) };
     let mut resto = [0u8; 8192];
     loop {
@@ -117,7 +125,10 @@ fn atender(mut cliente: TcpStream) {
 }
 
 fn main() {
-    let oyente = TcpListener::bind(ESCUCHA).expect("escucha vsock-forwarder");
+    let Ok(oyente) = TcpListener::bind(ESCUCHA) else {
+        eprintln!("vsock-forwarder: no se pudo escuchar en {ESCUCHA}");
+        std::process::exit(1);
+    };
     for flujo in oyente.incoming() {
         match flujo {
             Ok(cliente) => {

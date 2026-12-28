@@ -221,7 +221,7 @@ pub fn token_aleatorio() -> String {
     // un token predecible.
     rand::rngs::OsRng
         .try_fill_bytes(&mut bytes)
-        .expect("el sistema operativo debe dar aleatoriedad");
+        .expect("el sistema operativo debe dar aleatoriedad"); // sentinela-ok(panico-en-produccion-rs): sin aleatoriedad del SO no se emite un token predecible; se prefiere fallar en el arranque
     URL_SAFE_NO_PAD.encode(bytes)
 }
 

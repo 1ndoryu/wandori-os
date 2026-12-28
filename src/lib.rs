@@ -1,8 +1,8 @@
 #![deny(clippy::all)]
 #![warn(clippy::pedantic)]
-#![allow(clippy::module_name_repetitions)]
-#![allow(clippy::missing_errors_doc)]
-#![allow(clippy::missing_panics_doc)]
+#![allow(clippy::module_name_repetitions)] // por que: los nombres repiten el dominio (article_repo, media_handler) y se leen mejor asi
+#![allow(clippy::missing_errors_doc)] // por que: los errores van con AppError y se documentan en el handler, no en cada funcion
+#![allow(clippy::missing_panics_doc)] // por que: no hay panics deliberados en produccion; los invariantes van con sentinela-ok
 
 pub mod config;
 pub mod errors;

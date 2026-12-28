@@ -117,7 +117,7 @@ fn hex_sha256(datos: &[u8]) -> String {
 }
 
 fn hmac(clave: &[u8], datos: &[u8]) -> Vec<u8> {
-    let mut m = HmacSha256::new_from_slice(clave).expect("HMAC admite cualquier longitud de clave");
+    let mut m = HmacSha256::new_from_slice(clave).expect("HMAC admite cualquier longitud de clave"); // sentinela-ok(panico-en-produccion-rs): HMAC-SHA256 admite claves de cualquier longitud; new_from_slice no puede fallar
     m.update(datos);
     m.finalize().into_bytes().to_vec()
 }

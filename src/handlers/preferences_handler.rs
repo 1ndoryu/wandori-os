@@ -113,7 +113,7 @@ mod tests {
     use crate::services::SessionService;
     use crate::AppState;
 
-    #[allow(clippy::print_stderr)]
+    #[allow(clippy::print_stderr)] // por que: la prueba avisa por stderr de que se omite sin BD (no hay logger en tests)
     async fn test_state() -> Option<AppState> {
                 // Sin DATABASE_URL en el entorno (suite del taller), la prueba se omite;
         // la cobertura real con BD corre por `sentinela cargo test` con-BD.
