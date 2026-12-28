@@ -38,6 +38,57 @@ function leerParametros(): PluginAuthParams | null {
   return valido ? { port, state, challenge, machine, device } : null;
 }
 
+async function autorizarPlugin(params: PluginAuthParams, mensaje: (texto: string) => void): Promise<void> {
+  try {
+    const respuesta = await generatedFetcher<GeneratedResponse<{ code: string }>>(
+      '/api/auth/plugin/authorize',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          machine_hash: params.machine,
+          device_name: params.device || 'Este equipo',
+          os_info: 'web',
+          code_challenge: params.challenge,
+        }),
+      },
+    );
+    const datos = unwrapGeneratedResponse<{ code: string }>(respuesta, [200]);
+    const destino = new URL(`http://127.0.0.1:${params.port}/callback`);
+    destino.searchParams.set('code', datos.code);
+    destino.searchParams.set('state', params.state);
+    window.location.href = destino.toString();
+  } catch {
+    mensaje(
+      'no se pudo autorizar el plugin. revisa que tu correo este verificado y que queden dispositivos disponibles.',
+    );
+  }
+}
+
+function vistaAutorizada(
+  container: HTMLElement,
+  title: HTMLElement,
+  params: PluginAuthParams,
+  autorizar: () => Promise<void>,
+): void {
+  const texto = createEl('p', {
+    className: 'account-app__message',
+    textContent: params.device
+      ? `autoriza ${params.device} para usar tu suscripcion o prueba.`
+      : 'autoriza este equipo para usar tu suscripcion o prueba.',
+  });
+  const boton = createEl('button', {
+    type: 'button',
+    className: 'boton boton-con-icono account-app__submit',
+    'aria-label': 'Autorizar plugin',
+    textContent: 'autorizar y volver al plugin',
+  });
+  boton.addEventListener('click', () => {
+    void autorizar();
+  });
+  container.append(title, texto, boton);
+}
+
 export function renderAuthPlugin(ctx: RenderContext): HTMLElement {
   const container = marcarEstiloVst(createEl('section', {
     className: 'account-app',
@@ -68,32 +119,7 @@ export function renderAuthPlugin(ctx: RenderContext): HTMLElement {
     feedback.hidden = false;
   };
 
-  const autorizar = async (): Promise<void> => {
-    try {
-      const respuesta = await generatedFetcher<GeneratedResponse<{ code: string }>>(
-        '/api/auth/plugin/authorize',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            machine_hash: params.machine,
-            device_name: params.device || 'Este equipo',
-            os_info: 'web',
-            code_challenge: params.challenge,
-          }),
-        },
-      );
-      const datos = unwrapGeneratedResponse<{ code: string }>(respuesta, [200]);
-      const destino = new URL(`http://127.0.0.1:${params.port}/callback`);
-      destino.searchParams.set('code', datos.code);
-      destino.searchParams.set('state', params.state);
-      window.location.href = destino.toString();
-    } catch {
-      mensaje(
-        'no se pudo autorizar el plugin. revisa que tu correo este verificado y que queden dispositivos disponibles.',
-      );
-    }
-  };
+  const autorizar = (): Promise<void> => autorizarPlugin(params, mensaje);
 
   let cuenta: { view: MountedView; controller: AbortController } | null = null;
   const cerrarCuenta = (): void => {
@@ -112,22 +138,7 @@ export function renderAuthPlugin(ctx: RenderContext): HTMLElement {
       container.append(view.element);
       return;
     }
-    const texto = createEl('p', {
-      className: 'account-app__message',
-      textContent: params.device
-        ? `autoriza ${params.device} para usar tu suscripcion o prueba.`
-        : 'autoriza este equipo para usar tu suscripcion o prueba.',
-    });
-    const boton = createEl('button', {
-      type: 'button',
-      className: 'boton boton-con-icono account-app__submit',
-      'aria-label': 'Autorizar plugin',
-      textContent: 'autorizar y volver al plugin',
-    });
-    boton.addEventListener('click', () => {
-      void autorizar();
-    });
-    container.append(texto, boton);
+    vistaAutorizada(container, title, params, autorizar);
   };
 
   const stop = authStore.subscribe((estado) => render(estado.isAuthenticated));

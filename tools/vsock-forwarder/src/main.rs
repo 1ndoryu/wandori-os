@@ -112,14 +112,12 @@ fn atender(mut cliente: TcpStream) {
     unsafe { libc::shutdown(fd, libc::SHUT_WR) };
     let mut resto = [0u8; 8192];
     loop {
-        match canal.read(&mut resto) {
-            Ok(0) => break,
-            Ok(n) => {
-                if cliente.write_all(&resto[..n]).is_err() {
-                    break;
-                }
-            }
-            Err(_) => break,
+        let n = match canal.read(&mut resto) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => n,
+        };
+        if cliente.write_all(&resto[..n]).is_err() {
+            break;
         }
     }
 }

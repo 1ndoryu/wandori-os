@@ -99,6 +99,19 @@ function attachDragResizeListeners(
   };
 }
 
+/* Una ventana maximizada no se mueve tal cual: al agarrarla para moverla
+ * (o redimensionarla) deja de estar maximizada y recupera su borde;
+ * el gesto continúa desde los bounds restaurados. */
+function restoreIfMaximized(instanceId: string): void {
+  const win = getWindows().find(w => w.instanceId === instanceId);
+  if (win?.state === 'maximized') toggleMaximizeWindow(instanceId);
+}
+
+function currentBounds(windowEl: HTMLElement, instanceId: string) {
+  const win = getWindows().find(w => w.instanceId === instanceId);
+  return win?.bounds ?? { x: windowEl.offsetLeft, y: windowEl.offsetTop, w: windowEl.offsetWidth, h: windowEl.offsetHeight };
+}
+
 /** Activa drag y resize en una ventana. Devuelve cleanup. */
 export function enableDragResize(opts: DragResizeOptions): () => void {
   const { windowEl, instanceId, dragHandle, resizable } = opts;
@@ -113,24 +126,11 @@ export function enableDragResize(opts: DragResizeOptions): () => void {
     });
   }
 
-  /* Una ventana maximizada no se mueve tal cual: al agarrarla para moverla
-   * (o redimensionarla) deja de estar maximizada y recupera su borde;
-   * el gesto continúa desde los bounds restaurados. */
-  function restoreIfMaximized(): void {
-    const win = getWindows().find(w => w.instanceId === instanceId);
-    if (win?.state === 'maximized') toggleMaximizeWindow(instanceId);
-  }
-
-  function currentBounds() {
-    const win = getWindows().find(w => w.instanceId === instanceId);
-    return win?.bounds ?? { x: windowEl.offsetLeft, y: windowEl.offsetTop, w: windowEl.offsetWidth, h: windowEl.offsetHeight };
-  }
-
   function onDragPointerDown(e: PointerEvent): void {
     if ((e.target as HTMLElement).closest('button')) return;
     e.preventDefault();
-    restoreIfMaximized();
-    const bounds = currentBounds();
+    restoreIfMaximized(instanceId);
+    const bounds = currentBounds(windowEl, instanceId);
     drag = { startX: e.clientX, startY: e.clientY, startLeft: bounds.x, startTop: bounds.y };
     focusWindow(instanceId);
   }
@@ -138,8 +138,8 @@ export function enableDragResize(opts: DragResizeOptions): () => void {
   function onResizePointerDown(e: MouseEvent | PointerEvent, edge: ResizeEdge): void {
     e.preventDefault();
     e.stopPropagation();
-    restoreIfMaximized();
-    const bounds = currentBounds();
+    restoreIfMaximized(instanceId);
+    const bounds = currentBounds(windowEl, instanceId);
     resize = {
       edge, startX: e.clientX, startY: e.clientY,
       startLeft: bounds.x, startTop: bounds.y,

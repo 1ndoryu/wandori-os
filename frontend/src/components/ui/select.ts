@@ -105,6 +105,14 @@ function handleSelectKeyDown(
 
 let selectSeq = 0;
 
+function enlazarClicMenu(menu: HTMLElement, choose: (value: string) => void): void {
+  menu.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-value]');
+    if (target?.dataset.value !== undefined) choose(target.dataset.value);
+  });
+}
+
 export function createSelect(options: SelectOptions): HTMLElement {
   const { label, options: items, value, onChange } = options;
   const initial = (items.some(item => item.value === value) ? value : items[0]?.value) ?? '';
@@ -164,11 +172,7 @@ export function createSelect(options: SelectOptions): HTMLElement {
     onChange?.(next);
   }
 
-  menu.addEventListener('click', (event) => {
-    event.stopPropagation();
-    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-value]');
-    if (target?.dataset.value !== undefined) choose(target.dataset.value);
-  });
+  enlazarClicMenu(menu, choose);
   button.addEventListener('click', (event) => {
     event.stopPropagation();
     if (open) closeMenu();

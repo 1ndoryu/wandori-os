@@ -338,28 +338,30 @@ async fn cambiar_estado(
     Ok(())
 }
 
-/// Codificacion application/x-www-form-urlencoded minima (las claves de
+/// Escapa un valor para application/x-www-form-urlencoded (las claves de
 /// Stripe llevan corchetes y los valores pueden traer & o ?).
-fn urlencode(campos: &[(&str, String)]) -> String {
-    fn escapar(texto: &str) -> String {
-        let mut salida = String::with_capacity(texto.len());
-        for byte in texto.bytes() {
-            match byte {
-                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
-                    salida.push(byte as char);
-                }
-                b' ' => salida.push('+'),
-                otro => {
-                    use std::fmt::Write as _;
-                    let _ = write!(salida, "%{otro:02X}");
-                },
+fn escapar_url(texto: &str) -> String {
+    let mut salida = String::with_capacity(texto.len());
+    for byte in texto.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                salida.push(byte as char);
             }
+            b' ' => salida.push('+'),
+            otro => {
+                use std::fmt::Write as _;
+                let _ = write!(salida, "%{otro:02X}");
+            },
         }
-        salida
     }
+    salida
+}
+
+/// Codificacion application/x-www-form-urlencoded minima.
+fn urlencode(campos: &[(&str, String)]) -> String {
     campos
         .iter()
-        .map(|(clave, valor)| format!("{}={}", escapar(clave), escapar(valor)))
+        .map(|(clave, valor)| format!("{}={}", escapar_url(clave), escapar_url(valor)))
         .collect::<Vec<_>>()
         .join("&")
 }

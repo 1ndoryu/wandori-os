@@ -235,6 +235,18 @@ function cargarStripeJs(): Promise<void> {
   return stripeJsCargado;
 }
 
+async function mostrarModalErrorCheckout(): Promise<void> {
+  const { createModal } = await import('../../../components/ui/modal');
+  createModal({
+    titulo: 'suscripción wandori — 10 $/mes',
+    contenido: createEl('p', {
+      className: 'account-app__message',
+      textContent: 'no se pudo abrir el pago; entra en tu cuenta, confirma tu correo e inténtalo de nuevo.',
+    }),
+    ancho: '480px',
+  });
+}
+
 /** Modal de pago corto tipo Nakomi: Payment Element dentro de una tarjeta centrada (480 px, alto de pantalla, scroll interior); clic fuera de la tarjeta o Escape lo cierra. Al completarse se desmonta el elemento, se quita el montaje y se refresca el panel; el webhook activa la suscripción. */
 export async function abrirCheckoutEmbebido(alCompletar?: () => void): Promise<void> {
   const montaje = createEl('div', { className: 'checkout-embebido' });
@@ -300,15 +312,7 @@ export async function abrirCheckoutEmbebido(alCompletar?: () => void): Promise<v
   } catch (e) {
     console.error('checkout embebido', e);
     cerrarCheckout();
-    const { createModal } = await import('../../../components/ui/modal');
-    createModal({
-      titulo: 'suscripción wandori — 10 $/mes',
-      contenido: createEl('p', {
-        className: 'account-app__message',
-        textContent: 'no se pudo abrir el pago; entra en tu cuenta, confirma tu correo y inténtalo de nuevo.',
-      }),
-      ancho: '480px',
-    });
+    await mostrarModalErrorCheckout();
   }
 }
 

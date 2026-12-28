@@ -207,6 +207,21 @@ function createLauncherItem(
   return button;
 }
 
+function crearBotonNavegacion(onToggle: () => void): HTMLButtonElement {
+  const navButton = createEl('button', {
+    type: 'button',
+    className: 'movilLauncher__app',
+    ariaLabel: 'Mostrar navegación',
+    role: 'listitem',
+  },
+    createEl('span', { className: 'movilLauncher__pictograma', ariaHidden: 'true' }, createElement(Circle)),
+    createEl('span', { className: 'movilLauncher__etiqueta', textContent: 'Navegación' }),
+  );
+  navButton.addEventListener('click', onToggle);
+  navButton.classList.add('movilLauncher__navegacion');
+  return navButton;
+}
+
 export function createMobileLauncher(options: MobileLauncherOptions): MobileLauncher {
   const launcher = createEl('div', { className: 'movilLauncher' });
   const themeToggle: ThemeToggleButton = createThemeToggleButton('movilLauncher__tema');
@@ -252,17 +267,7 @@ export function createMobileLauncher(options: MobileLauncherOptions): MobileLaun
   renderGrid();
   const dejarVisibilidad = suscribirVisibilidad(() => { if (!destroyed) renderGrid(); });
   const dejarWorkspace = workspaceStore.subscribeSimple(() => { if (!destroyed) renderGrid(); });
-  const navButton = createEl('button', {
-    type: 'button',
-    className: 'movilLauncher__app',
-    ariaLabel: 'Mostrar navegación',
-    role: 'listitem',
-  },
-    createEl('span', { className: 'movilLauncher__pictograma', ariaHidden: 'true' }, createElement(Circle)),
-    createEl('span', { className: 'movilLauncher__etiqueta', textContent: 'Navegación' }),
-  );
-  navButton.addEventListener('click', options.onToggleExternalNav);
-  navButton.classList.add('movilLauncher__navegacion');
+  const navButton = crearBotonNavegacion(options.onToggleExternalNav);
   launcher.append(header, grid, navButton);
   return {
     element: launcher,

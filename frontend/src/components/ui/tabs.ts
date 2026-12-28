@@ -53,6 +53,27 @@ export function conectarTabPanel(panel: HTMLElement, prefijo: string, id: string
   panel.tabIndex = 0;
 }
 
+/** Navegación de teclado del tablist: flechas, Home y End (índice circular). */
+function manejarTeclaTab(
+  event: KeyboardEvent,
+  index: number,
+  total: number,
+  focusAndSelect: (index: number) => void,
+): void {
+  const destinos: Record<string, number> = {
+    ArrowRight: index + 1,
+    ArrowDown: index + 1,
+    ArrowLeft: index - 1,
+    ArrowUp: index - 1,
+    Home: 0,
+    End: total - 1,
+  };
+  const destino = destinos[event.key];
+  if (destino === undefined) return;
+  event.preventDefault();
+  focusAndSelect(destino);
+}
+
 export function createTabs(options: TabsOptions): TabBar {
   const { tabs, initial, onSwitch } = options;
   const buttons = new Map<string, HTMLButtonElement>();
@@ -97,21 +118,7 @@ export function createTabs(options: TabsOptions): TabBar {
     btn.setAttribute('aria-selected', 'false');
     btn.tabIndex = -1;
     btn.addEventListener('click', () => select(def.id));
-    btn.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-        event.preventDefault();
-        focusAndSelect(index + 1);
-      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        focusAndSelect(index - 1);
-      } else if (event.key === 'Home') {
-        event.preventDefault();
-        focusAndSelect(0);
-      } else if (event.key === 'End') {
-        event.preventDefault();
-        focusAndSelect(tabs.length - 1);
-      }
-    });
+    btn.addEventListener('keydown', (event) => manejarTeclaTab(event, index, tabs.length, focusAndSelect));
     buttons.set(def.id, btn);
     bar.appendChild(btn);
   });

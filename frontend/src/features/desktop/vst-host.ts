@@ -92,6 +92,42 @@ function agregarAgarresResize(contenedor: HTMLElement, idDeEsta: () => string | 
   });
   return () => { alSoltar(); agarres.forEach((t) => t.remove()); };
 }
+function moverVentanaPropia(contenedor: HTMLElement, dx: number, dy: number): void {
+  const id = windowStore.get().find((w) => w.content === contenedor)?.instanceId;
+  if (!id || (!dx && !dy)) return;
+  let entry = windowStore.get().find((w) => w.instanceId === id);
+  if (!entry) return;
+  if (entry.state === 'maximized') {
+    toggleMaximizeWindow(id);
+    entry = windowStore.get().find((w) => w.instanceId === id) ?? entry;
+  }
+  updateWindowBounds(id, { x: entry.bounds.x + dx, y: entry.bounds.y + dy });
+}
+
+function manejarMensajeMarco(ev: MessageEvent, iframe: HTMLIFrameElement, origenIframe: string, contenedor: HTMLElement): void {
+  if (ev.origin !== origenIframe || ev.source !== iframe.contentWindow) return;
+  const m = ev.data as { tipo?: unknown; dx?: unknown; dy?: unknown; modo?: unknown } | null;
+  if (!m || typeof m !== 'object') return;
+  const id = windowStore.get().find((w) => w.content === contenedor)?.instanceId;
+  if (!id) return;
+  if (m.tipo === 'wandori:minimizar') minimizeWindow(id);
+  else if (m.tipo === 'wandori:maximizar') toggleMaximizeWindow(id);
+  else if (m.tipo === 'wandori:cerrar-ventana') closeWindow(id);
+  else if (m.tipo === 'wandori:mover') moverVentanaPropia(contenedor, Number(m.dx) || 0, Number(m.dy) || 0);
+  // «Descargar» junto al selector de presets del VST web: con Stripe se abre el modal de pago embebido (tarjeta dentro); con prueba gratuita, la cuenta reúne la descarga del instalador.
+  else if (m.tipo === 'wandori:descargar-vst') {
+    if (m.modo === 'stripe') {
+      void import('../runtime/apps/licensing-panel')
+        .then((mm) => mm.abrirCheckoutEmbebido())
+        .catch(() => undefined);
+    } else {
+      void import('../runtime/session/route-app-adapter')
+        .then((mm) => mm.openAppWindow('account'))
+        .catch(() => undefined);
+    }
+  }
+}
+
 export function crearVistaVst(ctx: RenderContext, opciones: OpcionesVistaVst): MountedView {
   const contenedor = createEl('div', { className: 'vst-host' });
   if (!ID_VALIDO.test(opciones.id)) {
@@ -142,40 +178,7 @@ export function crearVistaVst(ctx: RenderContext, opciones: OpcionesVistaVst): M
    * su botón de cerrar/minimizar y el arrastre actúan sobre ESTA ventana del escritorio. */
   const instanceIdPropio = (): string | undefined =>
     windowStore.get().find((w) => w.content === contenedor)?.instanceId;
-  const moverVentana = (dx: number, dy: number): void => {
-    const id = instanceIdPropio();
-    if (!id || (!dx && !dy)) return;
-    let entry = windowStore.get().find((w) => w.instanceId === id);
-    if (!entry) return;
-    if (entry.state === 'maximized') {
-      toggleMaximizeWindow(id);
-      entry = windowStore.get().find((w) => w.instanceId === id) ?? entry;
-    }
-    updateWindowBounds(id, { x: entry.bounds.x + dx, y: entry.bounds.y + dy });
-  };
-  const alMensajeMarco = (ev: MessageEvent): void => {
-    if (ev.origin !== origenIframe || ev.source !== iframe.contentWindow) return;
-    const m = ev.data as { tipo?: unknown; dx?: unknown; dy?: unknown; modo?: unknown } | null;
-    if (!m || typeof m !== 'object') return;
-    const id = instanceIdPropio();
-    if (!id) return;
-    if (m.tipo === 'wandori:minimizar') minimizeWindow(id);
-    else if (m.tipo === 'wandori:maximizar') toggleMaximizeWindow(id);
-    else if (m.tipo === 'wandori:cerrar-ventana') closeWindow(id);
-    else if (m.tipo === 'wandori:mover') moverVentana(Number(m.dx) || 0, Number(m.dy) || 0);
-    // «Descargar» junto al selector de presets del VST web: con Stripe se abre el modal de pago embebido (tarjeta dentro); con prueba gratuita, la cuenta reúne la descarga del instalador.
-    else if (m.tipo === 'wandori:descargar-vst') {
-      if (m.modo === 'stripe') {
-        void import('../runtime/apps/licensing-panel')
-          .then((mm) => mm.abrirCheckoutEmbebido())
-          .catch(() => undefined);
-      } else {
-        void import('../runtime/session/route-app-adapter')
-          .then((mm) => mm.openAppWindow('account'))
-          .catch(() => undefined);
-      }
-    }
-  };
+  const alMensajeMarco = (ev: MessageEvent): void => manejarMensajeMarco(ev, iframe, origenIframe, contenedor);
   globalThis.addEventListener('message', alMensajeMarco);
 
   /* Tema del OS hacia el iframe: nace como ?tema= y se reenvia por mensaje si cambia

@@ -14,6 +14,44 @@ import type { RenderContext } from '../core/lifecycle';
 
 const MIN_PASSWORD = 8;
 
+interface CamposPassword {
+  token: string;
+  passwordInput: HTMLInputElement | null;
+  confirmationInput: HTMLInputElement | null;
+  submit: HTMLButtonElement;
+  mostrarError: (texto: string) => void;
+  signal: AbortSignal;
+}
+
+async function guardarPassword(campos: CamposPassword): Promise<void> {
+  const { token, passwordInput, confirmationInput, submit, mostrarError, signal } = campos;
+  const password = passwordInput?.value ?? '';
+  const confirmation = confirmationInput?.value ?? '';
+  if (!token) return;
+  if (password.length < MIN_PASSWORD) {
+    mostrarError('la contraseña debe tener al menos ' + MIN_PASSWORD + ' caracteres');
+    return;
+  }
+  if (password !== confirmation) {
+    mostrarError('las contraseñas no coinciden');
+    return;
+  }
+  submit.disabled = true;
+  submit.textContent = 'guardando…';
+  const result = await safeRun(AuthService.resetPassword(token, password), 'no se pudo restablecer la contraseña');
+  if (signal.aborted) return;
+  submit.disabled = false;
+  submit.textContent = 'guardar contraseña';
+  if (!result.ok) {
+    mostrarError('el enlace es inválido o ya fue usado; solicita uno nuevo.');
+    return;
+  }
+  mostrarError('contraseña actualizada. ya puedes iniciar sesión con la nueva.');
+  showToast('contraseña actualizada');
+  if (passwordInput) passwordInput.value = '';
+  if (confirmationInput) confirmationInput.value = '';
+}
+
 export function renderResetPassword(ctx: RenderContext): HTMLElement {
   const container = marcarEstiloVst(createEl('section', {
     className: 'account-app',
@@ -75,33 +113,9 @@ export function renderResetPassword(ctx: RenderContext): HTMLElement {
     mostrarError('enlace incompleto: falta el token de recuperación. solicita uno nuevo desde «recuperar acceso».');
   }
 
-  submit.addEventListener('click', safeClick(async () => {
-    const password = passwordInput?.value ?? '';
-    const confirmation = confirmationInput?.value ?? '';
-    if (!token) return;
-    if (password.length < MIN_PASSWORD) {
-      mostrarError('la contraseña debe tener al menos ' + MIN_PASSWORD + ' caracteres');
-      return;
-    }
-    if (password !== confirmation) {
-      mostrarError('las contraseñas no coinciden');
-      return;
-    }
-    submit.disabled = true;
-    submit.textContent = 'guardando…';
-    const result = await safeRun(AuthService.resetPassword(token, password), 'no se pudo restablecer la contraseña');
-    if (ctx.signal.aborted) return;
-    submit.disabled = false;
-    submit.textContent = 'guardar contraseña';
-    if (!result.ok) {
-      mostrarError('el enlace es inválido o ya fue usado; solicita uno nuevo.');
-      return;
-    }
-    mostrarError('contraseña actualizada. ya puedes iniciar sesión con la nueva.');
-    showToast('contraseña actualizada');
-    if (passwordInput) passwordInput.value = '';
-    if (confirmationInput) confirmationInput.value = '';
-  }));
+  submit.addEventListener('click', safeClick(() => guardarPassword({
+    token, passwordInput, confirmationInput, submit, mostrarError, signal: ctx.signal,
+  })));
 
   ctx.signal.addEventListener('abort', () => container.replaceChildren(), { once: true });
   container.append(title, message, form, actions);
