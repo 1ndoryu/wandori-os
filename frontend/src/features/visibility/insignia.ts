@@ -1,8 +1,8 @@
 /* wandori.os - Insignias de visibilidad (Mac 1-Bit via crearIcono).
- * Tres estados visuales: publico (ojo/globo), privado (ojo tachado),
- * solo_admin (escudo). El CSS las muestra solo con el modo activo. */
+ * Tres estados visuales: publico (ojo), privado (ojo tachado),
+ * solo_admin (candado). El CSS las muestra solo con el modo activo. */
 
-import { Eye, EyeOff, Shield, type IconNode } from 'lucide';
+import { Eye, EyeOff, Lock, type IconNode } from 'lucide';
 import { crearIcono } from '../../components/ui/icons/crear-icono';
 import { createEl } from '../../utils/dom';
 import type { EstadoVisibilidad } from './registro';
@@ -16,7 +16,7 @@ export const TEXTO_ESTADO: Readonly<Record<EstadoVisibilidad, string>> = {
 const ICONO_ESTADO: Readonly<Record<EstadoVisibilidad, IconNode>> = {
   publico: Eye,
   privado: EyeOff,
-  solo_admin: Shield,
+  solo_admin: Lock,
 };
 
 export function crearInsigniaVisibilidad(estado: EstadoVisibilidad): HTMLElement {

@@ -20,10 +20,7 @@ export function crearBotonModoVisibilidad(className = ''): BotonModo {
     title: 'Modo visibilidad',
     'aria-pressed': 'false',
   });
-  boton.append(
-    crearIcono(Eye, 16),
-    createEl('span', { className: 'boton-modo-visibilidad__texto', textContent: 'Modo visibilidad' }),
-  );
+  boton.append(crearIcono(Eye, 16));
   boton.addEventListener('click', () => {
     void alternarModoVisibilidad();
   });
