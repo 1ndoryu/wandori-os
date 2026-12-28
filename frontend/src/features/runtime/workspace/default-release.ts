@@ -37,6 +37,10 @@ export const VST_NODES: Record<string, WorkspaceNode> = {
     id: 'vst-separador', parentId: 'carpeta-vst', type: 'app', label: 'Separador', refId: 'separador',
     position: { col: 0, row: 2 }, mobilePosition: { col: 0, row: 2 }, mobileOrder: 2, requires: 'public',
   },
+  'vst-pulso': {
+    id: 'vst-pulso', parentId: 'carpeta-vst', type: 'app', label: 'Pulso', refId: 'pulso',
+    position: { col: 0, row: 3 }, mobilePosition: { col: 0, row: 3 }, mobileOrder: 3, requires: 'public',
+  },
 };
 
 /** Icono de task en el escritorio: programa externo embebido (no vive en la

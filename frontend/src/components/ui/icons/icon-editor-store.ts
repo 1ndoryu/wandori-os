@@ -27,9 +27,10 @@ export interface EdicionIcono {
 type Ediciones = Record<string, EdicionIcono>;
 type Snapshot = Record<string, { v16: string[]; v24: string[] }>;
 
-/* v3: el catálogo integrado cambió (Settings macizo y Chevrons/Undo2
- * añadidos); los snapshots anteriores no deben usarse para restaurar. */
-const CLAVE_DEFAULTS = 'wandorius:iconos:defaults:v3';
+/* v5: rehacer Navegador como Planeta Tierra + los 6 iconos previos (Calavera,
+ * Granos, Separador, Task/gato, Terminal ventana >_ y Pencil); los snapshots
+ * anteriores no deben pisar el catalogo integrado al restaurar. */
+const CLAVE_DEFAULTS = 'wandorius:iconos:defaults:v5';
 const CLAVE_EDITADOS = 'wandorius:iconos:editados';
 
 /** Catálogo integrado completo (Lucide traducidos + propios de app). */

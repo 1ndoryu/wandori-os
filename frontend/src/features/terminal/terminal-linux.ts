@@ -213,6 +213,18 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
       } catch {
         /* sin forwarder la consola sigue; glory no tendra red */
       }
+      /* TEMP PRUEBA TUI ajena (opencode): si el estatico existe, se monta al
+       * lado de glory. Retirar tras la prueba; nunca en commit. */
+      try {
+        const respOc = await fetch('/linux/opencode');
+        if (respOc.ok) fs.writeFile('opencode', new Uint8Array(await respOc.arrayBuffer()), { mode: 0o755 });
+        for (const lib of ['libstdc++.so.6', 'libgcc_s.so.1']) {
+          const respLib = await fetch('/linux/' + lib);
+          if (respLib.ok) fs.writeFile(lib, new Uint8Array(await respLib.arrayBuffer()), { mode: 0o755 });
+        }
+      } catch {
+        /* sin opencode la prueba no corre, pero la consola sigue */
+      }
       montajes = { '/usr/local/bin': fs };
     } catch {
       montajes = undefined;

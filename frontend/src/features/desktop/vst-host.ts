@@ -127,7 +127,14 @@ export function crearVistaVst(ctx: RenderContext, opciones: OpcionesVistaVst): M
     }, origenIframe);
   };
   const dejarDeEscucharSesion = opciones.sesionProyecto ? authStore.subscribeSimple(enviarSesion) : () => undefined;
-  iframe.addEventListener('load', () => { aviso.remove(); enviarSesion(); });
+  /* El audio del VST necesita activacion del usuario EN su frame: un clic en el escritorio
+   * no transfiere activacion al hijo recien creado, pero un mensaje lanzado durante ese
+   * clic si despierta su contexto (transporteWeb). Se avisa en cada clic del escritorio. */
+  const despertar = (): void => {
+    iframe.contentWindow?.postMessage({ tipo: 'wandori:despertar' }, origenIframe);
+  };
+  globalThis.document.addEventListener('pointerdown', despertar, true);
+  iframe.addEventListener('load', () => { aviso.remove(); enviarSesion(); despertar(); });
   iframe.addEventListener('error', () => {
     aviso.textContent = 'No se pudo cargar el VST (revisa que dist-web este servido en /vst/' + opciones.id + '/).';
   });
@@ -185,6 +192,7 @@ export function crearVistaVst(ctx: RenderContext, opciones: OpcionesVistaVst): M
     destruida = true;
     ctx.signal.removeEventListener('abort', destroy);
     globalThis.removeEventListener('message', alMensajeMarco);
+    globalThis.document.removeEventListener('pointerdown', despertar, true);
     dejarDeEscucharSesion();
     quitarAgarres();
     observadorTema.disconnect();

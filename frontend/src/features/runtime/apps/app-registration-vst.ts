@@ -7,6 +7,7 @@
 import { Calavera } from '../../../components/ui/icons/calavera';
 import { Granos } from '../../../components/ui/icons/gramos';
 import { Separador } from '../../../components/ui/icons/separador';
+import { Pulso } from '../../../components/ui/icons/pulso';
 import { Task } from '../../../components/ui/icons/task';
 import { AppRegistry } from './app-registry';
 import { createPathDeepLink } from '../session/deep-links';
@@ -97,6 +98,8 @@ registrarVst('gramo', 'Gramo', Granos, { ancho: 896, alto: 608 });
 /* Separador: 80 % de su diseño 1120×860. Sin wasm: su artefacto publicado
  * es solo interfaz (ver plan SEP); en dev manda el flag propio. */
 registrarVst('separador', 'Separador', Separador, { ancho: 896, alto: 688 });
+/* Pulso: 80 % de su diseno 1120x758, el mismo criterio que Gramo. El alto redondea (606,4 -> 607): truncar dejaba el borde inferior fuera del iframe. */
+registrarVst('pulso', 'Pulso', Pulso, { ancho: 896, alto: 607 });
 
 /* task se embebe con el mismo host generico pero con base absoluta. Su ventana
  * es como la de la app de Windows: sin marco del OS (sinMarco), porque la
