@@ -463,7 +463,6 @@ async fn deliver_account_link(
 
 
 #[cfg(test)]
-#[path = "auth/tests.rs"]
 mod tests;
 
 pub fn routes() -> Router<AppState> {
