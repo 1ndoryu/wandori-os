@@ -144,11 +144,7 @@ function montarSecciones(
   const actions = element.querySelector('[data-lic-actions]');
   actions?.append(
     boton('suscribirse', 'Suscribirse con Stripe', () => {
-      void postJson<{ url: string }>('/api/billing/checkout', {})
-        .then((r) => {
-          window.location.href = r.url;
-        })
-        .catch(() => avisar('no se pudo abrir el pago; inténtalo de nuevo.'));
+      void abrirCheckoutEmbebido(() => rerender());
     }),
     boton('gestionar', 'Gestionar suscripción en Stripe', () => {
       void postJson<{ url: string }>('/api/billing/portal', {})
@@ -174,6 +170,65 @@ function montarSecciones(
     const downloadsBox = createEl('div');
     for (const plugin of descargables) downloadsBox.append(filaDescarga(plugin, isStopped));
     element.querySelector('[data-lic-downloads]')?.append(downloadsBox);
+  }
+}
+
+interface CheckoutEmbebidoStripe {
+  mount: (el: HTMLElement) => void;
+}
+
+interface StripeEmbebido {
+  initEmbeddedCheckout: (o: {
+    client_secret: string;
+    onComplete: () => void;
+  }) => Promise<CheckoutEmbebidoStripe>;
+}
+
+let stripeJsCargado: Promise<void> | null = null;
+
+/** Carga Stripe.js una sola vez: el formulario de tarjeta lo dibuja Stripe en un iframe dentro del modal. */
+function cargarStripeJs(): Promise<void> {
+  stripeJsCargado ??= new Promise<void>((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://js.stripe.com/v3/';
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('stripe-js no cargó'));
+    document.head.appendChild(s);
+  });
+  return stripeJsCargado;
+}
+
+/** Modal de suscripción con la tarjeta dentro (checkout embebido de Stripe): pide el client_secret al backend, monta el formulario de Stripe en el modal y, al completarse, cierra y refresca el panel. */
+export async function abrirCheckoutEmbebido(alCompletar?: () => void): Promise<void> {
+  const { createModal } = await import('../../../components/ui/modal');
+  const caja = createEl('div', { className: 'flex-columna gap-lg' });
+  const aviso = createEl('p', {
+    className: 'account-app__message',
+    textContent: 'preparando el pago…',
+  });
+  const montaje = createEl('div');
+  caja.append(aviso, montaje);
+  const modal = createModal({ titulo: 'suscripción wandori — 10 $/mes', contenido: caja, ancho: '480px' });
+  try {
+    const r = await postJson<{ client_secret: string; publishable_key: string }>(
+      '/api/billing/checkout-embedded',
+      {},
+    );
+    await cargarStripeJs();
+    const StripeCtor = (window as unknown as { Stripe?: (pk: string) => StripeEmbebido }).Stripe;
+    if (!StripeCtor) throw new Error('stripe-js no cargó');
+    const checkout = await StripeCtor(r.publishable_key).initEmbeddedCheckout({
+      client_secret: r.client_secret,
+      onComplete: () => {
+        modal.close();
+        alCompletar?.();
+      },
+    });
+    aviso.hidden = true;
+    checkout.mount(montaje);
+  } catch {
+    aviso.textContent = 'no se pudo abrir el pago; entra en tu cuenta, confirma tu correo y inténtalo de nuevo.';
   }
 }
 

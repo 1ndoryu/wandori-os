@@ -33,6 +33,7 @@
             resend_api_key: None,
             email_from: "test@example.invalid".to_string(),
             stripe_secret_key: None,
+        stripe_publishable_key: None,
             stripe_webhook_secret: None,
             site_url: "http://localhost:3000".to_string(),
             site_name: "Wandori.OS".to_string(),
@@ -62,6 +63,7 @@
             site_url: "http://localhost:3000".to_string(),
             site_name: "Wandori.OS".to_string(),
             stripe_secret_key: None,
+        stripe_publishable_key: None,
             stripe_webhook_secret: None,
             upload_dir: format!(
                 "{}/media-http-test-uploads",

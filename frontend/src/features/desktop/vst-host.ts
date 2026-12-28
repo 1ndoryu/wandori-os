@@ -155,7 +155,7 @@ export function crearVistaVst(ctx: RenderContext, opciones: OpcionesVistaVst): M
   };
   const alMensajeMarco = (ev: MessageEvent): void => {
     if (ev.origin !== origenIframe || ev.source !== iframe.contentWindow) return;
-    const m = ev.data as { tipo?: unknown; dx?: unknown; dy?: unknown } | null;
+    const m = ev.data as { tipo?: unknown; dx?: unknown; dy?: unknown; modo?: unknown } | null;
     if (!m || typeof m !== 'object') return;
     const id = instanceIdPropio();
     if (!id) return;
@@ -163,11 +163,17 @@ export function crearVistaVst(ctx: RenderContext, opciones: OpcionesVistaVst): M
     else if (m.tipo === 'wandori:maximizar') toggleMaximizeWindow(id);
     else if (m.tipo === 'wandori:cerrar-ventana') closeWindow(id);
     else if (m.tipo === 'wandori:mover') moverVentana(Number(m.dx) || 0, Number(m.dy) || 0);
-    // «Descargar» junto al selector de presets del VST web: la cuenta del anfitrión reúne la descarga (prueba gratuita) y el pago con Stripe.
+    // «Descargar» junto al selector de presets del VST web: con Stripe se abre el modal de pago embebido (tarjeta dentro); con prueba gratuita, la cuenta reúne la descarga del instalador.
     else if (m.tipo === 'wandori:descargar-vst') {
-      void import('../runtime/session/route-app-adapter')
-        .then((mm) => mm.openAppWindow('account'))
-        .catch(() => undefined);
+      if (m.modo === 'stripe') {
+        void import('../runtime/apps/licensing-panel')
+          .then((mm) => mm.abrirCheckoutEmbebido())
+          .catch(() => undefined);
+      } else {
+        void import('../runtime/session/route-app-adapter')
+          .then((mm) => mm.openAppWindow('account'))
+          .catch(() => undefined);
+      }
     }
   };
   globalThis.addEventListener('message', alMensajeMarco);

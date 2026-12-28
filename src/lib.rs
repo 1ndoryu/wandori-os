@@ -28,6 +28,7 @@ pub struct AppState {
     pub resend_api_key: Option<String>,
     pub email_from: String,
     pub stripe_secret_key: Option<String>,
+    pub stripe_publishable_key: Option<String>,
     pub stripe_webhook_secret: Option<String>,
     pub site_url: String,
     /// Marca visible (`SITE_NAME`) y entorno resuelto (dev/production).

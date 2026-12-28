@@ -192,6 +192,7 @@ pub struct AppConfig {
     /// Marca visible configurable (`SITE_NAME`, opcional con default temporal).
     pub site_name: String,
     pub stripe_secret_key: Option<String>,
+    pub stripe_publishable_key: Option<String>,
     pub stripe_webhook_secret: Option<String>,
     pub upload_dir: String,
     pub resend_api_key: Option<String>,
@@ -226,6 +227,9 @@ impl AppConfig {
                 .parse()?,
             stripe_secret_key: std::env::var("GLORY_STRIPE_SECRET_KEY")
                 .or_else(|_| std::env::var("STRIPE_SECRET_KEY"))
+                .ok(),
+            stripe_publishable_key: std::env::var("GLORY_STRIPE_PUBLISHABLE_KEY")
+                .or_else(|_| std::env::var("STRIPE_PUBLISHABLE_KEY"))
                 .ok(),
             stripe_webhook_secret: std::env::var("GLORY_STRIPE_WEBHOOK_SECRET")
                 .or_else(|_| std::env::var("STRIPE_WEBHOOK_SECRET"))

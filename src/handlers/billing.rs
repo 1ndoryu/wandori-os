@@ -85,27 +85,7 @@ pub async fn checkout(
             "confirma tu correo antes de suscribirte",
         ));
     }
-    // El cliente de Stripe se crea una vez y se reutiliza: si se creara por
-    // sesion, el portal mostraria varias suscripciones del mismo correo.
-    let existente = sqlx::query_scalar::<_, String>(
-        "SELECT stripe_customer_id FROM subscriptions WHERE user_id = $1",
-    )
-    .bind(usuario.user_id)
-    .fetch_optional(&state.pool)
-    .await?;
-    let cliente = if let Some(id) = existente {
-        id
-    } else {
-            let cuerpo_cliente = [("email", usuario.email.clone())];
-            let valor = post_stripe(&state, "customers", &cuerpo_cliente).await?;
-            let nuevo = valor["id"]
-                .as_str()
-                .map(str::to_string)
-                .ok_or_else(|| Api::interno("Stripe no devolvió id"))?;
-            // `incomplete` hasta que el webhook confirme el pago: no da licencia.
-            repo::crear_suscripcion_incompleta(&state.pool, usuario.user_id, &nuevo).await?;
-        nuevo
-    };
+    let cliente = cliente_de(&state, &usuario).await?;
 
     let locale_guardada: Option<String> = sqlx::query_scalar(
         "SELECT preferred_locale FROM users WHERE id = $1",
@@ -139,6 +119,89 @@ pub async fn checkout(
         .map(str::to_string)
         .ok_or_else(|| Api::interno("Stripe no devolvió url"))?;
     Ok(Json(json!({ "url": url })))
+}
+
+/** Checkout embebido: la misma suscripción, pero la tarjeta se pone en un modal de esta página (el formulario lo dibuja Stripe en un iframe vía Stripe.js); el webhook sigue siendo la única fuente de verdad. */
+pub async fn checkout_embebido(
+    State(state): State<AppState>,
+    usuario: AuthUser,
+    Json(cuerpo): Json<Checkout>,
+) -> Resultado<Json<Value>> {
+    if !UserRepository::is_email_verified(&state.pool, usuario.user_id).await? {
+        return Err(Api::prohibido(
+            cod::EMAIL_NOT_VERIFIED,
+            "confirma tu correo antes de suscribirte",
+        ));
+    }
+    let publicable = state
+        .stripe_publishable_key
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .ok_or_else(|| {
+            Api::nueva(
+                StatusCode::SERVICE_UNAVAILABLE,
+                cod::STRIPE_NO_CONFIGURADO,
+                "falta STRIPE_PUBLISHABLE_KEY",
+            )
+        })?
+        .to_string();
+    let cliente = cliente_de(&state, &usuario).await?;
+    let locale_guardada: Option<String> = sqlx::query_scalar(
+        "SELECT preferred_locale FROM users WHERE id = $1",
+    )
+    .bind(usuario.user_id)
+    .fetch_optional(&state.pool)
+    .await
+    .ok()
+    .flatten();
+    let locale = cuerpo
+        .locale
+        .as_deref()
+        .or(locale_guardada.as_deref())
+        .unwrap_or("en");
+    let base = state.site_url.trim_end_matches('/');
+    let cuerpo_checkout = [
+        ("mode", "subscription".to_string()),
+        ("customer", cliente),
+        ("customer_update[address]", "auto".to_string()),
+        ("client_reference_id", usuario.user_id.to_string()),
+        ("line_items[0][price]", precio_stripe(&state)?.to_string()),
+        ("line_items[0][quantity]", "1".to_string()),
+        ("ui_mode", "embedded".to_string()),
+        ("return_url", format!("{base}/login?checkout=ok")),
+        ("locale", if locale == "es" { "es" } else { "en" }.to_string()),
+        ("allow_promotion_codes", "true".to_string()),
+    ];
+    let valor = post_stripe(&state, "checkout/sessions", &cuerpo_checkout).await?;
+    let secreto = valor["client_secret"]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| Api::interno("Stripe no devolvió client_secret"))?;
+    Ok(Json(json!({ "client_secret": secreto, "publishable_key": publicable })))
+}
+
+/// El cliente de Stripe se crea una vez y se reutiliza: si se creara por
+/// sesion, el portal mostraria varias suscripciones del mismo correo.
+async fn cliente_de(state: &AppState, usuario: &AuthUser) -> Resultado<String> {
+    let existente = sqlx::query_scalar::<_, String>(
+        "SELECT stripe_customer_id FROM subscriptions WHERE user_id = $1",
+    )
+    .bind(usuario.user_id)
+    .fetch_optional(&state.pool)
+    .await?;
+    if let Some(id) = existente {
+        return Ok(id);
+    }
+    let cuerpo_cliente = [("email", usuario.email.clone())];
+    let valor = post_stripe(state, "customers", &cuerpo_cliente).await?;
+    let nuevo = valor["id"]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| Api::interno("Stripe no devolvió id"))?;
+    // `incomplete` hasta que el webhook confirme el pago: no da licencia.
+    repo::crear_suscripcion_incompleta(&state.pool, usuario.user_id, &nuevo).await?;
+    Ok(nuevo)
 }
 
 pub async fn portal(
@@ -193,6 +256,7 @@ pub async fn estado(
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/billing/checkout", post(checkout))
+        .route("/billing/checkout-embedded", post(checkout_embebido))
         .route("/billing/portal", post(portal))
         .route("/billing/status", get(estado))
 }
