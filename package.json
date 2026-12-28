@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node glory-rs/scripts/dev.mjs",
     "check": "npm run check:back && npm run check:front",
+    "gate:check": "cargo check && cargo clippy && npm --prefix frontend run type-check",
     "self-check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/self-check.ps1",
     "check:back": "sentinela cargo check && sentinela cargo clippy",
     "check:front": "npm --prefix frontend run type-check",

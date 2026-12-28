@@ -118,7 +118,7 @@ describe('sidebar', () => {
     const selectorTema = raiz.querySelector('.sidebar-tema') as HTMLButtonElement | null;
     expect(selectorTema).not.toBeNull();
     /* Los menus viven en el portal del OS (fuera del aside): se buscan en el documento. */
-    const menuTema = document.querySelector('.sidebar-tema-menu');
+    const menuTema = document.querySelector('.sidebar-tema-menu') as HTMLElement | null;
     expect(menuTema?.hidden).toBe(true);
     selectorTema?.click();
     expect(menuTema?.hidden).toBe(false);
@@ -134,7 +134,7 @@ describe('sidebar', () => {
     expect(selectorIdioma).not.toBeNull();
     expect(selectorIdioma?.querySelector('svg')).not.toBeNull();
     expect(selectorIdioma?.textContent?.trim()).toBe('');
-    const menuIdioma = document.querySelector('.sidebar-idioma-menu');
+    const menuIdioma = document.querySelector('.sidebar-idioma-menu') as HTMLElement | null;
     expect(menuIdioma?.hidden).toBe(true);
     selectorIdioma?.click();
     expect(menuIdioma?.hidden).toBe(false);

@@ -59,6 +59,8 @@ export interface AriaAttrs {
   ariaPressed?: string;
   'aria-hidden'?: string;
   ariaHidden?: string;
+  'aria-selected'?: string;
+  ariaSelected?: string;
   'aria-modal'?: string;
   ariaModal?: string;
   'aria-labelledby'?: string;
@@ -137,6 +139,7 @@ function applyAttrs(el: HTMLElement, attrs: DomAttrs): void {
   setAttr(el, 'aria-expanded', attrs['aria-expanded'] ?? attrs.ariaExpanded);
   setAttr(el, 'aria-pressed', attrs['aria-pressed'] ?? attrs.ariaPressed);
   setAttr(el, 'aria-hidden', attrs['aria-hidden'] ?? attrs.ariaHidden);
+  setAttr(el, 'aria-selected', attrs['aria-selected'] ?? attrs.ariaSelected);
   setAttr(el, 'aria-modal', attrs['aria-modal'] ?? attrs.ariaModal);
   setAttr(el, 'aria-labelledby', attrs['aria-labelledby'] ?? attrs.ariaLabelledby);
   setAttr(el, 'aria-controls', attrs['aria-controls'] ?? attrs.ariaControls);
