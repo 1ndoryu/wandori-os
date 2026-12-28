@@ -53,6 +53,13 @@ export function openRestoredWindow(
   if (app.tamanoInicial && saved.state === 'open') {
     bounds = { ...bounds, ...tamanoInicialAjustado(app.tamanoInicial, bounds.x, bounds.y) };
   }
+  /* [PB-WEB-1] El tamaño deseado sobrevive al clamp: si la sesión se guardó con
+   * pantalla estrecha, al ensanchar la ventana recupera el suyo. */
+  const tamanoDeseado = app.tamanoInicial
+    ? { w: app.tamanoInicial.ancho, h: app.tamanoInicial.alto }
+    : saved.state === 'maximized' && saved.preMaximizeBounds
+      ? { w: saved.preMaximizeBounds.w, h: saved.preMaximizeBounds.h }
+      : { w: saved.bounds.w, h: saved.bounds.h };
 
   /* Solo la ventana enfocada de la sesión roba foco; las demás no. */
   const updated = saved.focused
@@ -65,6 +72,7 @@ export function openRestoredWindow(
     title: saved.titleOverride ?? app.title,
     state: saved.state,
     bounds,
+    tamanoDeseado,
     zIndex: saved.zIndex,
     focused: saved.focused,
     content: view.element,
@@ -108,6 +116,11 @@ export function openWindow(
   };
   const raw: WindowBounds = { ...defaults, ...initialBounds };
   const bounds = clampWindowBounds(raw.x, raw.y, raw.w, raw.h);
+  /* [PB-WEB-1] Lo que la ventana pide (su `tamanoInicial` o el tamaño pedido)
+   * se guarda aparte del clamp para recuperarlo al ensanchar el workspace. */
+  const tamanoDeseado = app.tamanoInicial
+    ? { w: app.tamanoInicial.ancho, h: app.tamanoInicial.alto }
+    : { w: raw.w, h: raw.h };
 
   const updated = existing.map(w => ({ ...w, focused: false }));
 
@@ -117,6 +130,7 @@ export function openWindow(
     title: titleOverride ?? app.title,
     state: 'open',
     bounds,
+    tamanoDeseado,
     zIndex: generateNextZIndex(),
     focused: true,
     content: view.element,
@@ -209,6 +223,7 @@ export function registerShellWindow(options: {
     title: options.title,
     state: 'open',
     bounds,
+    tamanoDeseado: { w: raw.w, h: raw.h },
     zIndex: generateNextZIndex(),
     focused: options.focused !== false,
     content: options.content,
@@ -276,9 +291,12 @@ export function toggleMaximizeWindow(instanceId: string): void {
 
   if (target.state === 'maximized') {
     const restored = target.preMaximizeBounds ?? { x: 40, y: 40, w: 640, h: 480 };
+    /* [PB-WEB-1] Al restaurar manda el tamaño deseado, no el que quedó recortado
+     * al maximizar con la pantalla estrecha. */
+    const deseado = target.tamanoDeseado ?? { w: restored.w, h: restored.h };
     const updated = windows.map(w => {
       if (w.instanceId === instanceId) {
-        return { ...w, state: 'open' as const, bounds: clampWindowBounds(restored.x, restored.y, restored.w, restored.h), preMaximizeBounds: undefined };
+        return { ...w, state: 'open' as const, bounds: clampWindowBounds(restored.x, restored.y, deseado.w, deseado.h), preMaximizeBounds: undefined };
       }
       return w;
     });
@@ -304,15 +322,19 @@ export function reframeAllWindows(source: StoreSource = 'sync'): number {
   const windows = windowStore.get();
   let changed = 0;
   const updated = windows.map((window) => {
+    /* [PB-WEB-1] El reframe devuelve a la ventana su tamaño deseado: el clamp
+     * solo la encogió mientras no cabía, así que abrir con pantalla estrecha y
+     * ensanchar recupera el tamaño sin recargar. */
+    const deseado = window.tamanoDeseado ?? { w: window.bounds.w, h: window.bounds.h };
     const bounds = window.state === 'maximized'
       ? { x: 0, y: 0, w: workspaceW, h: workspaceH }
-      : clampWindowBounds(window.bounds.x, window.bounds.y, window.bounds.w, window.bounds.h);
+      : clampWindowBounds(window.bounds.x, window.bounds.y, deseado.w, deseado.h);
     const preMaximizeBounds = window.preMaximizeBounds
       ? clampWindowBounds(
         window.preMaximizeBounds.x,
         window.preMaximizeBounds.y,
-        window.preMaximizeBounds.w,
-        window.preMaximizeBounds.h,
+        window.tamanoDeseado?.w ?? window.preMaximizeBounds.w,
+        window.tamanoDeseado?.h ?? window.preMaximizeBounds.h,
       )
       : undefined;
     const sameBounds = Object.entries(bounds).every(([key, value]) =>
@@ -339,7 +361,14 @@ export function updateWindowBounds(instanceId: string, bounds: Partial<WindowBou
     if (w.instanceId === instanceId) {
       const merged = { ...w.bounds, ...bounds };
       const clamped = clampWindowBounds(merged.x, merged.y, merged.w, merged.h);
-      return { ...w, bounds: clamped };
+      /* [PB-WEB-1] Un resize manual fija el nuevo tamaño deseado; mover (solo
+       * x/y, o un commit con el mismo tamaño) no lo pisa. */
+      const cambioTamano = (bounds.w !== undefined && bounds.w !== w.bounds.w)
+        || (bounds.h !== undefined && bounds.h !== w.bounds.h);
+      const tamanoDeseado = cambioTamano
+        ? { w: bounds.w ?? w.tamanoDeseado?.w ?? w.bounds.w, h: bounds.h ?? w.tamanoDeseado?.h ?? w.bounds.h }
+        : w.tamanoDeseado;
+      return { ...w, bounds: clamped, tamanoDeseado };
     }
     return w;
   });

@@ -34,6 +34,10 @@ export interface WindowGeometry {
   bounds: WindowBounds;
   zIndex: number;
   preMaximizeBounds?: WindowBounds;
+  /** Tamaño que la ventana quiere tener (el `tamanoInicial` de un VST o el que
+   * pidió la app): el clamp del workspace la encoge mientras no cabe y, al
+   * ensanchar, el reframe lo recupera (PB-WEB-1). Sin él solo se recorta. */
+  tamanoDeseado?: { w: number; h: number };
 }
 
 /** Contenido de ventana — usado por desktop-shell. */
