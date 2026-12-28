@@ -51,7 +51,7 @@ fn cliente() -> &'static reqwest::Client {
             .timeout(Duration::from_secs(180))
             .connect_timeout(Duration::from_secs(10))
             .build()
-            .unwrap_or_else(|_| reqwest::Client::new())
+            .unwrap_or_default()
     })
 }
 

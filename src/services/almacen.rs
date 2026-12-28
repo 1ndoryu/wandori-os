@@ -249,17 +249,26 @@ impl S3Config {
     }
 }
 
-/// Subida real. Se crea un cliente por llamada: esto solo lo usa el endpoint de
-/// administración, que sube una release de vez en cuando; un cliente compartido
-/// en `Estado` sería un campo más que mantener por un ahorro que no se nota.
+/// Cliente HTTP compartido para R2 (un solo pool en todo el proceso, con tope de espera).
+fn cliente_r2() -> &'static reqwest::Client {
+    static CLIENTE: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    CLIENTE.get_or_init(|| {
+        reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(60))
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .build()
+            .unwrap_or_default()
+    })
+}
+
+/// Subida real (solo la usa el endpoint de administración al publicar una release).
 async fn subir(s3: &S3Config, clave: &str, datos: &[u8]) -> Resultado<()> {
     let (url, cabeceras) = s3.peticion_put(clave, datos, Utc::now())?;
-    let mut peticion = reqwest::Client::new().put(&url).body(datos.to_vec());
+    let mut peticion = cliente_r2().put(&url).body(datos.to_vec());
     for (nombre, valor) in cabeceras {
         peticion = peticion.header(nombre, valor);
     }
     let respuesta = peticion
-        .timeout(std::time::Duration::from_secs(60))
         .send()
         .await
         .map_err(|err| Api::interno(format!("R2 inaccesible: {err}")))?;

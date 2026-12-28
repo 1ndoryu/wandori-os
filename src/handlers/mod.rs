@@ -257,7 +257,7 @@ pub fn create_router(pool: sqlx::PgPool, config: crate::config::AppConfig) -> Ro
         .timeout(std::time::Duration::from_secs(15))
         .connect_timeout(std::time::Duration::from_secs(5))
         .build()
-        .unwrap_or_else(|_| reqwest::Client::new());
+        .unwrap_or_default();
     let site_url_spa = config.site_url.clone();
     let site_name_spa = config.site_name.clone();
 

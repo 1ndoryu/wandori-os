@@ -95,14 +95,11 @@ pub async fn checkout(
     }
     let cliente = cliente_de(&state, &usuario).await?;
 
-    let locale_guardada: Option<String> = sqlx::query_scalar(
-        "SELECT preferred_locale FROM users WHERE id = $1",
-    )
-    .bind(usuario.user_id)
-    .fetch_optional(&state.pool)
-    .await
-    .ok()
-    .flatten();
+    let locale_guardada: Option<String> =
+        UserRepository::preferred_locale(&state.pool, usuario.user_id)
+            .await
+            .ok()
+            .flatten();
     let locale = cuerpo
         .locale
         .as_deref()
@@ -245,19 +242,8 @@ pub async fn estado(
     State(state): State<AppState>,
     usuario: AuthUser,
 ) -> Resultado<Json<Value>> {
-    let fila = sqlx::query_as::<_, (String, Option<DateTime<Utc>>, bool)>(
-        "SELECT status, current_period_end, cancel_at_period_end FROM subscriptions WHERE user_id = $1",
-    )
-    .bind(usuario.user_id)
-    .fetch_optional(&state.pool)
-    .await?;
-    let fin_trial: Option<DateTime<Utc>> = sqlx::query_scalar(
-        "SELECT ends_at FROM trials WHERE user_id = $1 AND revoked_at IS NULL",
-    )
-    .bind(usuario.user_id)
-    .fetch_optional(&state.pool)
-    .await?;
-    let (status, fin, cancela) = fila.unwrap_or_else(|| ("none".to_string(), None, false));
+    let (status, fin, cancela) = repo::estado_suscripcion(&state.pool, usuario.user_id).await?;
+    let fin_trial = repo::trial_vigente(&state.pool, usuario.user_id).await?;
     Ok(Json(json!({
         "status": status,
         "current_period_end": fin,

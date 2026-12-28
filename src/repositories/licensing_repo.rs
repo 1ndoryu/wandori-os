@@ -80,6 +80,31 @@ pub async fn cambiar_estado_suscripcion(
     Ok(())
 }
 
+/// Estado de la suscripción de la cuenta (para `GET /api/billing/status`).
+pub async fn estado_suscripcion(
+    bd: &PgPool,
+    usuario: Uuid,
+) -> Resultado<(String, Option<DateTime<Utc>>, bool)> {
+    let fila = sqlx::query_as::<_, (String, Option<DateTime<Utc>>, bool)>(
+        "SELECT status, current_period_end, cancel_at_period_end FROM subscriptions WHERE user_id = $1",
+    )
+    .bind(usuario)
+    .fetch_optional(bd)
+    .await?;
+    Ok(fila.unwrap_or_else(|| ("none".to_string(), None, false)))
+}
+
+/// Fin del trial vigente de la cuenta, si lo hay.
+pub async fn trial_vigente(bd: &PgPool, usuario: Uuid) -> Resultado<Option<DateTime<Utc>>> {
+    let fin = sqlx::query_scalar(
+        "SELECT ends_at FROM trials WHERE user_id = $1 AND revoked_at IS NULL",
+    )
+    .bind(usuario)
+    .fetch_optional(bd)
+    .await?;
+    Ok(fin)
+}
+
 // Licencias y dispositivos
 
 #[allow(clippy::too_many_arguments)] // columnas del codigo PKCE, sin struct envolvente

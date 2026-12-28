@@ -197,6 +197,14 @@ impl UserRepository {
         .await?;
         Ok(result.rows_affected() > 0)
     }
+
+    /// Idioma preferido guardado en la cuenta (lo usa el checkout de Stripe).
+    pub async fn preferred_locale(pool: &PgPool, id: Uuid) -> Result<Option<String>, sqlx::Error> {
+        sqlx::query_scalar("SELECT preferred_locale FROM users WHERE id = $1")
+            .bind(id)
+            .fetch_optional(pool)
+            .await
+    }
 }
 
 /// Estado TOTP de un usuario (secreto + flag habilitado).

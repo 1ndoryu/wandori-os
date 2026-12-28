@@ -31,7 +31,7 @@ fn cliente_resend() -> &'static reqwest::Client {
             .timeout(std::time::Duration::from_secs(15))
             .connect_timeout(std::time::Duration::from_secs(5))
             .build()
-            .unwrap_or_else(|_| reqwest::Client::new())
+            .unwrap_or_default()
     })
 }
 

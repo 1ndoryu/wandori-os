@@ -17,7 +17,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if command.as_deref() == Some("--emit-openapi") {
         let output = args.next().unwrap_or_else(|| "openapi.json".to_string());
         let document = serde_json::to_string_pretty(&handlers::ApiDoc::openapi())?;
-        std::fs::write(PathBuf::from(&output), document)?;
+        tokio::fs::write(PathBuf::from(&output), document).await?;
         println!("OpenAPI exportado en {output}");
         return Ok(());
     }

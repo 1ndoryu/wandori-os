@@ -252,10 +252,12 @@ pub async fn upload_media(
         let safe_name = format!("{}-{}", chrono::Utc::now().timestamp(), safe_name);
 
         /* Guardar archivo usando upload_dir del state */
-        std::fs::create_dir_all(&state.upload_dir)
+        tokio::fs::create_dir_all(&state.upload_dir)
+            .await
             .map_err(|e| AppError::Internal(format!("Error creando directorio: {e}")))?;
         let dest = format!("{}/{safe_name}", state.upload_dir);
-        std::fs::write(&dest, &data)
+        tokio::fs::write(&dest, &data)
+            .await
             .map_err(|e| AppError::Internal(format!("Error guardando archivo: {e}")))?;
         file_path = format!("/uploads/{safe_name}");
     }

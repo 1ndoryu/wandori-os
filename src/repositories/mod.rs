@@ -25,3 +25,8 @@ pub use article::ArticleRepository;
 pub use note::NoteRepository;
 pub use resource_repo::ResourceRepository;
 pub use user::UserRepository;
+
+/// Comprobación de vida de la base para `/api/health/ready` (el tope de espera lo pone el handler).
+pub async fn ping(bd: &sqlx::PgPool) -> Result<(), sqlx::Error> {
+    sqlx::query("SELECT 1").execute(bd).await.map(|_| ())
+}
