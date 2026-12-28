@@ -18,12 +18,28 @@ import { showProfile } from '../store';
 import { appendSanitizedHtml } from '../utils/sanitize-html';
 import { createEl } from '../utils/dom';
 import { tiptapToHtml } from '../utils/tiptap-html';
-import type { Product } from '../api/types';
+import type { Article, Product } from '../api/types';
+import { aplicarAtributosVisibilidad } from '../features/visibility/insignia';
+import { enlazarMenuVisibilidad } from '../features/visibility/menu';
+import { esAdminActual, modoVisibilidadStore } from '../features/visibility/store';
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
   const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   return `${d.getDate()} ${meses[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** VIS-2026-12-28: en modo visibilidad (admin) un borrador tambien se abre. */
+async function cargarArticulo(slug: string): Promise<{ article: Article; privado: boolean }> {
+  try {
+    return { article: await ArticleService.getBySlug(slug), privado: false };
+  } catch (error) {
+    if (!(esAdminActual() && modoVisibilidadStore.get())) throw error;
+    const pagina = await ArticleService.listByStatus('all', 1, 100);
+    const borrador = pagina.items.find((a) => a.slug === slug);
+    if (!borrador) throw error;
+    return { article: borrador, privado: borrador.status !== 'published' };
+  }
 }
 
 export async function renderArticle(params: Record<string, string>): Promise<HTMLElement> {
@@ -35,11 +51,15 @@ export async function renderArticle(params: Record<string, string>): Promise<HTM
   page.appendChild(createEl('p', { className: 'cargando', textContent: 'cargando...' }));
 
   try {
-    const article = await ArticleService.getBySlug(slug);
+    const { article, privado } = await cargarArticulo(slug);
     page.innerHTML = '';
 
-    updateArticleMeta({ title: article.title, excerpt: article.excerpt, cover_image: article.cover_image || undefined, slug: article.slug });
-    setArticleJsonLd({ title: article.title, excerpt: article.excerpt, cover_image: article.cover_image || undefined, slug: article.slug, published_at: article.published_at, created_at: article.created_at });
+    if (privado) {
+      updateMeta({ title: article.title, robots: 'noindex, follow' });
+    } else {
+      updateArticleMeta({ title: article.title, excerpt: article.excerpt, cover_image: article.cover_image || undefined, slug: article.slug });
+      setArticleJsonLd({ title: article.title, excerpt: article.excerpt, cover_image: article.cover_image || undefined, slug: article.slug, published_at: article.published_at, created_at: article.created_at });
+    }
 
     const titulo = createEl('h1', { className: 'articulo-titulo', textContent: article.title });
     const fecha = createEl('time', { className: 'articulo-fecha', textContent: formatDate(article.published_at || article.created_at) });
@@ -48,6 +68,19 @@ export async function renderArticle(params: Record<string, string>): Promise<HTM
     contenido.querySelectorAll('img').forEach((img) => { img.addEventListener('contextmenu', () => trackImageDownload(img.src)); });
 
     page.append(titulo, fecha, contenido);
+
+    if (esAdminActual() && modoVisibilidadStore.get()) {
+      const estado = privado ? 'privado' : 'publico';
+      page.classList.add('visibilidad-ancla');
+      aplicarAtributosVisibilidad(page, 'article', article.id, estado);
+      enlazarMenuVisibilidad(page, () => ({
+        kind: 'article',
+        key: article.id,
+        title: article.title,
+        estado,
+        esPublico: !privado,
+      }));
+    }
 
     try {
       const product = await ProductService.getByArticleId(article.id);

@@ -28,6 +28,7 @@ pub mod projects_handler;
 pub mod seo;
 pub mod settings_handler;
 pub mod stripe_webhook;
+pub mod visibility_handler;
 pub mod workspace_handler;
 pub mod workspace_overlay_handler;
 
@@ -147,6 +148,12 @@ impl utoipa::Modify for SecurityAddon {
         media_handler::restore_media,
         media_handler::preview_media,
         media_handler::preview_admin_media,
+        media_handler::set_media_visibility,
+        plugin_catalog::admin_plugins,
+        plugin_catalog::admin_plugin_status,
+        visibility_handler::ocultas_publicas,
+        visibility_handler::catalogo_admin,
+        visibility_handler::cambiar_visibilidad,
         download_handler::download,
         stripe_webhook::stripe_webhook,
         orders_handler::my_orders,
@@ -234,6 +241,14 @@ impl utoipa::Modify for SecurityAddon {
         crate::models::media::MediaPublicResponse,
         crate::models::media::MediaUploadResponse,
         crate::models::media::AssetProcessingState,
+        crate::models::media::SetMediaVisibilityRequest,
+        crate::services::visibility_svc::OcultasPublicas,
+        crate::services::visibility_svc::ItemVisibilidad,
+        crate::services::visibility_svc::TotalesVisibilidad,
+        crate::services::visibility_svc::CatalogoVisibilidad,
+        crate::services::visibility_svc::CambioVisibilidadRequest,
+        crate::services::visibility_svc::CambioVisibilidadResponse,
+        crate::handlers::plugin_catalog::EstadoPluginRequest,
         crate::models::Note,
         crate::models::CreateNoteRequest,
         crate::models::UpdateNoteRequest,
@@ -506,6 +521,10 @@ async fn inyectar_marca_spa(
             Err(_) => texto = seo::marcar_noindex(&texto),
         }
     }
+    // VIS-2026-12-28: pagina privada o VST con plugin hidden no se indexa.
+    if crate::services::visibility_svc::ruta_oculta(&marca.pool, &ruta).await {
+        texto = seo::marcar_noindex(&texto);
+    }
     let mut builder = Response::builder().status(status);
     for (nombre, valor) in &headers {
         /* El cuerpo sustituido mide distinto que el original: copiar el
@@ -645,6 +664,7 @@ fn api_routes() -> Router<AppState> {
         .merge(plugins::routes())
         .merge(billing::routes())
         .merge(plugin_catalog::routes())
+        .merge(visibility_handler::routes())
         .merge(reports::routes())
         .merge(llm_relay::routes())
         .merge(workspace_handler::routes())

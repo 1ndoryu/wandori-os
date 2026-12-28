@@ -4,6 +4,7 @@
  * [Plan 297A-11 §9.1] Contratos versionados. */
 
 import type { Capability } from '../apps/capability';
+import type { EstadoVisibilidad } from '../../visibility/registro';
 
 export type NodeId = string;
 
@@ -52,6 +53,12 @@ export interface WorkspaceNode {
   mobileOrder?: number;
   /** Capacidad requerida para ver este nodo. */
   readonly requires?: Capability;
+  /** VIS-2026-12-28: estado en modo visibilidad (efimero, no se persiste). */
+  readonly visibilidad?: EstadoVisibilidad;
+  /** Kind del catalogo de visibilidad para menus contextuales. */
+  readonly visKind?: string;
+  /** Clave del catalogo (uuid de recurso o appId). */
+  readonly visKey?: string;
 }
 
 /** Árbol completo del workspace (release o draft). */

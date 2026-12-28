@@ -6,7 +6,7 @@
 
 import { Bell, FileUser, Folder, Star, UserRound, type IconNode } from 'lucide';
 import { crearIcono as createElement } from '../../../components/ui/icons/crear-icono';
-import { createEl } from '../../../utils/dom';
+import { createEl, obtenerRaizPortales } from '../../../utils/dom';
 import { formatShortcut } from '../../../utils/format-shortcut';
 import { AppRegistry } from '../../runtime/apps/app-registry';
 import type { Capability } from '../../runtime/apps/capability';
@@ -16,6 +16,10 @@ import { ArticleService } from '../../../services';
 import { createThemeToggleButton } from '../../../components/ui/theme-toggle-button';
 import { loadNotifications, notificationsStore, unreadNotificationCount } from '../../notifications/notifications-store';
 import { createNotificationsPopover } from '../../notifications/notifications-popover';
+import { crearBotonModoVisibilidad, crearChipModoVisibilidad } from '../../visibility/boton-modo';
+import { aplicarAtributosVisibilidad } from '../../visibility/insignia';
+import { enlazarMenuVisibilidad } from '../../visibility/menu';
+import { appVisibleEnSuperficie, estadoApp, modoVisibilidadStore } from '../../visibility/store';
 
 interface MenuController {
   readonly close: () => void;
@@ -170,6 +174,20 @@ interface LauncherNode {
   refId?: string | null;
 }
 
+function decorarMenuItemVisibilidad(item: HTMLElement, app: { id: string; title: string; requires: string }): void {
+  if (!modoVisibilidadStore.get() || authStore.get().capability !== 'admin') return;
+  const estado = estadoApp(app);
+  item.classList.add('visibilidad-ancla');
+  aplicarAtributosVisibilidad(item, 'app', app.id, estado);
+  enlazarMenuVisibilidad(item, () => ({
+    kind: 'app',
+    key: app.id,
+    title: app.title,
+    estado,
+    esPublico: estado === 'publico',
+  }));
+}
+
 function buildApplicationMenuItem(
   node: LauncherNode,
   capability: Capability,
@@ -177,12 +195,15 @@ function buildApplicationMenuItem(
 ): HTMLElement | null {
   const app = node.type === 'app' && node.refId ? AppRegistry.get(node.refId) : undefined;
   if (app && !hasCapability(capability, app.requires)) return null;
+  if (app && !appVisibleEnSuperficie(app)) return null;
   const appId = app?.id ?? 'finder';
   const params = node.type === 'folder' ? { folderId: node.id } : undefined;
-  return createMenuItem(node.label, closeMenu, {
+  const item = createMenuItem(node.label, closeMenu, {
     icon: app?.icon ?? Folder,
     onClick: () => { void openAppWindow(appId, params); },
   });
+  if (app) decorarMenuItemVisibilidad(item, app);
+  return item;
 }
 
 function fillApplicationsMenu(
@@ -205,10 +226,13 @@ function fillApplicationsMenu(
   for (const app of AppRegistry.getAll()) {
     if (!app.enMenuAplicaciones || conNodo.has(app.id)) continue;
     if (!hasCapability(capability, app.requires)) continue;
-    menu.appendChild(createMenuItem(app.title, closeMenu, {
+    if (!appVisibleEnSuperficie(app)) continue;
+    const item = createMenuItem(app.title, closeMenu, {
       icon: app.icon,
       onClick: () => { void openAppWindow(app.id); },
-    }));
+    });
+    decorarMenuItemVisibilidad(item, app);
+    menu.appendChild(item);
   }
   if (menu.childElementCount === 0) {
     menu.appendChild(createMenuItem('sin aplicaciones', closeMenu, { disabled: true }));
@@ -352,6 +376,10 @@ export function createDesktopMenuBar(): DesktopMenuBar {
   /* [297A-18] Botón único de tema del OS; comparte el comando con el launcher móvil.
    * Se ubica junto a la hora en el extremo derecho de la barra. */
   const themeToggle = createThemeToggleButton('desktop-menu-bar__item desktop-menu-bar__tema');
+  /* VIS-2026-12-28: boton del modo visibilidad (solo admin) + chip recordatorio. */
+  const modoVisibilidad = crearBotonModoVisibilidad('desktop-menu-bar__item desktop-menu-bar__modo-visibilidad');
+  const chipVisibilidad = crearChipModoVisibilidad();
+  obtenerRaizPortales().append(chipVisibilidad.element);
   const notifications = setupNotifications(controller);
   const account = setupAccountButton(controller);
   const menus = createEl('div', { className: 'desktop-menu-bar__menus' },
@@ -361,7 +389,7 @@ export function createDesktopMenuBar(): DesktopMenuBar {
   /* [297A-18] La hora queda al final, a la extrema derecha; el botón de tema
    * va inmediatamente a su izquierda. */
   const barraDerecha = createEl('div', { className: 'desktop-menu-bar__derecha' },
-    account.button, notifications.button, themeToggle.element, clock,
+    modoVisibilidad.element, account.button, notifications.button, themeToggle.element, clock,
   );
   function updateClock(): void {
     if (destroyed) return;
@@ -377,6 +405,8 @@ export function createDesktopMenuBar(): DesktopMenuBar {
       if (destroyed) return;
       destroyed = true;
       window.clearInterval(clockInterval);
+      modoVisibilidad.destroy();
+      chipVisibilidad.element.remove();
       controller.close();
       account.destroy();
       notifications.destroy();

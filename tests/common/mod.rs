@@ -37,6 +37,7 @@ pub async fn test_state() -> AppState {
         /* Sin secretos Stripe → modo mock (dev). Con claves reales el mock
          * nunca se activa (fail-closed). */
         stripe_secret_key: None,
+        stripe_publishable_key: None,
         stripe_webhook_secret: None,
         site_url: "http://localhost:3000".to_string(),
         site_name: "Wandori.OS".to_string(),

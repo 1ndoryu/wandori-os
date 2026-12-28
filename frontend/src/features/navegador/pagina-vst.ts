@@ -1,40 +1,44 @@
 /* wandori.os — Navegador · página «Todos los VST» (wandori.us/vst)
- * El escenario 3D se ha retirado de la página (el código queda en escena3d/,
- * sin cargarse): en el centro irá la imagen de cada instrumento y abajo el
- * dock con el botón de descarga del instalador que publica la API de
- * licencias (/api/releases/latest). */
+ * VIS-2026-12-28: las fichas salen de /api/plugins (admin en modo
+ * visibilidad con los hidden atenuados y menu contextual); el mapa de
+ * presentacion por slug conserva imagen y pista. El escenario 3D se retiro
+ * de la pagina (el codigo queda en escena3d/, sin cargarse). */
 import { createEl } from '../../utils/dom';
 import { generatedFetcher, unwrapGeneratedResponse, type GeneratedResponse } from '../../api/client';
 import { authStore } from '../../store';
+import { getAdminPlugins, type PluginAdmin } from '../visibility/api';
+import { aplicarAtributosVisibilidad, limpiarVisibilidad } from '../visibility/insignia';
+import { abrirMenuVisibilidad } from '../visibility/menu';
+import { esAdminActual, modoVisibilidadStore, suscribirVisibilidad } from '../visibility/store';
+import type { EstadoVisibilidad } from '../visibility/registro';
 import './pagina-vst.css';
 
 export interface VistaPagina {
   destroy(): void;
 }
 
+interface Presentacion {
+  readonly nombre: string;
+  readonly pista: string;
+  readonly imagen?: string;
+}
+
+/* Presentacion por slug (imagen y pista); el nombre/pista de respaldo sale
+ * de /api/plugins. */
+const PRESENTACION: Readonly<Record<string, Presentacion>> = {
+  gramo: { nombre: 'GRAMO', pista: 'INSTRUMENTO GRANULAR', imagen: '/imagenes/synth2.jpg' },
+  replica: { nombre: 'REPLICA', pista: 'SINTETIZADOR ADITIVO', imagen: '/imagenes/synth1nueva.jpg' },
+  separador: { nombre: 'SEPARADOR', pista: 'SEPARACIÓN DE PISTAS' },
+  pulso: { nombre: 'PULSO', pista: 'SECUENCIADOR Y SAMPLER' },
+};
+
 interface Ficha {
   readonly slug: string;
   readonly nombre: string;
   readonly pista: string;
-  /* Imagen a fondo completo del hueco central; sin ella se muestra el nombre. */
   readonly imagen?: string;
+  readonly estado: EstadoVisibilidad;
 }
-
-/* Mismo orden y textos que la portada antigua (primero Gramo, luego Réplica). */
-const FICHAS: readonly Ficha[] = [
-  {
-    slug: 'gramo',
-    nombre: 'GRAMO',
-    pista: 'INSTRUMENTO GRANULAR',
-    imagen: '/imagenes/synth2.jpg',
-  },
-  {
-    slug: 'replica',
-    nombre: 'REPLICA',
-    pista: 'SINTETIZADOR ADITIVO',
-    imagen: '/imagenes/synth1nueva.jpg',
-  },
-];
 
 interface UltimaApi {
   latest_version: string;
@@ -58,13 +62,16 @@ interface Nodos {
   readonly nombreDock: HTMLSpanElement;
   readonly indiceDock: HTMLSpanElement;
   readonly pista: HTMLParagraphElement;
+  readonly dock: HTMLDivElement;
 }
 
 interface EstadoVst extends Nodos {
+  fichas: Ficha[];
   readonly versiones: Map<string, VersionPublicada | null>;
   indice: number;
   versionesListas: boolean;
   destruida: boolean;
+  secuencia: number;
 }
 
 async function pedirJson<T>(ruta: string): Promise<T> {
@@ -108,7 +115,7 @@ function crearNodos(): Nodos {
   imagenFoto.className = 'pagina-vst__fondo';
   imagenFoto.alt = '';
   imagenFoto.hidden = true;
-  const imagenNombre = createEl('span', { className: 'pagina-vst__imagen-nombre', textContent: FICHAS[0].nombre });
+  const imagenNombre = createEl('span', { className: 'pagina-vst__imagen-nombre', textContent: '' });
   const imagen = createEl(
     'div',
     { className: 'pagina-vst__imagen', role: 'img' },
@@ -116,29 +123,33 @@ function crearNodos(): Nodos {
     imagenNombre,
     createEl('span', { className: 'pagina-vst__imagen-aviso', textContent: 'Imagen próximamente' }),
   );
-  imagen.setAttribute('aria-label', `Imagen de ${FICHAS[0].nombre}`);
+  imagen.tabIndex = 0;
   const escena = createEl('div', { className: 'pagina-vst__escena' });
 
   const flechaAnt = crearFlecha('‹', 'Instrumento anterior');
   const flechaSig = crearFlecha('›', 'Instrumento siguiente');
-  const nombreDock = createEl('span', { className: 'vst-dock__nombre', textContent: FICHAS[0].nombre });
+  const nombreDock = createEl('span', { className: 'vst-dock__nombre', textContent: '' });
   const indiceDock = createEl('span', { className: 'vst-dock__indice' });
   const centroDock = createEl('div', { className: 'vst-dock__centro' }, nombreDock, indiceDock);
   const botonDescargar = createEl('button', { type: 'button', className: 'vst-dock__descargar', textContent: 'Descargar' });
   const dock = createEl('div', { className: 'vst-dock', role: 'region' }, flechaAnt, centroDock, botonDescargar, flechaSig);
   dock.setAttribute('aria-label', 'Selector de instrumento');
-  const pista = createEl('p', { className: 'pagina-vst__pista', textContent: FICHAS[0].pista });
+  const pista = createEl('p', { className: 'pagina-vst__pista', textContent: '' });
   const pie = createEl('footer', { className: 'pagina-vst__pie' }, dock, pista);
 
   /* La imagen va a fondo completo de la página, bajo cabecera y dock. */
   raiz.append(imagen, nav, escena, pie);
-  return { raiz, imagen, imagenFoto, imagenNombre, flechaAnt, flechaSig, botonDescargar, nombreDock, indiceDock, pista };
+  return { raiz, imagen, imagenFoto, imagenNombre, flechaAnt, flechaSig, botonDescargar, nombreDock, indiceDock, pista, dock };
 }
 
 function abrirCuenta(): void {
   void import('../runtime/session/route-app-adapter')
     .then((m) => m.openAppWindow('account'))
     .catch((err: unknown) => console.warn('[navegador] no se pudo abrir la cuenta', err));
+}
+
+function fichaActual(estado: EstadoVst): Ficha | undefined {
+  return estado.fichas[estado.indice] ?? estado.fichas[0];
 }
 
 function intentarDescarga(estado: EstadoVst, slug: string): void {
@@ -160,7 +171,8 @@ function intentarDescarga(estado: EstadoVst, slug: string): void {
 
 /** Sin suscripción ni prueba vigente: modal con la salida gratuita (prueba de 30 días al activar en el equipo, sin tarjeta) o el pago en Stripe (checkout alojado: la tarjeta nunca toca esta página). */
 async function abrirModalDescarga(estado: EstadoVst, slug: string, trialActiva = true): Promise<void> {
-  const ficha = FICHAS.find((f) => f.slug === slug) ?? FICHAS[0];
+  const ficha = estado.fichas.find((f) => f.slug === slug) ?? estado.fichas[0];
+  const nombre = ficha?.nombre ?? slug.toUpperCase();
   const { createModal } = await import('../../components/ui/modal');
   if (estado.destruida) return;
   const caja = createEl('div', { className: 'flex-columna gap-lg' });
@@ -173,7 +185,7 @@ async function abrirModalDescarga(estado: EstadoVst, slug: string, trialActiva =
   const btnStripe = createEl('button', { type: 'button', className: 'boton', textContent: 'suscribirse con stripe' });
   if (trialActiva) caja.append(texto, btnPrueba, btnStripe);
   else caja.append(texto, btnStripe);
-  const modal = createModal({ titulo: 'Descargar ' + ficha.nombre, contenido: caja, ancho: '440px' });
+  const modal = createModal({ titulo: 'Descargar ' + nombre, contenido: caja, ancho: '440px' });
   btnPrueba.addEventListener('click', () => {
     modal.close();
     intentarDescarga(estado, slug);
@@ -211,14 +223,28 @@ async function decidirDescarga(estado: EstadoVst, slug: string): Promise<void> {
 }
 
 function pintarDock(estado: EstadoVst): void {
-  const ficha = FICHAS[estado.indice] ?? FICHAS[0];
+  const ficha = fichaActual(estado);
+  if (!ficha) {
+    estado.nombreDock.textContent = 'Sin instrumentos';
+    estado.indiceDock.textContent = '00/00';
+    estado.pista.textContent = '';
+    estado.botonDescargar.disabled = true;
+    estado.botonDescargar.textContent = 'Descargar';
+    estado.flechaAnt.disabled = true;
+    estado.flechaSig.disabled = true;
+    return;
+  }
   estado.nombreDock.textContent = ficha.nombre;
-  estado.indiceDock.textContent = `${String(estado.indice + 1).padStart(2, '0')}/${String(FICHAS.length).padStart(2, '0')}`;
+  estado.indiceDock.textContent = state2(estado.indice + 1) + '/' + state2(estado.fichas.length);
   estado.pista.textContent = ficha.pista;
   const version = estado.versiones.get(ficha.slug) ?? null;
-  estado.botonDescargar.disabled = !version;
-  if (version) {
-    estado.botonDescargar.textContent = `Descargar v${version.version}`;
+  const privado = ficha.estado === 'privado';
+  estado.botonDescargar.disabled = !version || privado;
+  if (privado) {
+    estado.botonDescargar.textContent = version ? 'Descargar v' + version.version : 'Privado';
+    estado.botonDescargar.title = 'Privado: solo la administradora lo ve en el catálogo';
+  } else if (version) {
+    estado.botonDescargar.textContent = 'Descargar v' + version.version;
     estado.botonDescargar.title = authStore.get().isAuthenticated
       ? 'Descarga el instalador para Windows'
       : 'Entra en tu cuenta para descargar';
@@ -226,8 +252,12 @@ function pintarDock(estado: EstadoVst): void {
     estado.botonDescargar.textContent = estado.versionesListas ? 'Próximamente' : 'Descargar';
     estado.botonDescargar.title = estado.versionesListas ? 'Aún no hay instalador publicado' : 'Consultando descargas…';
   }
-  estado.flechaAnt.disabled = FICHAS.length < 2;
-  estado.flechaSig.disabled = FICHAS.length < 2;
+  estado.flechaAnt.disabled = estado.fichas.length < 2;
+  estado.flechaSig.disabled = estado.fichas.length < 2;
+}
+
+function state2(n: number): string {
+  return String(n).padStart(2, '0');
 }
 
 function versionDe(ultima: UltimaApi | null): VersionPublicada | null {
@@ -235,23 +265,47 @@ function versionDe(ultima: UltimaApi | null): VersionPublicada | null {
   if (!ultima || !id) return null;
   return {
     version: ultima.latest_version,
-    url: `/api/plugins/downloads/${encodeURIComponent(id)}`,
+    url: '/api/plugins/downloads/' + encodeURIComponent(id),
     archivo: ultima.artifact?.filename ?? '',
   };
 }
 
 async function pedirUltima(slug: string): Promise<UltimaApi | null> {
   try {
-    return await pedirJson<UltimaApi>(`/api/releases/latest?plugin=${encodeURIComponent(slug)}&os=win-x64`);
+    return await pedirJson<UltimaApi>('/api/releases/latest?plugin=' + encodeURIComponent(slug) + '&os=win-x64');
   } catch {
     /* Sin release publicado la API responde 404; la ficha queda «Próximamente». */
-    console.warn('[navegador] sin release publicado para', slug);
     return null;
   }
 }
 
+function fichaDePlugin(plugin: PluginAdmin): Ficha {
+  const pres = PRESENTACION[plugin.slug];
+  return {
+    slug: plugin.slug,
+    nombre: pres?.nombre ?? plugin.name.toUpperCase(),
+    pista: pres?.pista ?? (plugin.tagline_es || '').toUpperCase(),
+    imagen: pres?.imagen,
+    estado: plugin.status === 'hidden' ? 'privado' : 'publico',
+  };
+}
+
+async function cargarFichas(): Promise<Ficha[]> {
+  const modo = esAdminActual() && modoVisibilidadStore.get();
+  let plugins: readonly PluginAdmin[];
+  if (modo) {
+    plugins = await getAdminPlugins();
+  } else {
+    const respuesta = await pedirJson<{ plugins: PluginAdmin[] }>('/api/plugins');
+    plugins = respuesta.plugins ?? [];
+  }
+  return plugins.map(fichaDePlugin);
+}
+
 async function cargarVersiones(estado: EstadoVst): Promise<void> {
-  await Promise.all(FICHAS.map(async (ficha) => {
+  const fichas = estado.fichas;
+  await Promise.all(fichas.map(async (ficha) => {
+    if (estado.versiones.has(ficha.slug)) return;
     const ultima = await pedirUltima(ficha.slug);
     if (estado.destruida) return;
     estado.versiones.set(ficha.slug, versionDe(ultima));
@@ -263,9 +317,17 @@ async function cargarVersiones(estado: EstadoVst): Promise<void> {
 
 /* Hueco de la imagen del instrumento: sin 3D hasta que lleguen las imágenes. */
 function pintarImagen(estado: EstadoVst): void {
-  const ficha = FICHAS[estado.indice] ?? FICHAS[0];
+  const ficha = fichaActual(estado);
+  if (!ficha) {
+    estado.imagenNombre.textContent = '';
+    estado.imagen.setAttribute('aria-label', 'Sin instrumentos');
+    estado.imagenFoto.hidden = true;
+    estado.imagen.classList.remove('pagina-vst__imagen--con-foto');
+    limpiarVisibilidad(estado.imagen);
+    return;
+  }
   estado.imagenNombre.textContent = ficha.nombre;
-  estado.imagen.setAttribute('aria-label', `Imagen de ${ficha.nombre}`);
+  estado.imagen.setAttribute('aria-label', 'Imagen de ' + ficha.nombre);
   if (ficha.imagen) {
     estado.imagenFoto.src = ficha.imagen;
     estado.imagenFoto.hidden = false;
@@ -274,30 +336,82 @@ function pintarImagen(estado: EstadoVst): void {
     estado.imagenFoto.hidden = true;
     estado.imagen.classList.remove('pagina-vst__imagen--con-foto');
   }
+  if (modoVisibilidadStore.get() && esAdminActual()) {
+    aplicarAtributosVisibilidad(estado.imagen, 'plugin', ficha.slug, ficha.estado);
+  } else {
+    limpiarVisibilidad(estado.imagen);
+  }
 }
 
 function cambiarInstrumento(estado: EstadoVst, delta: number): void {
-  estado.indice = (estado.indice + delta + FICHAS.length) % FICHAS.length;
+  if (estado.fichas.length === 0) return;
+  estado.indice = (estado.indice + delta + estado.fichas.length) % estado.fichas.length;
   pintarImagen(estado);
   pintarDock(estado);
+}
+
+function abrirMenuDeFicha(estado: EstadoVst, evento: MouseEvent): void {
+  if (!(esAdminActual() && modoVisibilidadStore.get())) return;
+  const ficha = fichaActual(estado);
+  if (!ficha) return;
+  abrirMenuVisibilidad({
+    kind: 'plugin',
+    key: ficha.slug,
+    title: ficha.nombre,
+    estado: ficha.estado,
+    esPublico: ficha.estado === 'publico',
+  }, evento);
 }
 
 function enlazarEventos(estado: EstadoVst): void {
   estado.flechaAnt.addEventListener('click', () => cambiarInstrumento(estado, -1));
   estado.flechaSig.addEventListener('click', () => cambiarInstrumento(estado, 1));
   estado.botonDescargar.addEventListener('click', () => {
-    const slug = (FICHAS[estado.indice] ?? FICHAS[0]).slug;
-    if (estado.versiones.get(slug)) void decidirDescarga(estado, slug);
+    const ficha = fichaActual(estado);
+    if (ficha && estado.versiones.get(ficha.slug) && ficha.estado !== 'privado') {
+      void decidirDescarga(estado, ficha.slug);
+    }
   });
+  estado.imagen.addEventListener('contextmenu', (e) => abrirMenuDeFicha(estado, e));
+  estado.imagen.addEventListener('keydown', (e) => {
+    if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      const r = estado.imagen.getBoundingClientRect();
+      abrirMenuDeFicha(estado, new MouseEvent('contextmenu', { clientX: r.left + 8, clientY: r.top + 8 }));
+      e.preventDefault();
+    }
+  });
+}
+
+async function recargarCatalogo(estado: EstadoVst): Promise<void> {
+  const seq = ++estado.secuencia;
+  try {
+    const fichas = await cargarFichas();
+    if (estado.destruida || seq !== estado.secuencia) return;
+    const actualSlug = fichaActual(estado)?.slug;
+    estado.fichas = fichas;
+    estado.indice = Math.max(0, fichas.findIndex((f) => f.slug === actualSlug));
+    estado.versionesListas = estado.versiones.size > 0;
+    pintarImagen(estado);
+    pintarDock(estado);
+    await cargarVersiones(estado);
+  } catch (error) {
+    console.warn('[navegador] no se pudo cargar el catálogo de plugins', error);
+    if (!estado.destruida && seq === estado.secuencia) {
+      pintarImagen(estado);
+      pintarDock(estado);
+    }
+  }
 }
 
 export function montarPaginaVst(contenedor: HTMLElement, opciones: { signal?: AbortSignal } = {}): VistaPagina {
   const estado: EstadoVst = {
     ...crearNodos(),
+    fichas: [],
     versiones: new Map(),
     indice: 0,
     versionesListas: false,
     destruida: false,
+    secuencia: 0,
   };
   contenedor.appendChild(estado.raiz);
   enlazarEventos(estado);
@@ -305,11 +419,15 @@ export function montarPaginaVst(contenedor: HTMLElement, opciones: { signal?: Ab
   const dejarAuth = authStore.subscribeSimple(() => {
     if (!estado.destruida) pintarDock(estado);
   });
+  const dejarVisibilidad = suscribirVisibilidad(() => {
+    if (!estado.destruida) void recargarCatalogo(estado);
+  });
 
   const destroy = (): void => {
     if (estado.destruida) return;
     estado.destruida = true;
     dejarAuth();
+    dejarVisibilidad();
     opciones.signal?.removeEventListener('abort', destroy);
     estado.raiz.remove();
   };
@@ -317,7 +435,7 @@ export function montarPaginaVst(contenedor: HTMLElement, opciones: { signal?: Ab
 
   pintarImagen(estado);
   pintarDock(estado);
-  void cargarVersiones(estado);
+  void recargarCatalogo(estado);
 
   return { destroy };
 }

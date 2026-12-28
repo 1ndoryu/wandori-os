@@ -2,7 +2,7 @@ use axum::body::Body;
 use axum::extract::{Multipart, Path, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
 use utoipa::IntoParams;
 use uuid::Uuid;
@@ -11,7 +11,7 @@ use crate::errors::AppError;
 use crate::middleware::AdminUser;
 use crate::models::media::{
     CreateMediaRequest, Media, MediaAdminResponse, MediaPublicResponse, MediaQueryParams,
-    MediaUploadResponse,
+    MediaUploadResponse, SetMediaVisibilityRequest,
 };
 use crate::rate_limit::{check_api_rate_limit, CUOTA_ESCRITURA};
 use crate::repositories::media_repo::MediaRepository;
@@ -445,6 +445,29 @@ pub async fn delete_media(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Cambiar la visibilidad de un media sin borrarlo (admin).
+#[utoipa::path(
+    patch,
+    path = "/api/admin/media/{id}/visibility",
+    params(("id" = Uuid, Path, description = "ID de media")),
+    request_body = SetMediaVisibilityRequest,
+    responses(
+        (status = 200, description = "Media actualizado", body = MediaAdminResponse),
+        (status = 401, description = "No autorizado", body = ErrorResponse),
+        (status = 404, description = "No encontrado", body = ErrorResponse)
+    ),
+    security(("session_cookie" = []))
+)]
+pub async fn set_media_visibility(
+    State(state): State<AppState>,
+    _auth: AdminUser,
+    Path(id): Path<Uuid>,
+    Json(cuerpo): Json<SetMediaVisibilityRequest>,
+) -> Result<Json<MediaAdminResponse>, AppError> {
+    let media = MediaService::set_visibility(&state.pool, id, cuerpo.public).await?;
+    Ok(Json(media.into_admin_response(public_preview_path(id), admin_preview_path(id))))
+}
+
 /// Restaurar media desde la papelera (admin).
 #[utoipa::path(
     post,
@@ -488,6 +511,7 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/media/:id", delete(delete_media))
         .route("/admin/media/:id/restore", post(restore_media))
         .route("/admin/media/:id/preview", get(preview_admin_media))
+        .route("/admin/media/:id/visibility", patch(set_media_visibility))
 }
 
 #[cfg(test)]

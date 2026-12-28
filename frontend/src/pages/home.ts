@@ -10,6 +10,10 @@ import { resetMeta, setSiteJsonLd } from '../features/seo/meta';
 import { siteConfig, showProfile } from '../store';
 import { createEl } from '../utils/dom';
 import type { Article } from '../api/types';
+import { aplicarAtributosVisibilidad } from '../features/visibility/insignia';
+import { enlazarMenuVisibilidad } from '../features/visibility/menu';
+import { esAdminActual, modoVisibilidadStore, suscribirVisibilidad } from '../features/visibility/store';
+import type { EstadoVisibilidad } from '../features/visibility/registro';
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -17,7 +21,7 @@ function formatDate(iso: string): string {
   return `${d.getDate()} ${meses[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-function renderEntry(article: Article): HTMLElement {
+function renderEntry(article: Article, modo = false): HTMLElement {
   const link = createEl('a', { href: `/article/${article.slug}`, textContent: article.title });
   link.addEventListener('click', (e) => {
     e.preventDefault();
@@ -34,6 +38,19 @@ function renderEntry(article: Article): HTMLElement {
   }
   if (article.excerpt) {
     entrada.appendChild(createEl('p', { className: 'entrada-extracto', textContent: article.excerpt }));
+  }
+
+  if (modo) {
+    const estado: EstadoVisibilidad = article.status === 'published' ? 'publico' : 'privado';
+    entrada.classList.add('visibilidad-ancla');
+    aplicarAtributosVisibilidad(entrada, 'article', article.id, estado);
+    enlazarMenuVisibilidad(entrada, () => ({
+      kind: 'article',
+      key: article.id,
+      title: article.title,
+      estado,
+      esPublico: estado === 'publico',
+    }));
   }
 
   return entrada;
@@ -55,21 +72,34 @@ export async function renderHome(): Promise<HTMLElement> {
 
   if (!siteConfig.get().showEntriesOnHome) return page;
 
-  page.appendChild(createEl('p', { className: 'cargando', textContent: 'cargando...' }));
-
-  let articles: Article[] = [];
-  try { const data = await ArticleService.list(1, 20); articles = data.items; }
-  catch { articles = []; }
-
-  page.innerHTML = '';
-  const sorted = [...articles].sort((a, b) => {
-    if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
-    const dateA = a.published_at || a.created_at;
-    const dateB = b.published_at || b.created_at;
-    return new Date(dateB).getTime() - new Date(dateA).getTime();
+  let seq = 0;
+  async function cargar(): Promise<void> {
+    const actual = ++seq;
+    page.replaceChildren(createEl('p', { className: 'cargando', textContent: 'cargando...' }));
+    const modo = esAdminActual() && modoVisibilidadStore.get();
+    let articles: Article[] = [];
+    try {
+      const data = modo ? await ArticleService.listByStatus('all', 1, 20) : await ArticleService.list(1, 20);
+      articles = data.items;
+    } catch { articles = []; }
+    if (actual !== seq || !page.isConnected) return;
+    page.innerHTML = '';
+    const sorted = [...articles].sort((a, b) => {
+      if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+      const dateA = a.published_at || a.created_at;
+      const dateB = b.published_at || b.created_at;
+      return new Date(dateB).getTime() - new Date(dateA).getTime();
+    });
+    for (const article of sorted) page.appendChild(renderEntry(article, modo));
+  }
+  await cargar();
+  const dejarVisibilidad = suscribirVisibilidad(() => {
+    if (!page.isConnected) {
+      dejarVisibilidad();
+      return;
+    }
+    void cargar();
   });
-
-  for (const article of sorted) page.appendChild(renderEntry(article));
   return page;
 }
 

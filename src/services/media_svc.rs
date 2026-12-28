@@ -4,7 +4,7 @@ use uuid::Uuid;
 use crate::errors::AppError;
 use crate::models::media::{CreateMediaRequest, Media};
 use crate::models::resource::{
-    CreateResourceParams, EditorialState, ResourceKind, VisibilityState,
+    CreateResourceParams, EditorialState, LifecycleState, ResourceKind, VisibilityState,
 };
 use crate::repositories::media_repo::MediaRepository;
 use crate::repositories::resource_repo::ResourceRepository;
@@ -85,6 +85,25 @@ impl MediaService {
 
     /// [297A-14 F4] Eliminación blanda: el envelope pasa a trashed (restaurable).
     /// El archivo físico y la fila de media se conservan; el público deja de verlo.
+    /// VIS-2026-12-28: alterna la visibilidad del envelope sin borrar el media.
+    pub async fn set_visibility(pool: &PgPool, id: Uuid, public: bool) -> Result<Media, AppError> {
+        let Some(recurso) = ResourceRepository::find_by_id(pool, id).await? else {
+            return Err(AppError::NotFound("Media no encontrado".into()));
+        };
+        if recurso.kind != ResourceKind::Media || recurso.lifecycle != LifecycleState::Active {
+            return Err(AppError::NotFound("Media no encontrado".into()));
+        }
+        let estado = if public {
+            VisibilityState::Public
+        } else {
+            VisibilityState::Private
+        };
+        ResourceRepository::update_state(pool, id, None, Some(estado)).await?;
+        MediaRepository::find_admin_by_id(pool, id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Media no encontrado".into()))
+    }
+
     pub async fn delete(pool: &PgPool, id: Uuid) -> Result<(), AppError> {
         let mut tx = pool.begin().await?;
         let trashed =

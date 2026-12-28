@@ -4,7 +4,7 @@
 
 use base64::Engine;
 
-use crate::middleware::AuthUser;
+use crate::middleware::{AdminUser, AuthUser};
 use crate::repositories::licensing_repo as repo;
 use crate::repositories::UserRepository;
 use crate::services::almacen::{Destino, Entrega};
@@ -16,13 +16,68 @@ use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, patch};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// `GET /api/plugins` — el catálogo con la última versión estable de cada uno.
+/// Cuerpo de PATCH /api/admin/plugins/:slug/status.
+#[derive(Deserialize, ToSchema)]
+pub struct EstadoPluginRequest {
+    /// available | coming_soon | hidden
+    pub status: String,
+}
+
+/// GET /api/admin/plugins - catalogo completo para administracion (incluye hidden).
+#[utoipa::path(
+    get,
+    path = "/api/admin/plugins",
+    responses(
+        (status = 200, description = "Catalogo admin de plugins"),
+        (status = 401, description = "No autorizado", body = crate::errors::ErrorResponse)
+    ),
+    security(("session_cookie" = []))
+)]
+pub async fn admin_plugins(
+    State(e): State<AppState>,
+    _auth: AdminUser,
+) -> Resultado<Json<Value>> {
+    let lista = repo::listar_plugins_admin(&e.pool).await?;
+    Ok(Json(json!({ "plugins": lista })))
+}
+
+/// PATCH /api/admin/plugins/:slug/status - oculta o publica un plugin.
+#[utoipa::path(
+    patch,
+    path = "/api/admin/plugins/{slug}/status",
+    params(("slug" = String, Path, description = "Slug del plugin")),
+    request_body = EstadoPluginRequest,
+    responses(
+        (status = 200, description = "Estado actualizado"),
+        (status = 400, description = "Estado invalido", body = crate::errors::ErrorResponse),
+        (status = 401, description = "No autorizado", body = crate::errors::ErrorResponse),
+        (status = 404, description = "Plugin desconocido", body = crate::errors::ErrorResponse)
+    ),
+    security(("session_cookie" = []))
+)]
+pub async fn admin_plugin_status(
+    State(e): State<AppState>,
+    _auth: AdminUser,
+    Path(slug): Path<String>,
+    Json(cuerpo): Json<EstadoPluginRequest>,
+) -> Resultado<Json<Value>> {
+    if !matches!(cuerpo.status.as_str(), "available" | "coming_soon" | "hidden") {
+        return Err(Api::mala_peticion("status debe ser available, coming_soon o hidden"));
+    }
+    if !repo::actualizar_estado_plugin(&e.pool, &slug, &cuerpo.status).await? {
+        return Err(Api::no_encontrado("plugin desconocido"));
+    }
+    Ok(Json(json!({ "slug": slug, "status": cuerpo.status })))
+}
+
 pub async fn plugins(State(e): State<AppState>) -> Resultado<Json<Value>> {
     let lista = repo::listar_plugins(&e.pool).await?;
     Ok(Json(json!({ "plugins": lista })))
@@ -272,6 +327,8 @@ pub async fn subir_release(
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/plugins", get(plugins))
+        .route("/admin/plugins", get(admin_plugins))
+        .route("/admin/plugins/:slug/status", patch(admin_plugin_status))
         .route("/releases/latest", get(ultima))
         .route("/plugins/:slug/changelog", get(changelog))
         // [UNIF punto 2] Sin colision con /api/downloads/:token (compras):

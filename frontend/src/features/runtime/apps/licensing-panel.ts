@@ -5,6 +5,11 @@
 
 import { createEl } from '../../../utils/dom';
 import { generatedFetcher, unwrapGeneratedResponse, type GeneratedResponse } from '../../../api/client';
+import { getAdminPlugins } from '../../visibility/api';
+import { aplicarAtributosVisibilidad } from '../../visibility/insignia';
+import { enlazarMenuVisibilidad } from '../../visibility/menu';
+import { esAdminActual, modoVisibilidadStore, suscribirVisibilidad } from '../../visibility/store';
+import type { EstadoVisibilidad } from '../../visibility/registro';
 
 interface BillingStatus {
   status: string;
@@ -24,6 +29,7 @@ interface PluginRow {
   slug: string;
   name: string;
   latest_version: string | null;
+  status?: string;
 }
 
 interface LatestRelease {
@@ -92,10 +98,22 @@ function filaDispositivo(
   return fila;
 }
 
-function filaDescarga(plugin: PluginRow, isStopped: () => boolean): HTMLElement {
+function filaDescarga(plugin: PluginRow, isStopped: () => boolean, modo = false): HTMLElement {
   const fila = createEl('p', { className: 'vst-ayuda account-app__message licencia-fila' },
     createEl('span', { textContent: `${plugin.name} ${plugin.latest_version}` }),
   );
+  if (modo) {
+    const estado: EstadoVisibilidad = plugin.status === 'hidden' ? 'privado' : 'publico';
+    fila.classList.add('visibilidad-ancla');
+    aplicarAtributosVisibilidad(fila, 'plugin', plugin.slug, estado);
+    enlazarMenuVisibilidad(fila, () => ({
+      kind: 'plugin',
+      key: plugin.slug,
+      title: plugin.name,
+      estado,
+      esPublico: estado === 'publico',
+    }));
+  }
   const enlace = createEl('a', {
     className: 'boton boton-con-icono account-app__action',
     textContent: 'descargar',
@@ -125,21 +143,29 @@ interface PanelCtx {
   rerender: () => void;
 }
 
+async function cargarPluginsDelPanel(modo: boolean): Promise<readonly PluginRow[]> {
+  if (modo) return getAdminPlugins();
+  const respuesta = await getJson<{ plugins: PluginRow[] }>('/api/plugins');
+  return respuesta.plugins;
+}
+
 async function cargarPanel(ctx: PanelCtx): Promise<void> {
-  const [estado, dispositivos, catalogo] = await Promise.all([
+  const modo = esAdminActual() && modoVisibilidadStore.get();
+  const [estado, dispositivos, plugins] = await Promise.all([
     getJson<BillingStatus>('/api/billing/status'),
     getJson<{ devices: DeviceRow[]; max_devices: number }>('/api/devices'),
-    getJson<{ plugins: PluginRow[] }>('/api/plugins'),
+    cargarPluginsDelPanel(modo),
   ]);
   if (ctx.isStopped()) return;
-  return montarSecciones(ctx, estado, dispositivos, catalogo);
+  return montarSecciones(ctx, estado, dispositivos, { plugins }, modo);
 }
 
 function montarSecciones(
   ctx: PanelCtx,
   estado: BillingStatus,
   dispositivos: { devices: DeviceRow[]; max_devices: number },
-  catalogo: { plugins: PluginRow[] },
+  catalogo: { plugins: readonly PluginRow[] },
+  modo = false,
 ): void {
   const { element, avisar, isStopped, rerender } = ctx;
   const status = element.querySelector('[data-lic-status]');
@@ -171,7 +197,7 @@ function montarSecciones(
   const descargables = catalogo.plugins.filter((plugin) => plugin.latest_version);
   if (descargables.length > 0) {
     const downloadsBox = createEl('div');
-    for (const plugin of descargables) downloadsBox.append(filaDescarga(plugin, isStopped));
+    for (const plugin of descargables) downloadsBox.append(filaDescarga(plugin, isStopped, modo));
     element.querySelector('[data-lic-downloads]')?.append(downloadsBox);
   }
 }
@@ -337,10 +363,14 @@ export function createLicensingPanel(): { element: HTMLElement; destroy: () => v
     }
   }
   void render();
+  const dejarVisibilidad = suscribirVisibilidad(() => {
+    if (!stopped) void render();
+  });
   return {
     element,
     destroy: () => {
       stopped = true;
+      dejarVisibilidad();
       element.replaceChildren();
     },
   };

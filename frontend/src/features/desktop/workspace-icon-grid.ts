@@ -17,6 +17,7 @@ import type { ResolvedNode } from '../runtime/workspace/types';
 import { AppRegistry } from '../runtime/apps/app-registry';
 import { resolveResourceIcon, resolveResourceIconType } from '../runtime/resource-type-registry';
 import { enableSelectionBand } from './utils/selection-band';
+import { aplicarAtributosVisibilidad, limpiarVisibilidad } from '../visibility/insignia';
 import { reconcileChildren } from '../../utils/reconcile';
 import {
   resolveActivateOnDesktop,
@@ -89,6 +90,21 @@ function applyIconPosition(el: HTMLElement, node: ResolvedNode): void {
   }
 }
 
+function aplicarVisibilidadIcono(el: HTMLElement, node: ResolvedNode): void {
+  if (node.visibilidad) {
+    el.classList.add('visibilidad-ancla');
+    aplicarAtributosVisibilidad(
+      el,
+      node.visKind ?? (node.type === 'app' ? 'app' : 'shortcut'),
+      node.visKey ?? node.refId ?? node.id,
+      node.visibilidad,
+    );
+  } else if (el.dataset.visibilidadEstado) {
+    el.classList.remove('visibilidad-ancla');
+    limpiarVisibilidad(el);
+  }
+}
+
 function mountGridIcon(
   node: ResolvedNode,
   grid: HTMLElement,
@@ -107,6 +123,7 @@ function mountGridIcon(
   });
   iconEl.setAttribute('data-node-id', node.id);
   applyIconSelection(iconEl, node.id);
+  aplicarVisibilidadIcono(iconEl, node);
   iconEl.addEventListener('mousedown', (e) => {
     selectGridIconMouseDown(node.id, e, getIdsInOrder);
   });
@@ -129,6 +146,7 @@ function updateGridIconElement(el: HTMLElement, node: ResolvedNode): void {
   el.classList.add(`desktop-icon--${newType}`);
   applyIconSelection(el, node.id);
   applyIconPosition(el, node);
+  aplicarVisibilidadIcono(el, node);
 }
 
 function renderGridChildren(

@@ -13,12 +13,19 @@ import { createEl, obtenerRaizPortales } from '../../utils/dom';
 import { crearIcono } from '../ui/icons/crear-icono';
 import { navigate, getCurrentPath, onNavigate } from '../../router';
 import { localeStore, setLocale, type Locale } from '../../features/i18n/locale-store';
-import { AppRegistry } from '../../features/runtime/apps/app-registry';
 import { themeStore, type ThemeMode } from '../../features/runtime/sync/theme-store';
 import { translate, type UiTextKey } from '../../features/i18n/dictionary';
 import { siteConfig } from '../../store';
 import { sidebarBioText } from '../../features/about/about-content';
 import { subscribeArticleEditorSaved } from '../../features/runtime/events/article-editor-events';
+import { estadoApp, suscribirVisibilidad } from '../../features/visibility/store';
+import {
+  appsVisiblesEnMenu,
+  crearBotonTodosVst,
+  decorarAside,
+  estadoAside,
+  modoVisibilidadAsideActivo,
+} from './sidebar-visibility';
 import {
   CONTENIDO_VACIO,
   cargarContenidoAside,
@@ -293,10 +300,13 @@ export function createSidebar(): HTMLElement {
 
   /* Sin icono junto al título (2026-12-25): el árbol se lee solo con
    * texto, alineado con el resto de ítems, como la referencia. */
-  function crearItemApp(titulo: string, alAbrir: () => void): HTMLButtonElement {
+  function crearItemApp(titulo: string, alAbrir: () => void, app?: { id: string; requires: string }): HTMLButtonElement {
     const boton = createEl('button', { type: 'button', className: 'sidebar-nav-link sidebar-accion sidebar-app' });
     boton.append(createEl('span', { textContent: titulo }));
     boton.addEventListener('click', alAbrir);
+    if (app && modoVisibilidadAsideActivo()) {
+      decorarAside(boton, 'app', app.id, estadoApp(app), titulo);
+    }
     return boton;
   }
 
@@ -304,6 +314,7 @@ export function createSidebar(): HTMLElement {
     id: GrupoId,
     claveTitulo: UiTextKey,
     construir: (cuerpo: HTMLElement) => void,
+    asideKey?: string,
   ): HTMLElement {
     /* Buscando, todo se muestra abierto para no esconder coincidencias. */
     const cerrado = busqueda.trim() === '' ? gruposCerrados.has(id) : false;
@@ -330,6 +341,12 @@ export function createSidebar(): HTMLElement {
     const cuerpo = createEl('div', { className: 'sidebar-grupo-cuerpo' });
     if (cerrado) cuerpo.hidden = true;
     construir(cuerpo);
+    if (asideKey && modoVisibilidadAsideActivo()) {
+      const estado = estadoAside(asideKey);
+      if (estado !== 'oculto') {
+        decorarAside(cabeceraGrupo, 'aside', asideKey, estado, translate(claveTitulo));
+      }
+    }
     grupo.append(cabeceraGrupo, cuerpo);
     return grupo;
   }
@@ -380,71 +397,90 @@ export function createSidebar(): HTMLElement {
     /* Apps del menú Aplicaciones repartidas por categoría: los VST en Música;
      * una app declarada en programming (task) no se lista entre los VST. */
     const anadirAppsDeMenu = (cuerpo: HTMLElement, grupo: 'music' | 'programming') => {
-      const consulta = busqueda.trim().toLowerCase();
-      for (const app of AppRegistry.getAll()) {
-        if (!app.enMenuAplicaciones) continue;
-        if ((app.grupoAside ?? 'music') !== grupo) continue;
-        if (consulta && !app.title.toLowerCase().includes(consulta)) continue;
-        cuerpo.appendChild(crearItemApp(app.title, () => abrirApp(app.id)));
+      for (const app of appsVisiblesEnMenu(grupo, busqueda)) {
+        cuerpo.appendChild(crearItemApp(app.title, () => abrirApp(app.id), { id: app.id, requires: app.requires }));
       }
     };
 
-    const grupoMusic = crearGrupo('music', 'cat.music', (cuerpo) => {
+    const estadoGrupoMusic = estadoAside('grupo-music');
+    const grupoMusic = estadoGrupoMusic === 'oculto' ? null : crearGrupo('music', 'cat.music', (cuerpo) => {
       /* «Todos los VST» abre el Navegador en la página wandori.us/vst: la
        * portada 3D con los instrumentos y sus descargas. Réplica y los
        * productos viven sueltos en esta categoría, sin subgrupo propio. */
-      const todos = createEl('button', {
-        type: 'button',
-        className: 'sidebar-nav-link sidebar-accion',
-        textContent: translate('vst.all'),
-      });
-      todos.addEventListener('click', () => abrirApp('navegador'));
-      cuerpo.appendChild(todos);
+      const todos = crearBotonTodosVst(translate('vst.all'), () => abrirApp('navegador'));
+      if (todos) cuerpo.appendChild(todos);
       anadirAppsDeMenu(cuerpo, 'music');
-      agregarLista(cuerpo, 'vsts', contenido.vsts, (elemento) =>
-        enlace(elemento.destino || '/store', elemento.titulo, path),
-      );
-    });
+      agregarLista(cuerpo, 'vsts', contenido.vsts, (elemento) => {
+        const el = enlace(elemento.destino || '/store', elemento.titulo, path);
+        decorarAside(el, elemento.kind ?? 'product', elemento.refKey ?? elemento.id, elemento.estado ?? 'publico', elemento.titulo);
+        return el;
+      });
+    }, 'grupo-music');
 
-    const grupoProgramacion = crearGrupo('programming', 'cat.programming', (cuerpo) => {
+    const estadoGrupoProg = estadoAside('grupo-programming');
+    const grupoProgramacion = estadoGrupoProg === 'oculto' ? null : crearGrupo('programming', 'cat.programming', (cuerpo) => {
       /* task no es un VST: es una app de productividad y vive en esta categoría. */
       anadirAppsDeMenu(cuerpo, 'programming');
-      agregarLista(cuerpo, 'proyectos', contenido.proyectos, (elemento) =>
-        enlace(elemento.destino || '/projects', elemento.titulo, path),
-      );
-    });
+      agregarLista(cuerpo, 'proyectos', contenido.proyectos, (elemento) => {
+        const el = enlace(elemento.destino || '/projects', elemento.titulo, path);
+        decorarAside(el, elemento.kind ?? 'project', elemento.refKey ?? elemento.id, elemento.estado ?? 'publico', elemento.titulo);
+        return el;
+      });
+    }, 'grupo-programming');
 
-    const grupoArte = crearGrupo('art', 'cat.art', (cuerpo) => {
+    const estadoGrupoArt = estadoAside('grupo-art');
+    const grupoArte = estadoGrupoArt === 'oculto' ? null : crearGrupo('art', 'cat.art', (cuerpo) => {
       cuerpo.appendChild(accion(translate('music.all')));
       /* Arte es UNA categoría con un solo tope de 6: los archivos de
        * música e imagen comparten lista, sin rótulo intermedio. */
-      agregarLista(cuerpo, 'arte', contenido.arte, (elemento) =>
-        elemento.destino ? enlace(elemento.destino, elemento.titulo, path) : accion(elemento.titulo),
-      );
-    });
+      agregarLista(cuerpo, 'arte', contenido.arte, (elemento) => {
+        const el = elemento.destino
+          ? enlace(elemento.destino, elemento.titulo, path)
+          : accion(elemento.titulo);
+        decorarAside(el, elemento.kind ?? 'media', elemento.refKey ?? elemento.id, elemento.estado ?? 'publico', elemento.titulo);
+        return el;
+      });
+    }, 'grupo-art');
 
     /* Blog: los archivos de texto (artículos) bajo Arte. */
-    const grupoBlog = crearGrupo('blog', 'cat.blog', (cuerpo) => {
-      agregarLista(cuerpo, 'articulos', contenido.articulos, (elemento) =>
-        enlace(elemento.destino, elemento.titulo, path),
-      );
-    });
+    const estadoGrupoBlog = estadoAside('grupo-blog');
+    const grupoBlog = estadoGrupoBlog === 'oculto' ? null : crearGrupo('blog', 'cat.blog', (cuerpo) => {
+      agregarLista(cuerpo, 'articulos', contenido.articulos, (elemento) => {
+        const el = enlace(elemento.destino, elemento.titulo, path);
+        decorarAside(el, elemento.kind ?? 'article', elemento.refKey ?? elemento.id, elemento.estado ?? 'publico', elemento.titulo);
+        return el;
+      });
+    }, 'grupo-blog');
 
-    const correo = createEl('a', {
-      href: 'mailto:work@wandori.os',
-      className: 'sidebar-nav-link',
-      textContent: translate('nav.workInquiries'),
-    });
+    const nodosNav: HTMLElement[] = [];
+    if (grupoMusic) nodosNav.push(grupoMusic);
+    if (grupoProgramacion) nodosNav.push(grupoProgramacion);
+    if (grupoArte) nodosNav.push(grupoArte);
+    if (grupoBlog) nodosNav.push(grupoBlog);
 
-    nav.replaceChildren(
-      grupoMusic,
-      grupoProgramacion,
-      grupoArte,
-      grupoBlog,
-      enlace('/store', translate('nav.market'), path),
-      enlace('/about', translate('nav.about'), path),
-      correo,
-    );
+    const estadoTienda = estadoAside('tienda');
+    if (estadoTienda !== 'oculto') {
+      const linkTienda = enlace('/store', translate('nav.market'), path);
+      decorarAside(linkTienda, 'aside', 'tienda', estadoTienda, translate('nav.market'));
+      nodosNav.push(linkTienda);
+    }
+    const estadoAbout = estadoAside('about');
+    if (estadoAbout !== 'oculto') {
+      const linkAbout = enlace('/about', translate('nav.about'), path);
+      decorarAside(linkAbout, 'aside', 'about', estadoAbout, translate('nav.about'));
+      nodosNav.push(linkAbout);
+    }
+    const estadoCorreo = estadoAside('correo');
+    if (estadoCorreo !== 'oculto') {
+      const correo = createEl('a', {
+        href: 'mailto:work@wandori.os',
+        className: 'sidebar-nav-link',
+        textContent: translate('nav.workInquiries'),
+      });
+      decorarAside(correo, 'aside', 'correo', estadoCorreo, translate('nav.workInquiries'));
+      nodosNav.push(correo);
+    }
+    nav.replaceChildren(...nodosNav);
   }
 
   renderizar(getCurrentPath());
@@ -454,7 +490,7 @@ export function createSidebar(): HTMLElement {
   let recargaSeq = 0;
   function recargarContenido(): void {
     const seq = ++recargaSeq;
-    void cargarContenidoAside()
+    void cargarContenidoAside(modoVisibilidadAsideActivo())
       .then((cargado) => {
         if (seq !== recargaSeq) return;
         contenido = cargado;
@@ -470,6 +506,14 @@ export function createSidebar(): HTMLElement {
   const desuscribirArticulos = subscribeArticleEditorSaved(() => {
     if (!sidebar.isConnected) {
       desuscribirArticulos();
+      return;
+    }
+    recargarContenido();
+  });
+  /* VIS-2026-12-28: el modo visibilidad o un cambio de estado recarga listas. */
+  const desuscribirVisibilidad = suscribirVisibilidad(() => {
+    if (!sidebar.isConnected) {
+      desuscribirVisibilidad();
       return;
     }
     recargarContenido();

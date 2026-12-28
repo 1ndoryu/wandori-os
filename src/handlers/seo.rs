@@ -48,13 +48,26 @@ fn escapar_xml(texto: &str) -> String {
 /* format_push_string desactivado a conciencia: escribir en String no puede
  * fallar; la asignacion extra solo existe para no ocultar el format!. */
 #[allow(clippy::format_push_string)]
-fn sitemap_xml(site_url: &str, articles: &[(String, chrono::DateTime<chrono::Utc>)]) -> String {
+fn sitemap_xml(
+    site_url: &str,
+    articles: &[(String, chrono::DateTime<chrono::Utc>)],
+    paginas_ocultas: &[String],
+    plugins_ocultos: &[String],
+) -> String {
     let mut xml = String::from(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">"#,
     );
 
     for path in RUTAS_PUBLICAS {
+        /* VIS-2026-12-28: pagina privada o VST con plugin hidden fuera del sitemap. */
+        if paginas_ocultas.iter().any(|p| p == path) {
+            continue;
+        }
+        let slug = path.trim_start_matches('/');
+        if plugins_ocultos.iter().any(|s| s == slug) {
+            continue;
+        }
         xml.push_str(&format!(
             "\n  <url>\n    <loc>{site_url}{path}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>"
         ));
@@ -76,7 +89,8 @@ fn sitemap_xml(site_url: &str, articles: &[(String, chrono::DateTime<chrono::Utc
 pub async fn sitemap(State(state): State<AppState>) -> Result<impl IntoResponse, AppError> {
     let site_url = state.site_url.trim_end_matches('/');
     let articles = ArticleRepository::list_published_slugs(&state.pool).await?;
-    let xml = sitemap_xml(site_url, &articles);
+    let ocultas = crate::services::visibility_svc::ocultas(&state.pool).await?;
+    let xml = sitemap_xml(site_url, &articles, &ocultas.pages, &ocultas.plugins);
     Ok(([(header::CONTENT_TYPE, "application/xml")], xml))
 }
 
@@ -457,7 +471,7 @@ mod tests {
             .expect("fecha")
             .with_timezone(&chrono::Utc);
         let articulos = vec![("mi-post".to_string(), fecha), ("a&b<c".to_string(), fecha)];
-        let xml = sitemap_xml("https://ejemplo.test", &articulos);
+        let xml = sitemap_xml("https://ejemplo.test", &articulos, &[], &[]);
         for ruta in [
             "/", "/about", "/gallery", "/projects", "/store", "/replica", "/gramo", "/separador", "/pulso",
         ] {
@@ -466,6 +480,20 @@ mod tests {
         assert!(xml.contains("<loc>https://ejemplo.test/article/mi-post</loc>"), "{xml}");
         assert!(xml.contains("<lastmod>2026-12-27</lastmod>"), "{xml}");
         assert!(xml.contains("<loc>https://ejemplo.test/article/a&amp;b&lt;c</loc>"), "{xml}");
+    }
+
+    #[test]
+    fn sitemap_excluye_paginas_privadas_y_plugins_hidden() {
+        let xml = sitemap_xml(
+            "https://ejemplo.test",
+            &[],
+            &["/about".to_string()],
+            &["pulso".to_string()],
+        );
+        assert!(!xml.contains("<loc>https://ejemplo.test/about</loc>"), "{xml}");
+        assert!(!xml.contains("<loc>https://ejemplo.test/pulso</loc>"), "{xml}");
+        assert!(xml.contains("<loc>https://ejemplo.test/gallery</loc>"), "{xml}");
+        assert!(xml.contains("<loc>https://ejemplo.test/gramo</loc>"), "{xml}");
     }
 
     #[test]

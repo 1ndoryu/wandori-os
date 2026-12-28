@@ -1,17 +1,22 @@
 /* wandori.os — Contenido real del aside
- * Carga los servicios públicos y los mapea a elementos del aside:
- * productos (VST) y proyectos son programas; la media audio/imagen son
- * archivos; los artículos son los textos de Blog. Cada fuente que falla
- * queda vacía sin romper el aside: el contenido se añade poco a poco
- * desde administración/tienda/media y aparecerá solo. */
+ * Carga los servicios públicos y los mapea a elementos del aside.
+ * VIS-2026-12-28: en modo visibilidad (admin) carga tambien las listas admin
+ * para mostrar los items privados atenuados con insignia y menu contextual. */
 
 import { ArticleService, MediaService, ProductService, ProjectService } from '../../services';
+import type { EstadoVisibilidad } from '../../features/visibility/registro';
+
+export type KindContenidoAside = 'product' | 'project' | 'media' | 'article';
 
 export interface ElementoAside {
   readonly id: string;
   readonly titulo: string;
   /** Ruta interna; '' = archivo de música (acción del reproductor, fuera del aside). */
   readonly destino: string;
+  /** Kind del catalogo de visibilidad y clave interna (uuid) para alternarla. */
+  readonly kind?: KindContenidoAside;
+  readonly refKey?: string;
+  readonly estado?: EstadoVisibilidad;
 }
 
 export interface ContenidoAside {
@@ -28,19 +33,68 @@ function tituloArchivo(nombre: string, alt: string): string {
   return base.replace(/\.[a-z0-9]+$/i, '');
 }
 
-async function cargarVsts(): Promise<readonly ElementoAside[]> {
+function idDePreview(url: string, respaldo: string): string {
+  const m = /\/api\/media\/([^/]+)\/preview/.exec(url);
+  return m ? decodeURIComponent(m[1]) : respaldo;
+}
+
+async function cargarVsts(modo: boolean): Promise<readonly ElementoAside[]> {
+  if (modo) {
+    const productos = await ProductService.listAll();
+    return productos.map((p) => ({
+      id: p.id,
+      titulo: p.name,
+      destino: '/store',
+      kind: 'product' as const,
+      refKey: p.id,
+      estado: p.is_active ? 'publico' : 'privado',
+    }));
+  }
   const productos = await ProductService.listPublic();
-  return productos.map((p) => ({ id: p.id, titulo: p.name, destino: '/store' }));
+  return productos.map((p) => ({
+    id: p.id, titulo: p.name, destino: '/store', kind: 'product' as const, refKey: p.id, estado: 'publico',
+  }));
 }
 
-async function cargarProyectos(): Promise<readonly ElementoAside[]> {
+async function cargarProyectos(modo: boolean): Promise<readonly ElementoAside[]> {
+  if (modo) {
+    const proyectos = await ProjectService.listAll();
+    return proyectos.map((p) => ({
+      id: p.id,
+      titulo: p.title,
+      destino: '/projects',
+      kind: 'project' as const,
+      refKey: p.id,
+      estado: p.is_visible ? 'publico' : 'privado',
+    }));
+  }
   const proyectos = await ProjectService.list();
-  return proyectos.map((p) => ({ id: p.id, titulo: p.title, destino: '/projects' }));
+  return proyectos.map((p) => ({
+    id: p.id, titulo: p.title, destino: '/projects', kind: 'project' as const, refKey: p.id, estado: 'publico',
+  }));
 }
 
-async function cargarArte(): Promise<readonly ElementoAside[]> {
-  const media = await MediaService.list();
+async function cargarArte(modo: boolean): Promise<readonly ElementoAside[]> {
   const elementos: ElementoAside[] = [];
+  if (modo) {
+    const media = await MediaService.listAdmin();
+    for (const item of media) {
+      const esAudio = item.file_type.startsWith('audio/');
+      const esImagen = item.file_type.startsWith('image/');
+      if (!esAudio && !esImagen) continue;
+      const visibilidad = (item as { visibility?: string }).visibility;
+      elementos.push({
+        id: item.id,
+        titulo: tituloArchivo(item.file_name, item.alt_text),
+        destino: esImagen ? '/gallery' : '',
+        kind: 'media' as const,
+        refKey: item.id,
+        estado: visibilidad === 'public' ? 'publico' : 'privado',
+      });
+    }
+    return elementos;
+  }
+  const media = await MediaService.list();
   for (const item of media) {
     const esAudio = item.file_type.startsWith('audio/');
     const esImagen = item.file_type.startsWith('image/');
@@ -49,19 +103,35 @@ async function cargarArte(): Promise<readonly ElementoAside[]> {
       id: item.file_name,
       titulo: tituloArchivo(item.file_name, item.alt_text),
       destino: esImagen ? '/gallery' : '',
+      kind: 'media' as const,
+      refKey: idDePreview(item.url, item.file_name),
+      estado: 'publico',
     });
   }
   return elementos;
 }
 
-async function cargarArticulos(): Promise<readonly ElementoAside[]> {
+async function cargarArticulos(modo: boolean): Promise<readonly ElementoAside[]> {
+  if (modo) {
+    const pagina = await ArticleService.listByStatus('all', 1, 100);
+    return pagina.items.map((a) => ({
+      id: a.id,
+      titulo: a.title,
+      destino: '/article/' + a.slug,
+      kind: 'article' as const,
+      refKey: a.id,
+      estado: a.status === 'published' ? 'publico' : 'privado',
+    }));
+  }
   const pagina = await ArticleService.list(1, 50);
-  return pagina.items.map((a) => ({ id: a.id, titulo: a.title, destino: '/article/' + a.slug }));
+  return pagina.items.map((a) => ({
+    id: a.id, titulo: a.title, destino: '/article/' + a.slug, kind: 'article' as const, refKey: a.id, estado: 'publico',
+  }));
 }
 
-export async function cargarContenidoAside(): Promise<ContenidoAside> {
+export async function cargarContenidoAside(modoVisibilidad = false): Promise<ContenidoAside> {
   const [vsts, proyectos, arte, articulos] = await Promise.allSettled([
-    cargarVsts(), cargarProyectos(), cargarArte(), cargarArticulos(),
+    cargarVsts(modoVisibilidad), cargarProyectos(modoVisibilidad), cargarArte(modoVisibilidad), cargarArticulos(modoVisibilidad),
   ]);
   const valor = (r: PromiseSettledResult<readonly ElementoAside[]>): readonly ElementoAside[] =>
     r.status === 'fulfilled' ? r.value : [];

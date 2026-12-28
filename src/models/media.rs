@@ -4,6 +4,8 @@ use sqlx::FromRow;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
+use crate::models::resource::VisibilityState;
+
 /// Estado de procesamiento de un asset multimedia
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
@@ -27,6 +29,8 @@ pub struct Media {
     pub created_at: DateTime<Utc>,
     /// [297A-10] Estado de procesamiento del asset.
     pub asset_state: AssetProcessingState,
+    /// VIS-2026-12-28: visibilidad del envelope resources (public/private).
+    pub visibility: VisibilityState,
 }
 
 /* [018A-29] Separamos el modelo de storage de las respuestas HTTP para que
@@ -58,6 +62,15 @@ pub struct MediaAdminResponse {
     pub alt_text: String,
     pub created_at: DateTime<Utc>,
     pub asset_state: AssetProcessingState,
+    /// VIS-2026-12-28: visibilidad del envelope (public = visible en galeria).
+    pub visibility: VisibilityState,
+}
+
+/// Cuerpo de PATCH /api/admin/media/:id/visibility.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct SetMediaVisibilityRequest {
+    /// true = publico (en galeria); false = privado (solo admin).
+    pub public: bool,
 }
 
 /// Respuesta de subida: el editor recibe la URL pública y el admin conserva
@@ -111,6 +124,7 @@ impl Media {
             alt_text: self.alt_text,
             created_at: self.created_at,
             asset_state: self.asset_state,
+            visibility: self.visibility,
         }
     }
 

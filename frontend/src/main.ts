@@ -4,6 +4,7 @@
 /* Estilos */
 import './styles/base-styles';
 import './styles/desktop-styles';
+import './features/visibility/estilos.css';
 
 /* Runtime y bootstrap */
 import './features/runtime/apps/app-registration';

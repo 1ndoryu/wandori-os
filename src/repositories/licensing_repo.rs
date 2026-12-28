@@ -227,6 +227,35 @@ pub async fn listar_plugins(bd: &PgPool) -> Resultado<Vec<Plugin>> {
     Ok(lista)
 }
 
+/// VIS-2026-12-28: catalogo completo para administracion (incluye hidden).
+pub async fn listar_plugins_admin(bd: &PgPool) -> Resultado<Vec<Plugin>> {
+    let lista = sqlx::query_as::<_, Plugin>(
+        "SELECT p.slug, p.name, p.tagline_en, p.tagline_es, p.vst3_class_id, p.status,
+                  r.version AS latest_version, r.published_at AS published_at
+             FROM plugins p
+             LEFT JOIN LATERAL (
+                  SELECT version, published_at FROM releases
+                   WHERE plugin_slug = p.slug AND channel = 'stable'
+                   ORDER BY published_at DESC LIMIT 1
+             ) r ON TRUE
+            ORDER BY p.sort_order, p.slug",
+    )
+    .fetch_all(bd)
+    .await?;
+    Ok(lista)
+}
+
+/// VIS-2026-12-28: cambia el estado de un plugin (available/coming_soon/hidden).
+pub async fn actualizar_estado_plugin(bd: &PgPool, slug: &str, estado: &str) -> Resultado<bool> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
+    let resultado = sqlx::query("UPDATE plugins SET status = $2 WHERE slug = $1")
+        .bind(slug)
+        .bind(estado)
+        .execute(bd)
+        .await?;
+    Ok(resultado.rows_affected() > 0)
+}
+
 /// Fila de `GET /api/releases/latest`.
 #[derive(sqlx::FromRow)]
 pub struct FilaUltima {

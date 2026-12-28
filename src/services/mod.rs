@@ -19,6 +19,7 @@ pub mod project_svc;
 pub mod session;
 pub mod settings_svc;
 pub mod totp; // [297A-13] MFA TOTP RFC 6238 (base32 + HMAC-SHA1)
+pub mod visibility_svc;
 pub mod workspace_overlay_svc;
 pub mod workspace_svc;
 

@@ -18,6 +18,9 @@ import type { ResolvedNode } from '../runtime/workspace/types';
 import { resolvePublicResourceTarget } from '../runtime/workspace/public-resource-locator';
 import { loadNotifications, notificationsStore, unreadNotificationCount } from '../notifications/notifications-store';
 import { createNotificationsPopover } from '../notifications/notifications-popover';
+import { crearBotonModoVisibilidad } from '../visibility/boton-modo';
+import { aplicarAtributosVisibilidad } from '../visibility/insignia';
+import { suscribirVisibilidad } from '../visibility/store';
 
 export interface MobileLauncherOptions {
   readonly openApp: (appId: string, params?: Readonly<Record<string, string>>) => Promise<void>;
@@ -87,6 +90,15 @@ function createIconButton(
     pictogram,
     createEl('span', { className: 'movilLauncher__etiqueta', textContent: node.label }),
   );
+  if (node.visibilidad) {
+    button.classList.add('visibilidad-ancla');
+    aplicarAtributosVisibilidad(
+      button,
+      node.visKind ?? (node.type === 'app' ? 'app' : node.type),
+      node.visKey ?? node.refId ?? node.id,
+      node.visibilidad,
+    );
+  }
   button.addEventListener('click', action);
   return button;
 }
@@ -213,11 +225,12 @@ export function createMobileLauncher(options: MobileLauncherOptions): MobileLaun
   const notificationsPopover = createNotificationsPopover(notificationsButton);
   notificationsButton.addEventListener('click', () => { notificationsPopover.toggle(); });
   void loadNotifications();
+  const modoVisibilidad = crearBotonModoVisibilidad('movilLauncher__control boton-modo-visibilidad--movil');
   const gestureCleanups: Array<() => void> = [];
   const header = createEl('header', { className: 'movilLauncher__cabecera' },
     createEl('span', { className: 'movilMarca', ariaHidden: 'true' }),
     createEl('p', { className: 'movilLauncher__fecha', textContent: 'inicio' }),
-    createEl('span', { className: 'movilLauncher__acciones' }, accountControl.element, notificationsButton, themeToggle.element),
+    createEl('span', { className: 'movilLauncher__acciones' }, modoVisibilidad.element, accountControl.element, notificationsButton, themeToggle.element),
   );
   const grid = createEl('div', {
     className: 'movilLauncher__grid',
@@ -225,12 +238,20 @@ export function createMobileLauncher(options: MobileLauncherOptions): MobileLaun
     ariaLabel: 'Aplicaciones del launcher',
   });
   const getColumns = (): number => window.innerWidth <= 480 ? 2 : 3;
-  const nodes = sortMobileNodes(Object.values(workspaceStore.get().nodes)
-    .filter((node) => node.parentId === 'desktop'), getColumns());
-  for (const node of nodes) {
-    const button = createLauncherItem(node, grid, nodes, getColumns, options, gestureCleanups);
-    if (button) grid.appendChild(button);
-  }
+  let destroyed = false;
+  const renderGrid = (): void => {
+    for (const cleanup of gestureCleanups.splice(0)) cleanup();
+    grid.replaceChildren();
+    const nodes = sortMobileNodes(Object.values(workspaceStore.get().nodes)
+      .filter((node) => node.parentId === 'desktop'), getColumns());
+    for (const node of nodes) {
+      const button = createLauncherItem(node, grid, nodes, getColumns, options, gestureCleanups);
+      if (button) grid.appendChild(button);
+    }
+  };
+  renderGrid();
+  const dejarVisibilidad = suscribirVisibilidad(() => { if (!destroyed) renderGrid(); });
+  const dejarWorkspace = workspaceStore.subscribeSimple(() => { if (!destroyed) renderGrid(); });
   const navButton = createEl('button', {
     type: 'button',
     className: 'movilLauncher__app',
@@ -246,7 +267,11 @@ export function createMobileLauncher(options: MobileLauncherOptions): MobileLaun
   return {
     element: launcher,
     destroy: (): void => {
+      destroyed = true;
+      dejarVisibilidad();
+      dejarWorkspace();
       for (const cleanup of gestureCleanups.splice(0)) cleanup();
+      modoVisibilidad.destroy();
       themeToggle.destroy();
       stopNotifications();
       notificationsPopover.destroy();

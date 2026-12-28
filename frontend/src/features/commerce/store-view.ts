@@ -4,6 +4,10 @@ import { createEl } from '../../utils/dom';
 import { createVacio } from '../../components/ui/empty-state';
 import { ProductService } from '../../services/product.service';
 import type { DownloadHistoryItem, OrderHistoryItem, Product } from '../../api/types';
+import { aplicarAtributosVisibilidad } from '../visibility/insignia';
+import { enlazarMenuVisibilidad } from '../visibility/menu';
+import { esAdminActual, modoVisibilidadStore, suscribirVisibilidad } from '../visibility/store';
+import type { EstadoVisibilidad } from '../visibility/registro';
 
 function formatPrice(product: Product): string {
   return new Intl.NumberFormat(undefined, {
@@ -11,7 +15,7 @@ function formatPrice(product: Product): string {
   }).format(product.price_cents / 100);
 }
 
-function createProductCard(product: Product): HTMLElement {
+function createProductCard(product: Product, estado?: EstadoVisibilidad): HTMLElement {
   const email = createEl('input', {
     type: 'email', className: 'comercio__email', placeholder: 'Tu@email.com',
     ariaLabel: `Correo para comprar ${product.name}`,
@@ -35,11 +39,23 @@ function createProductCard(product: Product): HTMLElement {
         buy.disabled = false;
       });
   });
-  return createEl('article', { className: 'comercio__producto' },
+  const card = createEl('article', { className: 'comercio__producto' },
     createEl('h3', { className: 'comercio__productoTitulo', textContent: product.name }),
     createEl('p', { textContent: product.description || 'Producto digital.' }),
     createEl('strong', { textContent: formatPrice(product) }),
     email, buy, status);
+  if (estado) {
+    card.classList.add('visibilidad-ancla');
+    aplicarAtributosVisibilidad(card, 'product', product.id, estado);
+    enlazarMenuVisibilidad(card, () => ({
+      kind: 'product',
+      key: product.id,
+      title: product.name,
+      estado,
+      esPublico: estado === 'publico',
+    }));
+  }
+  return card;
 }
 
 export function createStoreView(signal?: AbortSignal): { element: HTMLElement; destroy: () => void } {
@@ -48,14 +64,26 @@ export function createStoreView(signal?: AbortSignal): { element: HTMLElement; d
   const list = createEl('div', { className: 'comercio__lista' });
   root.appendChild(list);
   let disposed = false;
-  void ProductService.listPublic().then(products => {
-    if (disposed || signal?.aborted) return;
-    list.replaceChildren(...products.map(createProductCard));
-    if (products.length === 0) list.appendChild(createVacio('No hay productos publicados.'));
-  }).catch(() => {
-    if (!disposed && !signal?.aborted) list.appendChild(createVacio('No se pudo cargar la tienda.'));
+  function cargar(): void {
+    const modo = esAdminActual() && modoVisibilidadStore.get();
+    const peticion = modo ? ProductService.listAll() : ProductService.listPublic();
+    void peticion.then(products => {
+      if (disposed || signal?.aborted) return;
+      list.replaceChildren(...products.map((p) => {
+        if (!modo) return createProductCard(p);
+        const estado: EstadoVisibilidad = p.is_active ? 'publico' : 'privado';
+        return createProductCard(p, estado);
+      }));
+      if (products.length === 0) list.appendChild(createVacio('No hay productos publicados.'));
+    }).catch(() => {
+      if (!disposed && !signal?.aborted) list.replaceChildren(createVacio('No se pudo cargar la tienda.'));
+    });
+  }
+  cargar();
+  const dejarVisibilidad = suscribirVisibilidad(() => {
+    if (!disposed && !signal?.aborted) cargar();
   });
-  return { element: root, destroy: () => { disposed = true; } };
+  return { element: root, destroy: () => { disposed = true; dejarVisibilidad(); } };
 }
 
 /* [297A-15] Historial server-side por cuenta: Pedidos y Descargas ya no son

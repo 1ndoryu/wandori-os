@@ -14,5 +14,6 @@ import './navigation-commands';
 import './theme-commands';
 import './profile-commands';
 import './resource-commands';
+import './visibility-commands';
 
 export { initKeyboardShortcuts } from './keyboard-handler';

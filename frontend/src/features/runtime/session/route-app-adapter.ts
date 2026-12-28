@@ -28,6 +28,7 @@ import {
 import { dispatchEvent } from '../../analytics/dispatcher';
 import { authStore } from '../../../store';
 import { getCanonicalAppPath, type AppOpenHistory } from './deep-links';
+import { puedeAbrirApp } from '../../visibility/store';
 
 /* Re-export legacy API; the implementation lives in the presentation boundary. */
 export { setMobileOpenHandler } from './runtime-presentation';
@@ -61,6 +62,13 @@ export function initRouteAppAdapter(options: RouteAppAdapterOptions = {}): () =>
   const stopInterceptor = setRouteInterceptor(async (pathname: string, params: RouteParams): Promise<boolean> => {
     const app = AppRegistry.findByRoute(pathname);
     if (!app) return false; /* No es ruta de app → router renderiza normalmente */
+
+    /* VIS-2026-12-28: una app privada no se abre fuera del modo visibilidad. */
+    if (!puedeAbrirApp(app)) {
+      clearRuntimePresentation();
+      showRouteNotFound();
+      return true;
+    }
 
     /* Si el shell móvil todavía no está listo, dejar que el router renderice
      * la ruta normal; nunca interceptar y dejar un outlet vacío. */
@@ -117,6 +125,8 @@ export async function openAppWindow(
    * no depende de que la llamada venga del router o de un comando visible. */
   const capability = authStore.get().capability;
   if (!canOpenApp(app, capability)) return;
+  /* VIS-2026-12-28: la apertura programática respeta la visibilidad privada. */
+  if (!puedeAbrirApp(app)) return;
 
   /* Resolver singleton o instancia parametrizada antes de montar contenido. */
   const existing = findExistingWindow(windowStore.get(), app, params);

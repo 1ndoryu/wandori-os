@@ -5,6 +5,7 @@
 
 import { createVacio } from './components/ui/empty-state';
 import type { RenderContext } from './core/lifecycle';
+import { esAdminActual, estaOculta, modoVisibilidadStore } from './features/visibility/store';
 export type { RenderContext };
 
 export type RouteParams = Record<string, string>;
@@ -165,6 +166,21 @@ function matchPath(pattern: string, pathname: string): RouteParams | null {
   return params;
 }
 
+/* VIS-2026-12-28: páginas SPA que se pueden ocultar desde modo visibilidad. */
+const PAGINA_POR_RUTA: Readonly<Record<string, string>> = {
+  '/': '/',
+  '/store': '/store',
+  '/projects': '/projects',
+  '/gallery': '/gallery',
+  '/about': '/about',
+};
+
+function paginaOcultaParaVisitante(pathname: string): boolean {
+  const pageKey = PAGINA_POR_RUTA[pathname];
+  if (!pageKey || !estaOculta('page', pageKey)) return false;
+  return !(esAdminActual() && modoVisibilidadStore.get());
+}
+
 async function handleRoute(): Promise<void> {
   const pathname = window.location.pathname;
   currentPath = pathname;
@@ -172,6 +188,12 @@ async function handleRoute(): Promise<void> {
   if (currentController) {
     currentController.abort();
     currentController = null;
+  }
+
+  if (paginaOcultaParaVisitante(pathname)) {
+    for (const listener of listeners) listener(currentPath);
+    showRouteNotFound();
+    return;
   }
 
   const matched = matchRoute(pathname);

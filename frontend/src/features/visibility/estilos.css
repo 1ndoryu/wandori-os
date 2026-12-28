@@ -1,0 +1,214 @@
+/* wandori.os - Modo visibilidad (VIS-2026-12-28)
+ * Insignias por item, atenuado de privados, menu contextual, boton y chip. */
+
+:root {
+  --vis-tinta: var(--color-texto);
+  --vis-fondo: var(--color-sidebar-fondo);
+  --vis-borde: var(--color-borde);
+}
+
+.boton-modo-visibilidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: var(--borde);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 2px 8px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.boton-modo-visibilidad[hidden] {
+  display: none;
+}
+
+.boton-modo-visibilidad[aria-pressed='true'] {
+  background: var(--vis-tinta);
+  color: var(--vis-fondo);
+}
+
+.boton-modo-visibilidad:focus-visible {
+  outline: var(--borde);
+  outline-color: var(--color-principal);
+  outline-offset: 1px;
+}
+
+@media (max-width: 900px) {
+  .boton-modo-visibilidad__texto {
+    display: none;
+  }
+}
+
+.visibilidad-chip {
+  position: fixed;
+  top: 38px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1900;
+  padding: 3px 10px;
+  border: 1px solid var(--vis-borde);
+  background: var(--vis-fondo);
+  color: var(--vis-tinta);
+  font-size: var(--tamano-pequeno);
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: calc(100vw - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.visibilidad-chip[hidden] {
+  display: none;
+}
+
+/* Insignia: oculta fuera del modo visibilidad. */
+.visibilidad-insignia {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--vis-borde);
+  border-radius: var(--radio-circular);
+  background: var(--vis-fondo);
+  color: var(--vis-tinta);
+  z-index: 5;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.visibilidad-insignia svg {
+  width: 12px;
+  height: 12px;
+}
+
+body[data-modo-visibilidad='on'] .visibilidad-insignia {
+  display: inline-flex;
+}
+
+body[data-modo-visibilidad='on'] .visibilidad--privado {
+  opacity: 0.55;
+  outline: 1px dashed var(--vis-borde);
+  outline-offset: 2px;
+}
+
+body[data-modo-visibilidad='on'] .desktop-icon.visibilidad--privado,
+body[data-modo-visibilidad='on'] .movilLauncher__app.visibilidad--privado,
+body[data-modo-visibilidad='on'] .sidebar-nav-link.visibilidad--privado,
+body[data-modo-visibilidad='on'] .sidebar-categoria.visibilidad--privado {
+  border-radius: 0;
+}
+
+/* Posicion relativa para que la insignia se ancle al item. */
+.visibilidad-ancla {
+  position: relative;
+}
+
+body[data-modo-visibilidad='on'] .sidebar-nav-link.visibilidad-ancla,
+body[data-modo-visibilidad='on'] .sidebar-categoria.visibilidad-ancla {
+  overflow: visible;
+}
+
+/* Menu contextual ligero */
+.visibilidad-menu {
+  position: fixed;
+  left: var(--vis-menu-x, 0);
+  top: var(--vis-menu-y, 0);
+  z-index: 2400;
+  min-width: 210px;
+  max-width: 300px;
+  border: 1px solid var(--vis-borde);
+  background: var(--vis-fondo);
+  color: var(--vis-tinta);
+  font-size: var(--sistema-menu-contexto-texto-tamano);
+  padding: 4px 0;
+  box-shadow: 2px 2px 0 var(--color-fondo-overlay);
+}
+
+.visibilidad-menu__titulo {
+  padding: 4px 10px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visibilidad-menu__info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 6px;
+  border-bottom: 1px solid var(--vis-borde);
+  font-size: var(--tamano-pequeno);
+  position: relative;
+}
+
+.visibilidad-menu__info .visibilidad-insignia {
+  display: inline-flex;
+  position: static;
+}
+
+.visibilidad-menu__opcion {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.visibilidad-menu__opcion:hover,
+.visibilidad-menu__opcion:focus-visible {
+  background: var(--vis-tinta);
+  color: var(--vis-fondo);
+  outline: none;
+}
+
+.visibilidad-menu__nota {
+  padding: 6px 10px;
+  font-size: var(--tamano-pequeno);
+  opacity: 0.75;
+}
+
+/* Launcher movil: rejilla de apps */
+body[data-modo-visibilidad='on'] .movilLauncher__app {
+  position: relative;
+}
+
+/* Pagina /vst: la imagen ocupa todo el fondo (position absolute), asi que la
+ * insignia se ancla a ella sin cambiar su posicionamiento. */
+.pagina-vst__imagen .visibilidad-insignia {
+  top: 72px;
+  right: 16px;
+}
+
+.pagina-vst__imagen.visibilidad--privado {
+  outline-offset: -6px;
+}
+
+/* Boton compacto en la cabecera movil. */
+.boton-modo-visibilidad--movil .boton-modo-visibilidad__texto {
+  display: none;
+}
+
+/* Tema analogico / oscuro heredan los tokens de la raiz. */
+[data-tema='oscuro'] .visibilidad-menu,
+[data-tema='analogico'] .visibilidad-menu,
+[data-tema='oscuro'] .visibilidad-insignia,
+[data-tema='analogico'] .visibilidad-insignia,
+[data-tema='oscuro'] .visibilidad-chip,
+[data-tema='analogico'] .visibilidad-chip {
+  background: var(--color-sidebar-fondo);
+  color: var(--color-sidebar-texto);
+  border-color: var(--color-sidebar-texto);
+}

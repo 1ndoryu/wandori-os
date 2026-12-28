@@ -23,7 +23,7 @@ impl MediaRepository {
         sqlx::query_as::<_, Media>(
             "INSERT INTO media (id, article_id, file_path, file_type, file_size, alt_text) \
              VALUES ($1, $2, $3, $4, $5, $6) \
-             RETURNING id, article_id, file_path, file_type, file_size, alt_text, created_at, asset_state",
+             RETURNING id, article_id, file_path, file_type, file_size, alt_text, created_at, asset_state, 'public'::visibility_state AS visibility",
         )
         .bind(id)
         .bind(article_id)
@@ -40,7 +40,7 @@ impl MediaRepository {
     /// conozca su UUID.
     pub async fn find_public_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Media>, sqlx::Error> {
         sqlx::query_as::<_, Media>(
-            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state FROM media m \
+            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state, r.visibility FROM media m \
              INNER JOIN resources r ON r.id = m.id \
              WHERE m.id = $1 \
                AND r.kind = 'media'::resource_kind \
@@ -57,7 +57,7 @@ impl MediaRepository {
     /// siendo interno; la ruta solo se consume dentro del handler de preview.
     pub async fn find_admin_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Media>, sqlx::Error> {
         sqlx::query_as::<_, Media>(
-            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state FROM media m \
+            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state, r.visibility FROM media m \
              INNER JOIN resources r ON r.id = m.id \
              WHERE m.id = $1 \
                AND r.kind = 'media'::resource_kind \
@@ -78,7 +78,7 @@ impl MediaRepository {
         offset: i64,
     ) -> Result<Vec<Media>, sqlx::Error> {
         let mut qb = QueryBuilder::new(
-            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state FROM media m \
+            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state, r.visibility FROM media m \
              INNER JOIN resources r ON r.id = m.id \
              WHERE r.lifecycle = 'active'::lifecycle_state \
                AND r.visibility = 'public'::visibility_state \
@@ -107,7 +107,7 @@ impl MediaRepository {
         offset: i64,
     ) -> Result<Vec<Media>, sqlx::Error> {
         let mut qb = QueryBuilder::new(
-            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state FROM media m \
+            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state, r.visibility FROM media m \
              INNER JOIN resources r ON r.id = m.id \
              WHERE r.lifecycle = 'active'::lifecycle_state"
         );
@@ -132,7 +132,7 @@ impl MediaRepository {
     /// Listado de la papelera: envelope trashed (restauración).
     pub async fn list_trashed(pool: &PgPool) -> Result<Vec<Media>, sqlx::Error> {
         sqlx::query_as::<_, Media>(
-            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state FROM media m \
+            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state, r.visibility FROM media m \
              INNER JOIN resources r ON r.id = m.id \
              WHERE r.lifecycle = 'trashed'::lifecycle_state \
              ORDER BY m.created_at DESC"
