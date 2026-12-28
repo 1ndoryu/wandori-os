@@ -1,4 +1,5 @@
 use axum::extract::State;
+use std::fmt::Write as _;
 use axum::http::header;
 use axum::response::IntoResponse;
 use axum::routing::get;
@@ -121,6 +122,7 @@ const REDES: &[&str] = &[
 ];
 
 /// Ficha del VST web si la ruta es la suya (`/pulso` o `/pulso/`).
+#[must_use]
 pub fn ficha_vst(ruta: &str) -> Option<&'static FichaVst> {
     let slug = ruta.trim_matches('/');
     VST_WEB.iter().find(|f| f.slug == slug)
@@ -153,9 +155,10 @@ fn grafo_base(site_url: &str, site_name: &str) -> Vec<serde_json::Value> {
     ]
 }
 
-/// JSON-LD del HTML servido: `@graph` [WebSite, Organization] en todas las páginas y, en la de un VST web,
+/// JSON-LD del HTML servido: `@graph` [`WebSite`, `Organization`] en todas las páginas y, en la de un VST web,
 /// también `SoftwareApplication`. Se genera aquí para que el HTML inicial lo lleve aunque el `dist` no se haya
 /// reconstruido; el runtime lo reemplaza al navegar.
+#[must_use]
 pub fn json_ld(site_url: &str, site_name: &str, vst: Option<&FichaVst>) -> String {
     let url = site_url.trim_end_matches('/');
     let mut grafo = grafo_base(site_url, site_name);
@@ -200,6 +203,7 @@ fn sustituir_json_ld(html: &str, json: &str) -> String {
 
 /// HTML servido para una ruta: JSON-LD siempre; si es la ficha de un VST web, además título, descripción,
 /// canonical y OG propios para que el HTML inicial los lleve sin ejecutar JS.
+#[must_use]
 pub fn prerender_html(html: &str, site_url: &str, site_name: &str, ruta: &str) -> String {
     let url = site_url.trim_end_matches('/');
     let vst = ficha_vst(ruta);
@@ -228,7 +232,8 @@ pub struct FichaArticulo {
 }
 
 impl FichaArticulo {
-    /// Arma la ficha desde la fila de `articles`: el cuerpo TipTap se reduce a texto plano por bloques.
+    /// Arma la ficha desde la fila de `articles`: el cuerpo `TipTap` se reduce a texto plano por bloques.
+    #[must_use]
     pub fn de_articulo(a: &crate::models::article::Article) -> Self {
         let publicado = a.published_at.unwrap_or(a.created_at).to_rfc3339();
         Self {
@@ -242,7 +247,7 @@ impl FichaArticulo {
     }
 }
 
-/// Recorre un documento TipTap: concatena los nodos `text` y cierra cada bloque con un salto de línea.
+/// Recorre un documento `TipTap`: concatena los nodos `text` y cierra cada bloque con un salto de línea.
 fn recoger_texto(nodo: &serde_json::Value, salida: &mut String) {
     let tipo = nodo.get("type").and_then(|t| t.as_str()).unwrap_or("");
     if tipo == "text" {
@@ -270,7 +275,8 @@ fn recoger_texto(nodo: &serde_json::Value, salida: &mut String) {
     }
 }
 
-/// Texto plano de un documento TipTap: una línea por bloque, sin líneas vacías.
+/// Texto plano de un documento `TipTap`: una línea por bloque, sin líneas vacías.
+#[must_use]
 pub fn texto_tiptap(valor: &serde_json::Value) -> String {
     let mut bruto = String::new();
     recoger_texto(valor, &mut bruto);
@@ -283,6 +289,7 @@ pub fn texto_tiptap(valor: &serde_json::Value) -> String {
 }
 
 /// Slug de la ruta `/article/<slug>` (un solo segmento, sin barras extra).
+#[must_use]
 pub fn slug_de_articulo(ruta: &str) -> Option<&str> {
     let resto = ruta.strip_prefix("/article/")?;
     let slug = resto.trim_end_matches('/');
@@ -356,8 +363,10 @@ pub fn prerender_articulo(html: &str, site_url: &str, site_name: &str, art: &Fic
         .lines()
         .map(str::trim)
         .filter(|l| !l.is_empty())
-        .map(|l| format!("<p>{}</p>", escapar_html(l)))
-        .collect::<String>();
+        .fold(String::new(), |mut acc, l| {
+            let _ = write!(acc, "<p>{}</p>", escapar_html(l));
+            acc
+        });
     let fecha = art.publicado.get(..10).unwrap_or(&art.publicado);
     let cuerpo = format!(
         "<div id=\"app\"><article class=\"articulo\"><h1 class=\"articulo-titulo\">{}</h1><time class=\"articulo-fecha\" datetime=\"{}\">{}</time><div class=\"articulo-contenido\">{}</div></article></div>",
@@ -370,6 +379,7 @@ pub fn prerender_articulo(html: &str, site_url: &str, site_name: &str, art: &Fic
 }
 
 /// Un artículo inexistente en `/article/<slug>` no se indexa (el SPA pinta «no encontrada»).
+#[must_use]
 pub fn marcar_noindex(html: &str) -> String {
     sustituir_etiqueta(html, "<meta name=\"robots\"", "<meta name=\"robots\" content=\"noindex, follow\" />")
 }
