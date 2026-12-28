@@ -34,6 +34,16 @@ const FICHAS: readonly Ficha[] = [
     pista: 'SINTETIZADOR ADITIVO',
     imagen: '/imagenes/synth1nueva.jpg',
   },
+  {
+    slug: 'pulso',
+    nombre: 'PULSO',
+    pista: 'PATRON RITMICO',
+  },
+  {
+    slug: 'separador',
+    nombre: 'SEPARADOR',
+    pista: 'SEPARADOR DE STEMS',
+  },
 ];
 
 interface UltimaApi {
@@ -70,6 +80,20 @@ interface EstadoVst extends Nodos {
 async function pedirJson<T>(ruta: string): Promise<T> {
   const respuesta = await generatedFetcher<GeneratedResponse<T>>(ruta);
   return unwrapGeneratedResponse<T>(respuesta, [200]);
+}
+
+async function postJson<T>(ruta: string, cuerpo: Record<string, unknown>): Promise<T> {
+  const respuesta = await generatedFetcher<GeneratedResponse<T>>(ruta, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+  });
+  return unwrapGeneratedResponse<T>(respuesta, [200]);
+}
+
+interface Facturacion {
+  readonly status: string;
+  readonly trial_until: string | null;
 }
 
 function crearFlecha(texto: string, etiqueta: string): HTMLButtonElement {
@@ -110,7 +134,7 @@ function crearNodos(): Nodos {
   const indiceDock = createEl('span', { className: 'vst-dock__indice' });
   const centroDock = createEl('div', { className: 'vst-dock__centro' }, nombreDock, indiceDock);
   const botonDescargar = createEl('button', { type: 'button', className: 'vst-dock__descargar', textContent: 'Descargar' });
-  const dock = createEl('div', { className: 'vst-dock', role: 'region' }, flechaAnt, centroDock, botonDescargar, flechaSig);
+  const dock = createEl('div', { className: 'vst-dock', role: 'region' }, flechaAnt, botonDescargar, centroDock, flechaSig);
   dock.setAttribute('aria-label', 'Selector de instrumento');
   const pista = createEl('p', { className: 'pagina-vst__pista', textContent: FICHAS[0].pista });
   const pie = createEl('footer', { className: 'pagina-vst__pie' }, dock, pista);
@@ -141,6 +165,53 @@ function intentarDescarga(estado: EstadoVst, slug: string): void {
   document.body.appendChild(enlace);
   enlace.click();
   enlace.remove();
+}
+
+/** Sin suscripción ni prueba vigente: modal con la salida gratuita (prueba de 30 días al activar en el equipo, sin tarjeta) o el pago en Stripe (checkout alojado: la tarjeta nunca toca esta página). */
+async function abrirModalDescarga(estado: EstadoVst, slug: string): Promise<void> {
+  const ficha = FICHAS.find((f) => f.slug === slug) ?? FICHAS[0];
+  const { createModal } = await import('../../components/ui/modal');
+  if (estado.destruida) return;
+  const caja = createEl('div', { className: 'flex-columna gap-lg' });
+  const texto = createEl('p', {
+    textContent: 'Descarga con la prueba gratuita de 30 días, sin tarjeta: la prueba empieza cuando activas el VST en tu equipo. O suscríbete ahora por 10 $/mes y entra en la página segura de Stripe a pagar con tu tarjeta.',
+  });
+  const btnPrueba = createEl('button', { type: 'button', className: 'boton', textContent: 'descargar con prueba gratuita' });
+  const btnStripe = createEl('button', { type: 'button', className: 'boton', textContent: 'suscribirse con stripe' });
+  caja.append(texto, btnPrueba, btnStripe);
+  const modal = createModal({ titulo: 'Descargar ' + ficha.nombre, contenido: caja, ancho: '440px' });
+  btnPrueba.addEventListener('click', () => {
+    modal.close();
+    intentarDescarga(estado, slug);
+  });
+  btnStripe.addEventListener('click', () => {
+    btnStripe.disabled = true;
+    void postJson<{ url: string }>('/api/billing/checkout', {})
+      .then((r) => {
+        window.location.href = r.url;
+      })
+      .catch(() => {
+        btnStripe.disabled = false;
+      });
+  });
+}
+
+/** Con suscripción o prueba vigente descarga directo; sin ninguna, abre el modal. Sin sesión, a la cuenta. */
+async function decidirDescarga(estado: EstadoVst, slug: string): Promise<void> {
+  if (!authStore.get().isAuthenticated) {
+    abrirCuenta();
+    return;
+  }
+  let vigente = false;
+  try {
+    const s = await pedirJson<Facturacion>('/api/billing/status');
+    vigente = s.status === 'active' || (s.trial_until !== null && Date.parse(s.trial_until) > Date.now());
+  } catch {
+    vigente = false;
+  }
+  if (estado.destruida) return;
+  if (vigente) intentarDescarga(estado, slug);
+  else void abrirModalDescarga(estado, slug);
 }
 
 function pintarDock(estado: EstadoVst): void {
@@ -220,7 +291,7 @@ function enlazarEventos(estado: EstadoVst): void {
   estado.flechaSig.addEventListener('click', () => cambiarInstrumento(estado, 1));
   estado.botonDescargar.addEventListener('click', () => {
     const slug = (FICHAS[estado.indice] ?? FICHAS[0]).slug;
-    if (estado.versiones.get(slug)) intentarDescarga(estado, slug);
+    if (estado.versiones.get(slug)) void decidirDescarga(estado, slug);
   });
 }
 
