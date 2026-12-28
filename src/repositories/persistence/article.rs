@@ -137,10 +137,9 @@ impl ArticleRepository {
         per_page: i64,
     ) -> Result<(Vec<crate::models::article::ArticleSummary>, i64), sqlx::Error> {
         let offset = (page - 1) * per_page;
-        let cols = "id, title, slug, excerpt, cover_image, is_pinned, published_at, created_at, updated_at";
         let articulos = if let Some(sf) = status {
             sqlx::query_as::<_, crate::models::article::ArticleSummary>(
-                &format!("SELECT {cols} FROM articles WHERE status = $1 AND trashed = FALSE ORDER BY is_pinned DESC, COALESCE(published_at, created_at) DESC LIMIT $2 OFFSET $3"),
+                "SELECT id, title, slug, excerpt, cover_image, is_pinned, published_at, created_at, updated_at FROM articles WHERE status = $1 AND trashed = FALSE ORDER BY is_pinned DESC, COALESCE(published_at, created_at) DESC LIMIT $2 OFFSET $3",
             )
             .bind(sf)
             .bind(per_page)
@@ -149,7 +148,7 @@ impl ArticleRepository {
             .await?
         } else {
             sqlx::query_as::<_, crate::models::article::ArticleSummary>(
-                &format!("SELECT {cols} FROM articles WHERE trashed = FALSE ORDER BY is_pinned DESC, COALESCE(published_at, created_at) DESC LIMIT $1 OFFSET $2"),
+                "SELECT id, title, slug, excerpt, cover_image, is_pinned, published_at, created_at, updated_at FROM articles WHERE trashed = FALSE ORDER BY is_pinned DESC, COALESCE(published_at, created_at) DESC LIMIT $1 OFFSET $2",
             )
             .bind(per_page)
             .bind(offset)

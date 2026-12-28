@@ -9,9 +9,6 @@ use crate::models::media::Media;
 
 pub struct MediaRepository;
 
-/// Columnas compartidas de los listados (m = media, join resources r).
-const LIST_COLS: &str = "m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state";
-
 impl MediaRepository {
     /// [297A-10] Crear media dentro de una transacción.
     pub async fn create(
@@ -42,15 +39,15 @@ impl MediaRepository {
     /// servir media privada, en borrador o enviada a la papelera aunque se
     /// conozca su UUID.
     pub async fn find_public_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Media>, sqlx::Error> {
-        sqlx::query_as::<_, Media>(&format!(
-            "SELECT {LIST_COLS} FROM media m \
+        sqlx::query_as::<_, Media>(
+            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state FROM media m \
              INNER JOIN resources r ON r.id = m.id \
              WHERE m.id = $1 \
                AND r.kind = 'media'::resource_kind \
                AND r.lifecycle = 'active'::lifecycle_state \
                AND r.visibility = 'public'::visibility_state \
                AND m.asset_state = 'clean'::asset_processing_state"
-        ))
+        )
         .bind(id)
         .fetch_optional(pool)
         .await
@@ -59,13 +56,13 @@ impl MediaRepository {
     /// Buscar un asset activo para la vista administrativa. El storage sigue
     /// siendo interno; la ruta solo se consume dentro del handler de preview.
     pub async fn find_admin_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Media>, sqlx::Error> {
-        sqlx::query_as::<_, Media>(&format!(
-            "SELECT {LIST_COLS} FROM media m \
+        sqlx::query_as::<_, Media>(
+            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state FROM media m \
              INNER JOIN resources r ON r.id = m.id \
              WHERE m.id = $1 \
                AND r.kind = 'media'::resource_kind \
                AND r.lifecycle = 'active'::lifecycle_state"
-        ))
+        )
         .bind(id)
         .fetch_optional(pool)
         .await
@@ -80,13 +77,13 @@ impl MediaRepository {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<Media>, sqlx::Error> {
-        let mut qb = QueryBuilder::new(format!(
-            "SELECT {LIST_COLS} FROM media m \
+        let mut qb = QueryBuilder::new(
+            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state FROM media m \
              INNER JOIN resources r ON r.id = m.id \
              WHERE r.lifecycle = 'active'::lifecycle_state \
                AND r.visibility = 'public'::visibility_state \
                AND m.asset_state = 'clean'::asset_processing_state"
-        ));
+        );
         if let Some(ft) = file_type {
             qb.push(" AND m.file_type = ").push_bind(ft);
         }
@@ -109,11 +106,11 @@ impl MediaRepository {
         limit: i64,
         offset: i64,
     ) -> Result<Vec<Media>, sqlx::Error> {
-        let mut qb = QueryBuilder::new(format!(
-            "SELECT {LIST_COLS} FROM media m \
+        let mut qb = QueryBuilder::new(
+            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state FROM media m \
              INNER JOIN resources r ON r.id = m.id \
              WHERE r.lifecycle = 'active'::lifecycle_state"
-        ));
+        );
         if let Some(ft) = file_type {
             qb.push(" AND m.file_type = ").push_bind(ft);
         }
@@ -134,12 +131,12 @@ impl MediaRepository {
 
     /// Listado de la papelera: envelope trashed (restauración).
     pub async fn list_trashed(pool: &PgPool) -> Result<Vec<Media>, sqlx::Error> {
-        sqlx::query_as::<_, Media>(&format!(
-            "SELECT {LIST_COLS} FROM media m \
+        sqlx::query_as::<_, Media>(
+            "SELECT m.id, m.article_id, m.file_path, m.file_type, m.file_size, m.alt_text, m.created_at, m.asset_state FROM media m \
              INNER JOIN resources r ON r.id = m.id \
              WHERE r.lifecycle = 'trashed'::lifecycle_state \
              ORDER BY m.created_at DESC"
-        ))
+        )
         .fetch_all(pool)
         .await
     }

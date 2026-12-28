@@ -13,9 +13,9 @@ const COLUMNS: &str = "user_id, theme, wallpaper, font, scale, revision, updated
 
 impl PreferencesRepository {
     pub async fn get(pool: &PgPool, user_id: Uuid) -> Result<Option<UserPreferences>, sqlx::Error> {
-        sqlx::query_as::<_, UserPreferences>(&format!(
-            "SELECT {COLUMNS} FROM user_preferences WHERE user_id = $1"
-        ))
+        sqlx::query_as::<_, UserPreferences>(
+            "SELECT user_id, theme, wallpaper, font, scale, revision, updated_at FROM user_preferences WHERE user_id = $1",
+        )
         .bind(user_id)
         .fetch_optional(pool)
         .await

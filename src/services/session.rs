@@ -57,6 +57,8 @@ impl SessionService {
         let csrf_hash = hash_token(&csrf_token);
 
         let expires_at = Utc::now() + Duration::hours(SESSION_DURATION_HOURS);
+        /* Formato legado combinado `token_hash:csrf_hash` (esquema previo a la columna csrf_hash). */
+        let token_legado = format!("{token_hash}:{csrf_hash}");
 
         /* Esquema nuevo: token_hash y csrf_hash separados. Pre-migracion la
          * columna csrf_hash no existe y se cae al formato legado combinado. */
@@ -77,13 +79,13 @@ impl SessionService {
                 "INSERT INTO auth_sessions (id, user_id, token_hash, expires_at, ip_address, user_agent) VALUES (gen_random_uuid(), $1, $2, $3, $4, $5) RETURNING id, user_id, expires_at, created_at, last_used_at, ip_address, user_agent",
             )
             .bind(user_id)
-            .bind(format!("{token_hash}:{csrf_hash}"))
+            .bind(token_legado)
             .bind(expires_at)
             .bind(ip_address)
             .bind(user_agent)
             .fetch_one(pool)
             .await
-            .map_err(|e| AppError::Internal(format!("Error creando sesión: {e}")))?,
+            .map_err(|e| interno("Error creando sesión", e))?,
         };
 
         Ok(SessionResult {
@@ -181,7 +183,7 @@ impl SessionService {
             .bind(session_id)
             .execute(pool)
             .await
-            .map_err(|e| AppError::Internal(format!("Error revocando sesión: {e}")))?;
+            .map_err(|e| interno("Error revocando sesión", e))?;
         Ok(())
     }
 
@@ -192,7 +194,7 @@ impl SessionService {
             .bind(&token_hash)
             .execute(pool)
             .await
-            .map_err(|e| AppError::Internal(format!("Error revocando sesión: {e}")))?;
+            .map_err(|e| interno("Error revocando sesión", e))?;
         Ok(())
     }
 
@@ -202,7 +204,7 @@ impl SessionService {
             .bind(user_id)
             .execute(pool)
             .await
-            .map_err(|e| AppError::Internal(format!("Error revocando sesiones: {e}")))?;
+            .map_err(|e| interno("Error revocando sesiones", e))?;
         Ok(())
     }
 
@@ -216,7 +218,7 @@ impl SessionService {
         .bind(user_id)
         .fetch_all(pool)
         .await
-        .map_err(|e| AppError::Internal(format!("Error listando sesiones: {e}")))?;
+        .map_err(|e| interno("Error listando sesiones", e))?;
 
         Ok(sessions)
     }
@@ -226,9 +228,14 @@ impl SessionService {
         let result = sqlx::query("DELETE FROM auth_sessions WHERE expires_at < NOW()")
             .execute(pool)
             .await
-            .map_err(|e| AppError::Internal(format!("Error limpiando sesiones: {e}")))?;
+            .map_err(|e| interno("Error limpiando sesiones", e))?;
         Ok(result.rows_affected())
     }
+}
+
+/// Envuelve un error de sqlx como `AppError::Internal` con su contexto.
+fn interno(contexto: &str, e: sqlx::Error) -> AppError {
+    AppError::Internal(format!("{contexto}: {e}"))
 }
 
 /// Genera un token opaco de 32 bytes (64 hex chars)
