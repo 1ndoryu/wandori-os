@@ -151,27 +151,4 @@
   cursor: pointer;
 }
 
-/* [028A-5] Etiqueta de estado en listados del admin (recurso agnóstico:
- * novedades, y reutilizable por otras listas). */
-.tag-estado {
-  display: inline-block;
-  padding: 0 var(--espacio-xs);
-  border: var(--sistema-borde);
-  font-size: var(--tamano-pequeno);
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
-.tag-estado--borrador {
-  opacity: 0.6;
-}
-
-.tag-estado--published {
-  font-weight: var(--peso-medio);
-}
-
-.tag-estado--archivado {
-  opacity: 0.4;
-}
-
 } /* @layer components */

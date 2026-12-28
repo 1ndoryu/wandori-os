@@ -151,6 +151,8 @@
 
 .icon-editor-rejilla {
   display: grid;
+  /* Columnas según la variante (16 o 24): icon-editor.ts fija --lado. */
+  grid-template-columns: repeat(var(--lado), 14px);
   gap: 1px;
   padding: 1px;
   border: 1px solid var(--color-borde);

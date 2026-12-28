@@ -69,7 +69,7 @@ export function renderIconEditor(): { element: HTMLElement } {
 
   function pintarRejilla(): void {
     rejilla.replaceChildren();
-    rejilla.style.gridTemplateColumns = `repeat(${lado()}, 14px)`;
+    rejilla.style.setProperty('--lado', String(lado()));
     celdas.forEach((fila, y) => {
       fila.forEach((caracter, x) => {
         const celda = createEl('button', {

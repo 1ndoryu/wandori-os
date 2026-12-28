@@ -15,6 +15,7 @@
  * esto es solo para ver cómo queda antes de comprarla; NO publicar ni usar
  * en producción sin licencia. */
 @font-face {
+  /* sentinela-ok(css-valor-hardcoded): @font-face exige el nombre literal de la familia; el uso va por --fuente-sistema. */
   font-family: 'Dosage Grotesk';
   src: url('/fonts/Dosage-Grotesk.woff2') format('woff2');
   font-weight: 400;
@@ -34,6 +35,7 @@
 }
 
 @font-face {
+  /* sentinela-ok(css-valor-hardcoded): @font-face exige el nombre literal de la familia; el uso va por --fuente-sistema. */
   font-family: 'MEK Sans';
   src: url('/fonts/MEKSans-Regular.woff2') format('woff2'),
     url('/fonts/MEKSans-Regular.ttf') format('truetype');
@@ -109,6 +111,8 @@
   --sistema-superficie: var(--sistema-fondo);
   --sistema-texto: var(--color-seleccion);
   --fuente-sistema: 'Dosage Grotesk', 'MEK Sans', 'JetBrains Mono', ui-monospace, sans-serif;
+  /* [V63] Monoespaciada del código en línea (base.css `code`): SF Mono / Fira Code con respaldo genérico. */
+  --fuente-mono: 'SF Mono', 'Fira Code', monospace;
   /* Las medidas y la fuente del estilo VST viven en styles/vst/tokens.css. */
   --fuente-sistema-pixel: var(--fuente-texto);
   --sistema-texto-tamano: var(--redes-size);

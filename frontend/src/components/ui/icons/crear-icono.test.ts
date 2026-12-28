@@ -18,11 +18,13 @@ describe('crearIcono', () => {
     const carpeta = crearIcono(Folder, 16);
     expect(carpeta.querySelectorAll('rect').length).toBeGreaterThan(0);
     expect(carpeta.style.strokeWidth).toBe('');
+    expect(carpeta.classList.contains('icono-respaldo')).toBe(false);
     /* Task ya tiene datos Mac 1-Bit (task.ts); Pulso sigue siendo solo Lucide. */
     expect(crearIcono(Task, 16).querySelectorAll('rect').length).toBeGreaterThan(0);
     const app = crearIcono(Pulso, 16);
     expect(app.querySelectorAll('rect').length).toBe(0);
-    expect(app.style.strokeWidth).toBe('1.5');
+    expect(app.style.strokeWidth).toBe('');
+    expect(app.classList.contains('icono-respaldo')).toBe(true);
   });
 
   it('mac1bit: por encima de 24px manda la variante v24 y el respaldo no cambia el trazo', () => {

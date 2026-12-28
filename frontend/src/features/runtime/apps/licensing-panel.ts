@@ -237,22 +237,15 @@ function cargarStripeJs(): Promise<void> {
 
 /** Modal de pago corto tipo Nakomi: Payment Element dentro de una tarjeta centrada (480 px, alto de pantalla, scroll interior); clic fuera de la tarjeta o Escape lo cierra. Al completarse se desmonta el elemento, se quita el montaje y se refresca el panel; el webhook activa la suscripción. */
 export async function abrirCheckoutEmbebido(alCompletar?: () => void): Promise<void> {
-  const montaje = createEl('div');
-  montaje.style.cssText =
-    'position:fixed;inset:0;z-index:3000;background:rgba(20,16,12,0.55);display:flex;justify-content:center;align-items:center;padding:20px;box-sizing:border-box;';
-  const ancla = createEl('div');
-  ancla.style.cssText =
-    'width:min(480px,100%);max-height:calc(100vh - 40px);overflow-y:auto;background:#ffffff;color:#111111;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,0.45);padding:20px;box-sizing:border-box;';
-  const tituloPago = createEl('p', { textContent: 'Suscripción Wandori — 10 $/mes' });
-  tituloPago.style.cssText = 'font-weight:700;font-size:18px;margin:0 0 14px;';
+  const montaje = createEl('div', { className: 'checkout-embebido' });
+  const ancla = createEl('div', { className: 'checkout-embebido__tarjeta' });
+  const tituloPago = createEl('p', { className: 'checkout-embebido__titulo', textContent: 'Suscripción Wandori — 10 $/mes' });
   const aviso = createEl('p', { className: 'account-app__message', textContent: 'preparando el pago…' });
   const montajePago = createEl('div');
-  const errorPago = createEl('p', { className: 'account-app__message', role: 'alert' });
+  const errorPago = createEl('p', { className: 'account-app__message checkout-embebido__error', role: 'alert' });
   errorPago.hidden = true;
-  errorPago.style.cssText = 'color:#b3261e;margin:12px 0 0;';
-  const botonPagar = createEl('button', { type: 'button', className: 'boton', textContent: 'Pagar ahora' });
+  const botonPagar = createEl('button', { type: 'button', className: 'boton checkout-embebido__pagar', textContent: 'Pagar ahora' });
   botonPagar.disabled = true;
-  botonPagar.style.cssText = 'width:100%;margin-top:14px;';
   ancla.append(tituloPago, aviso, montajePago, errorPago, botonPagar);
   montaje.append(ancla);
   document.body.append(montaje);

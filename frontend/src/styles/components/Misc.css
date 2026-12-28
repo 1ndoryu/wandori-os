@@ -11,12 +11,11 @@
 .gap-md { gap: var(--espacio-md); }
 .gap-lg { gap: var(--espacio-lg); }
 .mt-sm { margin-top: var(--espacio-sm); }
-.mt-lg { margin-top: var(--espacio-lg); }
-.mb-sm { margin-bottom: var(--espacio-sm); }
-.mb-md { margin-bottom: var(--espacio-md); }
 .ml-sm { margin-left: var(--espacio-sm); }
 
-.border-bottom { border-bottom: var(--borde); }
+/* [V63] Respaldo Lucide en modo Mac 1-Bit: iguala el trazo (1.5) al píxel del
+ * conjunto en tamaños v16 (crear-icono.ts). */
+.icono-respaldo { stroke-width: 1.5; }
 
 /* === FASE-FINAL cero-deuda: reemplazos de style.* verificados ===
  * .fuera-pantalla: truco de portapapeles (textarea temporal invisible para

@@ -35,21 +35,6 @@
   padding: var(--espacio-lg);
 }
 
-/* [028A-5] Acciones y feedback dentro del cuerpo de un modal (patrón común
- * del sistema: fila de botones + línea de estado). */
-.modal-acciones {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--espacio-md);
-}
-
-.modal-feedback {
-  margin: 0;
-  min-height: 1.25em;
-  font-size: var(--tamano-pequeno);
-  color: var(--sistema-texto-secundario);
-}
-
 /* === CONFIRMACIÓN === */
 .confirm-overlay {
   position: fixed;

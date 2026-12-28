@@ -1,12 +1,16 @@
 .terminal-linux {
+  /* Paleta fija de la consola (xterm.js): blanca con texto negro en cualquier
+   * tema; los tokens locales evitan literales repetidos en las reglas. */
+  --terminal-fondo: #ffffff;
+  --terminal-texto: #000000;
   position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: #ffffff;
-  color: #000000;
+  background: var(--terminal-fondo);
+  color: var(--terminal-texto);
 }
 
 /* Sin franja de estado: la barra de arriba fuera (el boton va flotante). */
@@ -26,6 +30,7 @@
   padding: 8px;
 }
 
+/* sentinela-ok(css-clase-huerfana): clase que xterm.js pone en tiempo de ejecución; el CSS la estiliza. */
 .terminal-linux__pantalla .xterm {
   height: 100%;
   box-sizing: border-box;
@@ -33,24 +38,28 @@
 
 /* Un solo scroll visual: el interior del xterm sigue respondiendo a la
  * rueda, pero su barra no se pinta (la ventana del OS tampoco desplaza). */
+/* sentinela-ok(css-clase-huerfana): xterm-viewport la crea xterm.js en tiempo de ejecución. */
 .terminal-linux__pantalla .xterm-viewport {
   scrollbar-width: none;
   /* La CSS de xterm pinta este fondo negro: en el hueco bajo las filas se
    * veria una raya negra al final de la consola. */
-  background: #ffffff;
+  background: var(--terminal-fondo);
 }
 
 .terminal-linux__pantalla .xterm-scrollable-element,
+/* sentinela-ok(css-clase-huerfana): xterm-screen la crea xterm.js en tiempo de ejecución. */
 .terminal-linux__pantalla .xterm-screen {
-  background: #ffffff;
+  background: var(--terminal-fondo);
 }
 
+/* sentinela-ok(css-clase-huerfana): xterm-viewport la crea xterm.js en tiempo de ejecución. */
 .terminal-linux__pantalla .xterm-viewport::-webkit-scrollbar {
   display: none;
 }
 
 /* El xterm pinta ademas su scrollbar tipo VSCode (visible vertical): fuera,
  * la rueda sigue desplazando el historial. */
+/* sentinela-ok(css-clase-huerfana): xterm-scrollable-element y scrollbar los crea xterm.js en tiempo de ejecución. */
 .terminal-linux__pantalla .xterm-scrollable-element > .scrollbar {
   display: none !important;
 }
@@ -58,6 +67,6 @@
 
 .terminal-linux__aviso {
   padding: 16px;
-  font-size: 14px;
+  font-size: calc(var(--tamano-texto) + 1px);
   line-height: 1.5;
 }

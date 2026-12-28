@@ -162,6 +162,7 @@
 
 .desktop-window__body::-webkit-scrollbar-thumb {
   /* Separado 1px del borde (antes 2px) y semitransparente; opaco al hover. */
+  /* sentinela-ok(css-valor-hardcoded): color-mix de un token con transparent; no hay color literal. */
   background: color-mix(in srgb, var(--sistema-texto) 65%, transparent);
   border: 1px solid transparent;
   background-clip: padding-box;

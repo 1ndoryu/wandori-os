@@ -56,7 +56,7 @@ em {
 }
 
 code {
-  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-family: var(--fuente-mono);
   font-size: var(--tamano-pequeno);
   padding: 1px 4px;
   border: var(--borde);

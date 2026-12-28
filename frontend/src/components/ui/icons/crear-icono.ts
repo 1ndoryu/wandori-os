@@ -113,7 +113,7 @@ export function crearIcono(icono: IconNode, tamano = 24): SVGElement {
      * conjunto (1 unidad sobre 16); en los tamaños v16 se iguala el peso a
      * 1.5 para que carpeta e iconos de app pesen igual en pantalla. */
     const respaldo = createElement(icono, tamano === 24 ? undefined : { width: tamano, height: tamano });
-    if (tamano <= 24) respaldo.style.strokeWidth = '1.5';
+    if (tamano <= 24) respaldo.classList.add('icono-respaldo');
     return respaldo;
   }
   return createElement(icono, tamano === 24 ? undefined : { width: tamano, height: tamano });
