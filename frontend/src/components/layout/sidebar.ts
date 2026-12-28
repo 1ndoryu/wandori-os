@@ -14,26 +14,19 @@ import { crearIcono } from '../ui/icons/crear-icono';
 import { navigate, getCurrentPath, onNavigate } from '../../router';
 import { localeStore, setLocale, type Locale } from '../../features/i18n/locale-store';
 import { themeStore, type ThemeMode } from '../../features/runtime/sync/theme-store';
-import { translate, type UiTextKey } from '../../features/i18n/dictionary';
+import { translate } from '../../features/i18n/dictionary';
 import { siteConfig } from '../../store';
-import { sidebarBioText } from '../../features/about/about-content';
 import { subscribeArticleEditorSaved } from '../../features/runtime/events/article-editor-events';
-import { estadoApp, suscribirVisibilidad } from '../../features/visibility/store';
+import { suscribirVisibilidad } from '../../features/visibility/store';
+import { modoVisibilidadAsideActivo } from './sidebar-visibility';
+import { CONTENIDO_VACIO, cargarContenidoAside } from './sidebar-content';
 import {
-  appsVisiblesEnMenu,
-  crearBotonTodosVst,
-  decorarAside,
-  estadoAside,
-  modoVisibilidadAsideActivo,
-} from './sidebar-visibility';
-import {
-  CONTENIDO_VACIO,
-  cargarContenidoAside,
-  type ContenidoAside,
-  type ElementoAside,
-} from './sidebar-content';
-
-const TOPE_LISTA = 6;
+  actualizarBio,
+  renderizarSidebar,
+  type EstadoSidebar,
+  type GrupoId,
+  type ListaId,
+} from './sidebar-render';
 
 /** Modos del selector de tema del pie (los mismos que el panel de Cuenta). */
 const TEMAS_SELECTOR: readonly (readonly [ThemeMode, string])[] = [
@@ -48,9 +41,6 @@ const IDIOMAS_SELECTOR: readonly (readonly [Locale, string])[] = [
   ['es', 'Español'],
   ['en', 'English'],
 ];
-
-type ListaId = 'vsts' | 'proyectos' | 'arte' | 'articulos';
-type GrupoId = 'music' | 'programming' | 'art' | 'blog';
 
 /** Posiciona un menu del pie como los desplegables del OS: fixed sobre el
  * viewport (el aside tiene overflow hidden y recortaria un absolute),
@@ -190,314 +180,51 @@ function crearSelectorIdioma(): HTMLElement {
   return wrap;
 }
 
-function esActivo(path: string, destino: string): boolean {
-  return destino !== '' && (path === destino || (destino !== '/' && path.startsWith(destino)));
-}
-
-export function createSidebar(): HTMLElement {
-  const sidebar = createEl('aside', { className: 'sidebar' });
-
-  /* Separador superior fijo (34px, fuera del scroll): nombre de la página.
-   * El border-right del aside lo despega de la barra del escritorio. */
-  const cabecera = createEl('div', { className: 'sidebar-cabecera' });
-  const marca = createEl('a', { href: '/', className: 'sidebar-marca', textContent: 'wandori.us' });
-  marca.addEventListener('click', (e) => {
-    e.preventDefault();
-    navigate('/');
-  });
-  cabecera.appendChild(marca);
-
-  const scroll = createEl('div', { className: 'sidebar-scroll' });
-  const bio = createEl('p', { className: 'sidebar-bio' });
-  const nav = createEl('nav', { className: 'sidebar-nav' });
-
-  /* Herramientas sobre el árbol (persistentes: no se recrean al
-   * re-renderizar, para no perder el foco ni el texto del buscador):
-   * contraer todo, expandir todo y buscar. */
-  const herramientas = createEl('div', { className: 'sidebar-herramientas' });
-  const botonContraer = createEl('button', { type: 'button', className: 'sidebar-herramienta' });
-  botonContraer.appendChild(crearIcono(ChevronsDownUp, 16));
-  const botonExpandir = createEl('button', { type: 'button', className: 'sidebar-herramienta' });
-  botonExpandir.appendChild(crearIcono(ChevronsUpDown, 16));
-  const botonBuscar = createEl('button', { type: 'button', className: 'sidebar-herramienta' });
-  botonBuscar.appendChild(crearIcono(Search, 16));
-  herramientas.append(botonContraer, botonExpandir, botonBuscar);
-
-  const buscador = createEl('div', { className: 'sidebar-buscador' });
-  buscador.hidden = true;
-  const campoBusqueda = createEl('input', { type: 'search', className: 'sidebar-buscador-campo' });
-  buscador.appendChild(campoBusqueda);
-  scroll.append(bio, herramientas, buscador, nav);
-
-  /* Estado local del aside: sobrevive a los re-renderizados por ruta/idioma. */
-  let contenido: ContenidoAside = CONTENIDO_VACIO;
-  const gruposCerrados = new Set<GrupoId>();
-  const listasExpandidas = new Set<ListaId>();
+/* Herramientas sobre el árbol (persistentes: no se recrean al
+ * re-renderizar, para no perder el foco ni el texto del buscador):
+ * contraer todo, expandir todo y buscar. */
+function conectarHerramientas(estado: EstadoSidebar, buscador: HTMLElement): void {
   const TODOS_LOS_GRUPOS: readonly GrupoId[] = ['music', 'programming', 'art', 'blog'];
-  let busqueda = '';
+  estado.botonContraer.addEventListener('click', () => {
+    for (const grupo of TODOS_LOS_GRUPOS) estado.gruposCerrados.add(grupo);
+    renderizarSidebar(estado, getCurrentPath());
+  });
+  estado.botonExpandir.addEventListener('click', () => {
+    estado.gruposCerrados.clear();
+    renderizarSidebar(estado, getCurrentPath());
+  });
   let buscadorVisible = false;
-
-  function enlace(destino: string, texto: string, path: string): HTMLAnchorElement {
-    const a = createEl('a', { href: destino, className: 'sidebar-nav-link', textContent: texto });
-    if (esActivo(path, destino)) a.classList.add('activo');
-    a.addEventListener('click', (e) => {
-      e.preventDefault();
-      navigate(destino);
-    });
-    return a;
-  }
-
-  /* Ítem inerte (archivo de música): botón sin acción hasta que el
-   * reproductor real viva fuera del aside. */
-  function accion(texto: string): HTMLButtonElement {
-    return createEl('button', {
-      type: 'button',
-      className: 'sidebar-nav-link sidebar-accion',
-      textContent: texto,
-    });
-  }
-
-  /* Lista con tope de 6: pasado el tope, botón final que expande
-   * (o recoge). El estado expandido es independiente por lista. */
-  function agregarLista(
-    contenedor: HTMLElement,
-    id: ListaId,
-    elementos: readonly ElementoAside[],
-    crearItem: (elemento: ElementoAside) => HTMLElement,
-  ): void {
-    /* Con búsqueda activa, la lista se filtra por título (sin aplicar
-     * aún el tope: el «Ver más» sigue decidiendo sobre lo filtrado). */
-    const consulta = busqueda.trim().toLowerCase();
-    const filtrados = consulta === ''
-      ? elementos
-      : elementos.filter((elemento) => elemento.titulo.toLowerCase().includes(consulta));
-    const expandida = listasExpandidas.has(id);
-    const visibles = expandida ? filtrados : filtrados.slice(0, TOPE_LISTA);
-    for (const elemento of visibles) contenedor.appendChild(crearItem(elemento));
-    if (filtrados.length > TOPE_LISTA) {
-      const resto = filtrados.length - TOPE_LISTA;
-      const boton = createEl('button', {
-        type: 'button',
-        className: 'sidebar-ver-mas',
-        textContent: expandida ? translate('common.showLess') : translate('common.showMore') + ' (+' + resto + ')',
-      });
-      boton.addEventListener('click', () => {
-        if (expandida) listasExpandidas.delete(id);
-        else listasExpandidas.add(id);
-        renderizar(getCurrentPath());
-      });
-      contenedor.appendChild(boton);
-    }
-  }
-
-  /* Abre una app registrada (p. ej. Réplica embebida) igual que el menú Aplicaciones:
-   * importación diferida para no arrastrar el adapter al bundle inicial del aside. */
-  function abrirApp(appId: string, params?: Record<string, string>): void {
-    void import('../../features/runtime/session/route-app-adapter')
-      .then((adapter) => adapter.openAppWindow(appId, params))
-      .catch((error: unknown) => { console.error('[aside] no se pudo abrir la aplicación', error); });
-  }
-
-  /* Sin icono junto al título (2026-12-25): el árbol se lee solo con
-   * texto, alineado con el resto de ítems, como la referencia. */
-  function crearItemApp(titulo: string, alAbrir: () => void, app?: { id: string; requires: string }): HTMLButtonElement {
-    const boton = createEl('button', { type: 'button', className: 'sidebar-nav-link sidebar-accion sidebar-app' });
-    boton.append(createEl('span', { textContent: titulo }));
-    boton.addEventListener('click', alAbrir);
-    if (app && modoVisibilidadAsideActivo()) {
-      decorarAside(boton, 'app', app.id, estadoApp(app), titulo);
-    }
-    return boton;
-  }
-
-  function crearGrupo(
-    id: GrupoId,
-    claveTitulo: UiTextKey,
-    construir: (cuerpo: HTMLElement) => void,
-    asideKey?: string,
-  ): HTMLElement {
-    /* Buscando, todo se muestra abierto para no esconder coincidencias. */
-    const cerrado = busqueda.trim() === '' ? gruposCerrados.has(id) : false;
-    const grupo = createEl('div', { className: 'sidebar-grupo' });
-    const cabeceraGrupo = createEl('button', {
-      type: 'button',
-      className: 'sidebar-categoria',
-      'aria-expanded': cerrado ? 'false' : 'true',
-    });
-    /* El signo va en su propio span para pintarlo del color principal;
-     * el textContent del botón sigue siendo «[–] Título». */
-    cabeceraGrupo.append(
-      createEl('span', { className: 'sidebar-categoria-signo', textContent: cerrado ? '[+]' : '[–]' }),
-      document.createTextNode(' ' + translate(claveTitulo)),
-    );
-    cabeceraGrupo.addEventListener('click', () => {
-      if (busqueda.trim() !== '') {
-        busqueda = '';
-        campoBusqueda.value = '';
-      } else if (cerrado) gruposCerrados.delete(id);
-      else gruposCerrados.add(id);
-      renderizar(getCurrentPath());
-    });
-    const cuerpo = createEl('div', { className: 'sidebar-grupo-cuerpo' });
-    if (cerrado) cuerpo.hidden = true;
-    construir(cuerpo);
-    if (asideKey && modoVisibilidadAsideActivo()) {
-      const estado = estadoAside(asideKey);
-      if (estado !== 'oculto') {
-        decorarAside(cabeceraGrupo, 'aside', asideKey, estado, translate(claveTitulo));
-      }
-    }
-    grupo.append(cabeceraGrupo, cuerpo);
-    return grupo;
-  }
-
-  botonContraer.addEventListener('click', () => {
-    for (const grupo of TODOS_LOS_GRUPOS) gruposCerrados.add(grupo);
-    renderizar(getCurrentPath());
-  });
-  botonExpandir.addEventListener('click', () => {
-    gruposCerrados.clear();
-    renderizar(getCurrentPath());
-  });
-  botonBuscar.addEventListener('click', () => {
+  estado.botonBuscar.addEventListener('click', () => {
     buscadorVisible = !buscadorVisible;
     buscador.hidden = !buscadorVisible;
     if (!buscadorVisible) {
-      busqueda = '';
-      campoBusqueda.value = '';
+      estado.busqueda = '';
+      estado.campoBusqueda.value = '';
     }
-    renderizar(getCurrentPath());
-    if (buscadorVisible) campoBusqueda.focus();
+    renderizarSidebar(estado, getCurrentPath());
+    if (buscadorVisible) estado.campoBusqueda.focus();
   });
-  campoBusqueda.addEventListener('input', () => {
-    busqueda = campoBusqueda.value;
-    renderizar(getCurrentPath());
+  estado.campoBusqueda.addEventListener('input', () => {
+    estado.busqueda = estado.campoBusqueda.value;
+    renderizarSidebar(estado, getCurrentPath());
   });
+}
 
-  /* La bio del aside sale del about configurado (primer bloque) o del texto i18n. */
-  function actualizarBio(): void {
-    bio.textContent = sidebarBioText(siteConfig.get().aboutContent);
-  }
-  siteConfig.subscribeSimple(actualizarBio);
-
-  function renderizar(path: string): void {
-    actualizarBio();
-    /* Rótulos de las herramientas en el idioma activo. */
-    for (const [boton, clave] of [
-      [botonContraer, 'sidebar.collapseAll'],
-      [botonExpandir, 'sidebar.expandAll'],
-      [botonBuscar, 'sidebar.search'],
-    ] as const) {
-      boton.setAttribute('aria-label', translate(clave));
-      boton.title = translate(clave);
-    }
-    campoBusqueda.placeholder = translate('sidebar.searchPlaceholder');
-    campoBusqueda.setAttribute('aria-label', translate('sidebar.search'));
-
-    /* Apps del menú Aplicaciones repartidas por categoría: los VST en Música;
-     * una app declarada en programming (task) no se lista entre los VST. */
-    const anadirAppsDeMenu = (cuerpo: HTMLElement, grupo: 'music' | 'programming') => {
-      for (const app of appsVisiblesEnMenu(grupo, busqueda)) {
-        cuerpo.appendChild(crearItemApp(app.title, () => abrirApp(app.id), { id: app.id, requires: app.requires }));
-      }
-    };
-
-    const estadoGrupoMusic = estadoAside('grupo-music');
-    const grupoMusic = estadoGrupoMusic === 'oculto' ? null : crearGrupo('music', 'cat.music', (cuerpo) => {
-      /* «Todos los VST» abre el Navegador en la página wandori.us/vst: la
-       * portada 3D con los instrumentos y sus descargas. Réplica y los
-       * productos viven sueltos en esta categoría, sin subgrupo propio. */
-      const todos = crearBotonTodosVst(translate('vst.all'), () => abrirApp('navegador'));
-      if (todos) cuerpo.appendChild(todos);
-      anadirAppsDeMenu(cuerpo, 'music');
-      agregarLista(cuerpo, 'vsts', contenido.vsts, (elemento) => {
-        const el = enlace(elemento.destino || '/store', elemento.titulo, path);
-        decorarAside(el, elemento.kind ?? 'product', elemento.refKey ?? elemento.id, elemento.estado ?? 'publico', elemento.titulo);
-        return el;
-      });
-    }, 'grupo-music');
-
-    const estadoGrupoProg = estadoAside('grupo-programming');
-    const grupoProgramacion = estadoGrupoProg === 'oculto' ? null : crearGrupo('programming', 'cat.programming', (cuerpo) => {
-      /* task no es un VST: es una app de productividad y vive en esta categoría. */
-      anadirAppsDeMenu(cuerpo, 'programming');
-      agregarLista(cuerpo, 'proyectos', contenido.proyectos, (elemento) => {
-        const el = enlace(elemento.destino || '/projects', elemento.titulo, path);
-        decorarAside(el, elemento.kind ?? 'project', elemento.refKey ?? elemento.id, elemento.estado ?? 'publico', elemento.titulo);
-        return el;
-      });
-    }, 'grupo-programming');
-
-    const estadoGrupoArt = estadoAside('grupo-art');
-    const grupoArte = estadoGrupoArt === 'oculto' ? null : crearGrupo('art', 'cat.art', (cuerpo) => {
-      cuerpo.appendChild(accion(translate('music.all')));
-      /* Arte es UNA categoría con un solo tope de 6: los archivos de
-       * música e imagen comparten lista, sin rótulo intermedio. */
-      agregarLista(cuerpo, 'arte', contenido.arte, (elemento) => {
-        const el = elemento.destino
-          ? enlace(elemento.destino, elemento.titulo, path)
-          : accion(elemento.titulo);
-        decorarAside(el, elemento.kind ?? 'media', elemento.refKey ?? elemento.id, elemento.estado ?? 'publico', elemento.titulo);
-        return el;
-      });
-    }, 'grupo-art');
-
-    /* Blog: los archivos de texto (artículos) bajo Arte. */
-    const estadoGrupoBlog = estadoAside('grupo-blog');
-    const grupoBlog = estadoGrupoBlog === 'oculto' ? null : crearGrupo('blog', 'cat.blog', (cuerpo) => {
-      agregarLista(cuerpo, 'articulos', contenido.articulos, (elemento) => {
-        const el = enlace(elemento.destino, elemento.titulo, path);
-        decorarAside(el, elemento.kind ?? 'article', elemento.refKey ?? elemento.id, elemento.estado ?? 'publico', elemento.titulo);
-        return el;
-      });
-    }, 'grupo-blog');
-
-    const nodosNav: HTMLElement[] = [];
-    if (grupoMusic) nodosNav.push(grupoMusic);
-    if (grupoProgramacion) nodosNav.push(grupoProgramacion);
-    if (grupoArte) nodosNav.push(grupoArte);
-    if (grupoBlog) nodosNav.push(grupoBlog);
-
-    const estadoTienda = estadoAside('tienda');
-    if (estadoTienda !== 'oculto') {
-      const linkTienda = enlace('/store', translate('nav.market'), path);
-      decorarAside(linkTienda, 'aside', 'tienda', estadoTienda, translate('nav.market'));
-      nodosNav.push(linkTienda);
-    }
-    const estadoAbout = estadoAside('about');
-    if (estadoAbout !== 'oculto') {
-      const linkAbout = enlace('/about', translate('nav.about'), path);
-      decorarAside(linkAbout, 'aside', 'about', estadoAbout, translate('nav.about'));
-      nodosNav.push(linkAbout);
-    }
-    const estadoCorreo = estadoAside('correo');
-    if (estadoCorreo !== 'oculto') {
-      const correo = createEl('a', {
-        href: 'mailto:work@wandori.os',
-        className: 'sidebar-nav-link',
-        textContent: translate('nav.workInquiries'),
-      });
-      decorarAside(correo, 'aside', 'correo', estadoCorreo, translate('nav.workInquiries'));
-      nodosNav.push(correo);
-    }
-    nav.replaceChildren(...nodosNav);
-  }
-
-  renderizar(getCurrentPath());
-  /* Contenido real: al resolver, se re-renderiza con lo ya publicado
-   * (si una fuente falla, su lista queda vacía). Las respuestas viejas se
-   * descartan si llega otra recarga antes. */
+/* Contenido real: al resolver, se re-renderiza con lo ya publicado
+ * (si una fuente falla, su lista queda vacía). Las respuestas viejas se
+ * descartan si llega otra recarga antes. */
+function conectarRecarga(estado: EstadoSidebar, sidebar: HTMLElement): void {
   let recargaSeq = 0;
   function recargarContenido(): void {
     const seq = ++recargaSeq;
     void cargarContenidoAside(modoVisibilidadAsideActivo())
       .then((cargado) => {
         if (seq !== recargaSeq) return;
-        contenido = cargado;
-        renderizar(getCurrentPath());
+        estado.contenido = cargado;
+        renderizarSidebar(estado, getCurrentPath());
       })
       .catch(() => {
-        if (seq === recargaSeq) renderizar(getCurrentPath());
+        if (seq === recargaSeq) renderizarSidebar(estado, getCurrentPath());
       });
   }
   recargarContenido();
@@ -518,10 +245,60 @@ export function createSidebar(): HTMLElement {
     }
     recargarContenido();
   });
-  onNavigate((path) => renderizar(path));
+}
+
+export function createSidebar(): HTMLElement {
+  const sidebar = createEl('aside', { className: 'sidebar' });
+
+  /* Separador superior fijo (34px, fuera del scroll): nombre de la página.
+   * El border-right del aside lo despega de la barra del escritorio. */
+  const cabecera = createEl('div', { className: 'sidebar-cabecera' });
+  const marca = createEl('a', { href: '/', className: 'sidebar-marca', textContent: 'wandori.us' });
+  marca.addEventListener('click', (e) => {
+    e.preventDefault();
+    navigate('/');
+  });
+  cabecera.appendChild(marca);
+
+  const scroll = createEl('div', { className: 'sidebar-scroll' });
+  const bio = createEl('p', { className: 'sidebar-bio' });
+  const nav = createEl('nav', { className: 'sidebar-nav' });
+
+  const herramientas = createEl('div', { className: 'sidebar-herramientas' });
+  const botonContraer = createEl('button', { type: 'button', className: 'sidebar-herramienta' });
+  botonContraer.appendChild(crearIcono(ChevronsDownUp, 16));
+  const botonExpandir = createEl('button', { type: 'button', className: 'sidebar-herramienta' });
+  botonExpandir.appendChild(crearIcono(ChevronsUpDown, 16));
+  const botonBuscar = createEl('button', { type: 'button', className: 'sidebar-herramienta' });
+  botonBuscar.appendChild(crearIcono(Search, 16));
+  herramientas.append(botonContraer, botonExpandir, botonBuscar);
+
+  const buscador = createEl('div', { className: 'sidebar-buscador' });
+  buscador.hidden = true;
+  const campoBusqueda = createEl('input', { type: 'search', className: 'sidebar-buscador-campo' });
+  buscador.appendChild(campoBusqueda);
+  scroll.append(bio, herramientas, buscador, nav);
+
+  const estado: EstadoSidebar = {
+    contenido: CONTENIDO_VACIO,
+    gruposCerrados: new Set<GrupoId>(),
+    listasExpandidas: new Set<ListaId>(),
+    busqueda: '',
+    bio,
+    nav,
+    campoBusqueda,
+    botonContraer,
+    botonExpandir,
+    botonBuscar,
+  };
+  conectarHerramientas(estado, buscador);
+  siteConfig.subscribeSimple(() => actualizarBio(estado));
+  renderizarSidebar(estado, getCurrentPath());
+  conectarRecarga(estado, sidebar);
+  onNavigate((path) => renderizarSidebar(estado, path));
   /* El toggle de idioma vivirá fuera del aside: al cambiar el store, el
    * aside se re-renderiza con los textos del nuevo locale. */
-  localeStore.subscribeSimple(() => renderizar(getCurrentPath()));
+  localeStore.subscribeSimple(() => renderizarSidebar(estado, getCurrentPath()));
 
   /* Pie fijo a la altura de la barra de tareas: selector de tema. Cambiarlo
    * va por themeStore (source 'user'), que sincroniza la preferencia de cuenta. */

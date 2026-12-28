@@ -44,158 +44,200 @@ function crearCeldaRejilla(
   return celda;
 }
 
-export function renderIconEditor(): { element: HTMLElement } {
-  asegurarDefaultsGuardados();
+/* Botones solo icono junto al lienzo (2026-12-25): el título va en
+ * title/aria-label, como el resto de botones-icono del OS. */
+function crearBotonIcono(icono: Parameters<typeof crearIcono>[0], titulo: string): HTMLButtonElement {
+  const boton = createEl('button', { type: 'button', className: 'icon-editor-boton-icono', 'aria-label': titulo, title: titulo });
+  boton.appendChild(crearIcono(icono, 16));
+  return boton;
+}
 
-  let seleccionado = 'Folder';
-  let variante: VarianteIcono = 'v16';
-  let celdas: string[][] = [];
+interface BotonesIconEditor {
+  guardar: HTMLButtonElement;
+  restablecer: HTMLButtonElement;
+  todos: HTMLButtonElement;
+  arriba: HTMLButtonElement;
+  abajo: HTMLButtonElement;
+  izquierda: HTMLButtonElement;
+  derecha: HTMLButtonElement;
+}
 
-  const buscador = createEl('input', { type: 'search', className: 'icon-editor-buscador', placeholder: 'Buscar icono…' });
-  const lista = createEl('div', { className: 'icon-editor-lista' });
-  const nombre = createEl('div', { className: 'icon-editor-nombre' });
-  const estado = createEl('span', { className: 'icon-editor-estado' });
-  const boton16 = createEl('button', { type: 'button', className: 'icon-editor-boton', textContent: '16' });
-  const boton24 = createEl('button', { type: 'button', className: 'icon-editor-boton', textContent: '24' });
-  const vista = createEl('div', { className: 'icon-editor-vista' });
-  const rejilla = createEl('div', { className: 'icon-editor-rejilla' });
-  /* Botones solo icono junto al lienzo (2026-12-25): el título va en
-   * title/aria-label, como el resto de botones-icono del OS. */
-  const botonIcono = (icono: Parameters<typeof crearIcono>[0], titulo: string): HTMLButtonElement => {
-    const boton = createEl('button', { type: 'button', className: 'icon-editor-boton-icono', 'aria-label': titulo, title: titulo });
-    boton.appendChild(crearIcono(icono, 16));
-    return boton;
+function crearBotonesIconEditor(): BotonesIconEditor {
+  return {
+    guardar: crearBotonIcono(Save, 'Guardar'),
+    restablecer: crearBotonIcono(Undo2, 'Restablecer este icono'),
+    todos: crearBotonIcono(Trash2, 'Restablecer todos los iconos'),
+    arriba: crearBotonIcono(ArrowUp, 'Mover píxeles arriba'),
+    abajo: crearBotonIcono(ArrowDown, 'Mover píxeles abajo'),
+    izquierda: crearBotonIcono(ArrowLeft, 'Mover píxeles a la izquierda'),
+    derecha: crearBotonIcono(ArrowRight, 'Mover píxeles a la derecha'),
   };
-  const botonGuardar = botonIcono(Save, 'Guardar');
-  const botonRestablecer = botonIcono(Undo2, 'Restablecer este icono');
-  const botonTodos = botonIcono(Trash2, 'Restablecer todos los iconos');
-  const botonArriba = botonIcono(ArrowUp, 'Mover píxeles arriba');
-  const botonAbajo = botonIcono(ArrowDown, 'Mover píxeles abajo');
-  const botonIzquierda = botonIcono(ArrowLeft, 'Mover píxeles a la izquierda');
-  const botonDerecha = botonIcono(ArrowRight, 'Mover píxeles a la derecha');
+}
 
-  const lado = (): number => (variante === 'v16' ? 16 : 24);
-  const filas = (): string[] => celdas.map((fila) => fila.join(''));
+/** Lo que comparten el estado y el pintado del editor. */
+interface EditorIconos {
+  seleccionado: string;
+  variante: VarianteIcono;
+  celdas: string[][];
+  buscador: HTMLInputElement;
+  lista: HTMLElement;
+  nombre: HTMLElement;
+  estado: HTMLElement;
+  boton16: HTMLButtonElement;
+  boton24: HTMLButtonElement;
+  vista: HTMLElement;
+  rejilla: HTMLElement;
+}
 
-  function cargarBorrador(): void {
-    celdas = matrizEfectiva(seleccionado, variante).map((fila) => fila.split(''));
-  }
+function ladoDe(e: EditorIconos): number {
+  return e.variante === 'v16' ? 16 : 24;
+}
 
-  function pintarVista(): void {
-    vista.replaceChildren(svgMac1Bit(matrizAVariante(filas()), 56));
-  }
+function filasDe(e: EditorIconos): string[] {
+  return e.celdas.map((fila) => fila.join(''));
+}
 
-  function pintarRejilla(): void {
-    rejilla.replaceChildren();
-    rejilla.style.setProperty('--lado', String(lado()));
-    celdas.forEach((fila, y) => {
-      fila.forEach((caracter, x) => {
-        rejilla.appendChild(crearCeldaRejilla(x, y, caracter, alternar));
-      });
+function cargarBorrador(e: EditorIconos): void {
+  e.celdas = matrizEfectiva(e.seleccionado, e.variante).map((fila) => fila.split(''));
+}
+
+function pintarVista(e: EditorIconos): void {
+  e.vista.replaceChildren(svgMac1Bit(matrizAVariante(filasDe(e)), 56));
+}
+
+function pintarRejilla(e: EditorIconos): void {
+  e.rejilla.replaceChildren();
+  e.rejilla.style.setProperty('--lado', String(ladoDe(e)));
+  e.celdas.forEach((fila, y) => {
+    fila.forEach((caracter, x) => {
+      e.rejilla.appendChild(crearCeldaRejilla(x, y, caracter, (cx, cy, conMayus) => alternar(e, cx, cy, conMayus)));
     });
-  }
-
-  function alternar(x: number, y: number, conMayus: boolean): void {
-    const objetivo = conMayus ? 'W' : '#';
-    celdas[y][x] = celdas[y][x] === objetivo ? '.' : objetivo;
-    const celda = rejilla.querySelector<HTMLElement>(`[data-x="${x}"][data-y="${y}"]`);
-    if (celda) celda.className = claseCelda(celdas[y][x]);
-    pintarVista();
-  }
-
-  function pintarCabecera(): void {
-    nombre.textContent = seleccionado;
-    estado.textContent = estaEditado(seleccionado) ? 'editado' : '';
-    boton16.classList.toggle('activo', variante === 'v16');
-    boton24.classList.toggle('activo', variante === 'v24');
-  }
-
-  function pintarLista(): void {
-    lista.replaceChildren();
-    const filtro = buscador.value.trim().toLowerCase();
-    for (const id of idsDelCatalogo()) {
-      if (filtro && !id.toLowerCase().includes(filtro)) continue;
-      const item = createEl('button', {
-        type: 'button',
-        className: id === seleccionado ? 'icon-editor-item activo' : 'icon-editor-item',
-      });
-      item.appendChild(svgMac1Bit(matrizAVariante(matrizEfectiva(id, 'v16')), 16));
-      item.appendChild(createEl('span', { textContent: id }));
-      if (estaEditado(id)) item.appendChild(createEl('span', { className: 'icon-editor-punto' }));
-      item.addEventListener('click', () => seleccionar(id));
-      lista.appendChild(item);
-    }
-  }
-
-  function pintarTodo(): void {
-    pintarCabecera();
-    pintarRejilla();
-    pintarVista();
-    pintarLista();
-  }
-
-  function seleccionar(id: string): void {
-    seleccionado = id;
-    cargarBorrador();
-    pintarTodo();
-  }
-
-  boton16.addEventListener('click', () => { variante = 'v16'; cargarBorrador(); pintarTodo(); });
-  boton24.addEventListener('click', () => { variante = 'v24'; cargarBorrador(); pintarTodo(); });
-  botonGuardar.addEventListener('click', () => {
-    guardarEdicion(seleccionado, variante, filas());
-    pintarCabecera();
-    pintarLista();
   });
-  botonRestablecer.addEventListener('click', () => {
-    restablecerIcono(seleccionado);
-    cargarBorrador();
-    pintarTodo();
+}
+
+function alternar(e: EditorIconos, x: number, y: number, conMayus: boolean): void {
+  const objetivo = conMayus ? 'W' : '#';
+  e.celdas[y][x] = e.celdas[y][x] === objetivo ? '.' : objetivo;
+  const celda = e.rejilla.querySelector<HTMLElement>(`[data-x="${x}"][data-y="${y}"]`);
+  if (celda) celda.className = claseCelda(e.celdas[y][x]);
+  pintarVista(e);
+}
+
+function pintarCabecera(e: EditorIconos): void {
+  e.nombre.textContent = e.seleccionado;
+  e.estado.textContent = estaEditado(e.seleccionado) ? 'editado' : '';
+  e.boton16.classList.toggle('activo', e.variante === 'v16');
+  e.boton24.classList.toggle('activo', e.variante === 'v24');
+}
+
+function pintarLista(e: EditorIconos): void {
+  e.lista.replaceChildren();
+  const filtro = e.buscador.value.trim().toLowerCase();
+  for (const id of idsDelCatalogo()) {
+    if (filtro && !id.toLowerCase().includes(filtro)) continue;
+    const item = createEl('button', {
+      type: 'button',
+      className: id === e.seleccionado ? 'icon-editor-item activo' : 'icon-editor-item',
+    });
+    item.appendChild(svgMac1Bit(matrizAVariante(matrizEfectiva(id, 'v16')), 16));
+    item.appendChild(createEl('span', { textContent: id }));
+    if (estaEditado(id)) item.appendChild(createEl('span', { className: 'icon-editor-punto' }));
+    item.addEventListener('click', () => seleccionar(e, id));
+    e.lista.appendChild(item);
+  }
+}
+
+function pintarTodo(e: EditorIconos): void {
+  pintarCabecera(e);
+  pintarRejilla(e);
+  pintarVista(e);
+  pintarLista(e);
+}
+
+function seleccionar(e: EditorIconos, id: string): void {
+  e.seleccionado = id;
+  cargarBorrador(e);
+  pintarTodo(e);
+}
+
+/* Desplaza todos los píxeles (tinta y fondo) un paso; lo que sale
+ * por un borde se pierde. Sirve para centrar el dibujo en la rejilla. */
+function desplazar(e: EditorIconos, dx: number, dy: number): void {
+  const total = ladoDe(e);
+  const nuevas: string[][] = Array.from({ length: total }, () => Array<string>(total).fill('.'));
+  e.celdas.forEach((fila, y) => fila.forEach((caracter, x) => {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (nx >= 0 && nx < total && ny >= 0 && ny < total) nuevas[ny][nx] = caracter;
+  }));
+  e.celdas = nuevas;
+  pintarRejilla(e);
+  pintarVista(e);
+}
+
+function conectarBotonesIconEditor(e: EditorIconos, botones: BotonesIconEditor): void {
+  e.boton16.addEventListener('click', () => { e.variante = 'v16'; cargarBorrador(e); pintarTodo(e); });
+  e.boton24.addEventListener('click', () => { e.variante = 'v24'; cargarBorrador(e); pintarTodo(e); });
+  botones.guardar.addEventListener('click', () => {
+    guardarEdicion(e.seleccionado, e.variante, filasDe(e));
+    pintarCabecera(e);
+    pintarLista(e);
   });
-  botonTodos.addEventListener('click', () => {
+  botones.restablecer.addEventListener('click', () => {
+    restablecerIcono(e.seleccionado);
+    cargarBorrador(e);
+    pintarTodo(e);
+  });
+  botones.todos.addEventListener('click', () => {
     if (window.confirm('Restablecer todos los iconos a sus valores por defecto?')) {
       restablecerTodos();
-      cargarBorrador();
-      pintarTodo();
+      cargarBorrador(e);
+      pintarTodo(e);
     }
   });
+  botones.arriba.addEventListener('click', () => desplazar(e, 0, -1));
+  botones.abajo.addEventListener('click', () => desplazar(e, 0, 1));
+  botones.izquierda.addEventListener('click', () => desplazar(e, -1, 0));
+  botones.derecha.addEventListener('click', () => desplazar(e, 1, 0));
+  e.buscador.addEventListener('input', () => pintarLista(e));
+}
 
-  /* Desplaza todos los píxeles (tinta y fondo) un paso; lo que sale
-   * por un borde se pierde. Sirve para centrar el dibujo en la rejilla. */
-  function desplazar(dx: number, dy: number): void {
-    const total = lado();
-    const nuevas: string[][] = Array.from({ length: total }, () => Array<string>(total).fill('.'));
-    celdas.forEach((fila, y) => fila.forEach((caracter, x) => {
-      const nx = x + dx;
-      const ny = y + dy;
-      if (nx >= 0 && nx < total && ny >= 0 && ny < total) nuevas[ny][nx] = caracter;
-    }));
-    celdas = nuevas;
-    pintarRejilla();
-    pintarVista();
-  }
-  botonArriba.addEventListener('click', () => desplazar(0, -1));
-  botonAbajo.addEventListener('click', () => desplazar(0, 1));
-  botonIzquierda.addEventListener('click', () => desplazar(-1, 0));
-  botonDerecha.addEventListener('click', () => desplazar(1, 0));
-
-  const columna = createEl('div', { className: 'icon-editor-columna' });
-  const filaTamano = createEl('div', { className: 'icon-editor-fila' }, boton16, boton24, estado);
+function crearEstructuraIconEditor(e: EditorIconos, botones: BotonesIconEditor): HTMLElement {
+  const filaTamano = createEl('div', { className: 'icon-editor-fila' }, e.boton16, e.boton24, e.estado);
   const padMover = createEl('div', { className: 'icon-editor-mover' },
-    createEl('span'), botonArriba, createEl('span'),
-    botonIzquierda, createEl('span'), botonDerecha,
-    createEl('span'), botonAbajo, createEl('span'));
-  const rail = createEl('div', { className: 'icon-editor-rail' }, botonGuardar, botonRestablecer, botonTodos, padMover);
-  const lienzo = createEl('div', { className: 'icon-editor-lienzo' }, rejilla, rail);
+    createEl('span'), botones.arriba, createEl('span'),
+    botones.izquierda, createEl('span'), botones.derecha,
+    createEl('span'), botones.abajo, createEl('span'));
+  const rail = createEl('div', { className: 'icon-editor-rail' }, botones.guardar, botones.restablecer, botones.todos, padMover);
+  const lienzo = createEl('div', { className: 'icon-editor-lienzo' }, e.rejilla, rail);
   const ayuda = createEl('p', {
     className: 'icon-editor-ayuda',
     textContent: 'Clic: tinta · Mayús+clic: fondo · Las flechas mueven todos los píxeles. Con cuenta, los cambios se guardan en tu cuenta; sin cuenta, solo en este navegador.',
   });
-  columna.append(nombre, filaTamano, vista, lienzo, ayuda);
+  const columna = createEl('div', { className: 'icon-editor-columna' });
+  columna.append(e.nombre, filaTamano, e.vista, lienzo, ayuda);
+  const listaColumna = createEl('div', { className: 'icon-editor-lista-columna' }, e.buscador, e.lista);
+  return createEl('div', { className: 'icon-editor' }, listaColumna, columna);
+}
 
-  buscador.addEventListener('input', () => pintarLista());
-  const listaColumna = createEl('div', { className: 'icon-editor-lista-columna' }, buscador, lista);
-  const raiz = createEl('div', { className: 'icon-editor' }, listaColumna, columna);
-  seleccionar('Folder');
+export function renderIconEditor(): { element: HTMLElement } {
+  asegurarDefaultsGuardados();
+  const e: EditorIconos = {
+    seleccionado: 'Folder',
+    variante: 'v16',
+    celdas: [],
+    buscador: createEl('input', { type: 'search', className: 'icon-editor-buscador', placeholder: 'Buscar icono…' }),
+    lista: createEl('div', { className: 'icon-editor-lista' }),
+    nombre: createEl('div', { className: 'icon-editor-nombre' }),
+    estado: createEl('span', { className: 'icon-editor-estado' }),
+    boton16: createEl('button', { type: 'button', className: 'icon-editor-boton', textContent: '16' }),
+    boton24: createEl('button', { type: 'button', className: 'icon-editor-boton', textContent: '24' }),
+    vista: createEl('div', { className: 'icon-editor-vista' }),
+    rejilla: createEl('div', { className: 'icon-editor-rejilla' }),
+  };
+  const botones = crearBotonesIconEditor();
+  conectarBotonesIconEditor(e, botones);
+  const raiz = crearEstructuraIconEditor(e, botones);
+  seleccionar(e, 'Folder');
   return { element: raiz };
 }

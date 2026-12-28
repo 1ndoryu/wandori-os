@@ -202,6 +202,191 @@ function hayJspi(): boolean {
   return typeof wa?.Suspending === 'function';
 }
 
+type Maquina = Awaited<ReturnType<(typeof import('unkernel/web'))['createKernel']>>;
+
+/** Crea la terminal xterm con su paleta, el foco al clic y la tecla ES. */
+function crearTerminal(
+  pantalla: HTMLElement,
+  Terminal: (typeof import('@xterm/xterm'))['Terminal'],
+  FitAddon: (typeof import('@xterm/addon-fit'))['FitAddon'],
+  alTecla: (e: KeyboardEvent) => boolean,
+): { term: Terminal; fit: FitAddon } {
+  const term = new Terminal({
+    /* Bloque fijo con el caracter invertido: parpadeante no se ve donde se escribe. */
+    cursorStyle: 'block',
+    cursorBlink: false,
+    scrollOnUserInput: true,
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    fontSize: 13,
+    theme: paletaTerminal(resolveTheme(themeStore.get())),
+  });
+  const fit = new FitAddon();
+  term.loadAddon(fit);
+  term.attachCustomKeyEventHandler(alTecla);
+  term.open(pantalla);
+  fit.fit();
+  term.focus();
+  /* Clic en cualquier parte de la pantalla: foco a la terminal (sin foco el
+   * teclado escribe en el OS y no en el guest, y el cursor se apaga). */
+  pantalla.addEventListener('pointerdown', () => term.focus());
+  return { term, fit };
+}
+
+/** Arranca el kernel con los modos de respaldo: disco persistente, montajes, Alpine y base. */
+async function crearKernelConIntentos(
+  ctx: RenderContext,
+  montajes: Montajes | undefined,
+  createKernel: (typeof import('unkernel/web'))['createKernel'],
+): Promise<Maquina | undefined> {
+  const opcionesBase = { cpus: 1 } as const;
+  /* Disco persistente del guest (IndexedDB en browsers, kwdata/wdb): HOME y el
+   * .env de glory viven ahi entre sesiones (F5). Sin el, todo era volátil. */
+  const discoDatos = { kind: 'data', template: 'bundled', name: 'wandori-terminal' } as const;
+  const intentos: Parameters<typeof createKernel>[0][] = [
+    { ...opcionesBase, distro: ALPINE_URL, disks: [discoDatos], ...(montajes ? { mounts: montajes } : {}) },
+    { ...opcionesBase, distro: ALPINE_URL, ...(montajes ? { mounts: montajes } : {}) },
+    { ...opcionesBase, distro: ALPINE_URL },
+    opcionesBase,
+  ];
+  for (const intento of intentos) {
+    try {
+      return await createKernel(intento);
+    } catch {
+      if (ctx.signal.aborted) break;
+    }
+  }
+  return undefined;
+}
+
+/** Deja las URLs del relay en el entorno del guest (sin claves: esas van en
+ * ~/.glory-harness.env escritas por la usuaria dentro de la consola). */
+function prepararGuest(maquina: Maquina): void {
+  const entornoEscapado = ENTORNO_GUEST.replace(/"/g, '\\"');
+  /* Sin montar nada: el kernel ya monta wdb en /data al arrancar (log EXT4).
+   * Reintentar el montaje de wda metia un aviso del kernel tras el prompt y
+   * la entrada tecleada salia en la linea siguiente, no tras el prompt. */
+  const setupGuest = 'sudo mkdir -p /data/home/.local/share/glory-harness 2>/dev/null; sudo chmod 755 /data 2>/dev/null; '
+    + 'sudo mkdir -p /data/home/.local/share/glory-harness; sudo chown -R user:user /data/home 2>/dev/null; '
+    + '[ -f /data/home/.glory-harness.env ] || printf %s "' + entornoEscapado + '" > /data/home/.glory-harness.env; '
+    + 'grep -q "^GLORY_URL_DEEPSEEK=" /data/home/.glory-harness.env 2>/dev/null || printf %s "' + entornoEscapado + '" >> /data/home/.glory-harness.env; '
+    + 'rm -rf ~/.local; ln -sfn /data/home/.local ~/.local; rm -f ~/.glory-harness.env; ln -sfn /data/home/.glory-harness.env ~/.glory-harness.env; '
+    + 'nohup /usr/local/bin/vsock-forwarder >/tmp/vsock-forwarder.log 2>&1 &';
+  void maquina.exec('sh', ['-c', setupGuest]).catch(() => undefined);
+}
+
+/** Filtra las lineas de banner del guest (#####..., =====..., ⇒⇒⇒...): una
+ * parcial de solo almohadillas se retiene hasta su salto; el resto pasa al momento. */
+function crearFiltroBanner(): (bytes: Uint8Array) => string {
+  const decodificador = new TextDecoder();
+  let restoBanner = '';
+  return (bytes: Uint8Array): string => {
+    const texto = restoBanner + decodificador.decode(bytes, { stream: true });
+    restoBanner = '';
+    const lineas = texto.split('\n');
+    const parcial = lineas.pop() ?? '';
+    let salida = '';
+    for (const linea of lineas) {
+      if (!/^[=#\u21D2]{10,}\r?$/.test(linea)) salida += linea + '\n';
+    }
+    if (/^[=#\u21D2]{3,}\r?$/.test(parcial)) restoBanner = parcial;
+    else salida += parcial;
+    return salida;
+  };
+}
+
+/** Repinta la paleta cuando cambia el tema del OS (data-tema cubre el modo system). */
+function observarTema(term: Terminal): MutationObserver {
+  const aplicarPaleta = (): void => {
+    term.options.theme = paletaTerminal(resolveTheme(themeStore.get()));
+  };
+  const observadorTema = new MutationObserver(aplicarPaleta);
+  observadorTema.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
+  return observadorTema;
+}
+
+/** Arranca la consola y devuelve cómo pararla (o nada si se abortó antes). */
+async function arrancarTerminal(ctx: RenderContext, textoEstado: HTMLElement, pantalla: HTMLElement): Promise<(() => void) | undefined> {
+  if (!hayJspi()) {
+    textoEstado.textContent = 'sin soporte';
+    pantalla.appendChild(createEl('div', {
+      className: 'terminal-linux__aviso',
+      textContent: 'esta consola necesita un navegador con JSPI (Chrome o Edge 137 o superior). no se ha descargado nada.',
+    }));
+    return undefined;
+  }
+  const [{ Terminal }, { FitAddon }, { createKernel, MemoryFs }] = await Promise.all([
+    import('@xterm/xterm'),
+    import('@xterm/addon-fit'),
+    import('unkernel/web'),
+  ]);
+  if (ctx.signal.aborted) return undefined;
+  let enviarAlGuest: ((data: string) => void) | undefined;
+  const { term, fit } = crearTerminal(pantalla, Terminal, FitAddon, (e) => manejarTeclaTerminal(e, enviarAlGuest));
+  const montajes = await cargarMontajes(textoEstado, MemoryFs);
+  if (ctx.signal.aborted) return undefined;
+  const maquina = await crearKernelConIntentos(ctx, montajes, createKernel);
+  if (!maquina) {
+    if (ctx.signal.aborted) return undefined;
+    throw new Error('ningun modo de arranque de la consola funciono');
+  }
+  if (ctx.signal.aborted) {
+    void maquina.stop().catch(() => undefined);
+    return undefined;
+  }
+  textoEstado.textContent = maquina.distro
+    ? 'Linux aarch64 en el navegador (Alpine)' + (montajes ? ' · glory-harness listo en /usr/local/bin' : ' · escribe uname -a')
+    : 'Linux aarch64 en el navegador (base integrada) · la imagen Alpine no esta disponible';
+  const oyenteVsock = maquina.vsock?.listen(PUERTO_VSOCK, (conn) => { void atenderRelay(conn); });
+  prepararGuest(maquina);
+  const filtrarSalida = crearFiltroBanner();
+  enviarAlGuest = (data) => {
+    term.scrollToBottom();
+    maquina.write(data);
+  };
+  const desuscribir = maquina.onOutput((bytes) => {
+    /* El prompt ha de quedar a la vista: sin esto, la salida deja el cursor
+     * 2-3 filas bajo el borde visible y se teclea fuera de pantalla. El
+     * scroll va en el callback de write: antes de procesarse las lineas
+     * nuevas aun no existen en el buffer y el salto no agarra. */
+    term.write(filtrarSalida(bytes), () => term.scrollToBottom());
+  });
+  const alEscribir = term.onData((data) => {
+    /* Al escribir, el prompt ha de verse: si el scroll interno subio a leer
+     * historial, vuelve abajo en vez de teclear a ciegas fuera de pantalla. */
+    term.scrollToBottom();
+    maquina.write(data);
+  });
+  const ajustar = (): void => ajustarTerminal(term, fit, pantalla, maquina);
+  ajustar();
+  const observadorTema = observarTema(term);
+  const observador = new ResizeObserver(ajustar);
+  observador.observe(pantalla);
+  void maquina.exited.then((salida) => {
+    if (!ctx.signal.aborted) {
+      textoEstado.textContent = 'sesion terminada (' + salida.code + (salida.kind ? ', ' + salida.kind : '') + ')';
+    }
+  }).catch(() => undefined);
+  return () => {
+    observador.disconnect();
+    observadorTema.disconnect();
+    oyenteVsock?.close();
+    desuscribir();
+    alEscribir.dispose();
+    void maquina.stop().catch(() => undefined);
+    term.dispose();
+  };
+}
+
+/** Aviso de fallo de arranque en la propia pantalla (salvo si ya se abortó). */
+function avisarFalloTerminal(ctx: RenderContext, textoEstado: HTMLElement, pantalla: HTMLElement, error: unknown): void {
+  if (ctx.signal.aborted) return;
+  textoEstado.textContent = 'no se pudo arrancar la consola';
+  pantalla.appendChild(createEl('div', {
+    className: 'terminal-linux__aviso',
+    textContent: error instanceof Error ? error.message : String(error),
+  }));
+}
+
 export function renderTerminalLinux(ctx: RenderContext): MountedView {
   const textoEstado = createEl('span', { textContent: 'arrancando Linux…' });
   /* Sin barra de estado ni boton de borrado en pantalla (peticion expresa).
@@ -213,168 +398,12 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
   let destruir = (): void => {};
   const alAbortar = (): void => destruir();
   ctx.signal.addEventListener('abort', alAbortar, { once: true });
-
-  void (async (): Promise<void> => {
-    if (!hayJspi()) {
-      textoEstado.textContent = 'sin soporte';
-      pantalla.appendChild(createEl('div', {
-        className: 'terminal-linux__aviso',
-        textContent: 'esta consola necesita un navegador con JSPI (Chrome o Edge 137 o superior). no se ha descargado nada.',
-      }));
-      return;
-    }
-
-    const [{ Terminal }, { FitAddon }, { createKernel, MemoryFs }] = await Promise.all([
-      import('@xterm/xterm'),
-      import('@xterm/addon-fit'),
-      import('unkernel/web'),
-    ]);
-    if (ctx.signal.aborted) return;
-
-    const term = new Terminal({
-      /* Bloque fijo con el caracter invertido: parpadeante no se ve donde se escribe. */
-      cursorStyle: 'block',
-      cursorBlink: false,
-      scrollOnUserInput: true,
-      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-      fontSize: 13,
-      theme: paletaTerminal(resolveTheme(themeStore.get())),
-    });
-    const fit = new FitAddon();
-    term.loadAddon(fit);
-    let enviarAlGuest: ((data: string) => void) | undefined;
-    term.attachCustomKeyEventHandler((e) => manejarTeclaTerminal(e, enviarAlGuest));
-    term.open(pantalla);
-    fit.fit();
-    term.focus();
-    /* Clic en cualquier parte de la pantalla: foco a la terminal (sin foco el
-     * teclado escribe en el OS y no en el guest, y el cursor se apaga). */
-    pantalla.addEventListener('pointerdown', () => term.focus());
-
-    const montajes = await cargarMontajes(textoEstado, MemoryFs);
-    if (ctx.signal.aborted) return;
-
-    let vm: Awaited<ReturnType<typeof createKernel>> | undefined;
-    const opcionesBase = { cpus: 1 } as const;
-    /* Disco persistente del guest (IndexedDB en browsers, kwdata/wdb): HOME y el
-     * .env de glory viven ahi entre sesiones (F5). Sin el, todo era volátil. */
-    const discoDatos = { kind: 'data', template: 'bundled', name: 'wandori-terminal' } as const;
-    const intentos: Parameters<typeof createKernel>[0][] = [
-      { ...opcionesBase, distro: ALPINE_URL, disks: [discoDatos], ...(montajes ? { mounts: montajes } : {}) },
-      { ...opcionesBase, distro: ALPINE_URL, ...(montajes ? { mounts: montajes } : {}) },
-      { ...opcionesBase, distro: ALPINE_URL },
-      opcionesBase,
-    ];
-    for (const intento of intentos) {
-      try {
-        vm = await createKernel(intento);
-        break;
-      } catch {
-        if (ctx.signal.aborted) return;
-      }
-    }
-    if (!vm) throw new Error('ningun modo de arranque de la consola funciono');
-    if (ctx.signal.aborted) {
-      void vm.stop().catch(() => undefined);
-      return;
-    }
-
-    const maquina = vm;
-    textoEstado.textContent = maquina.distro
-      ? 'Linux aarch64 en el navegador (Alpine)' + (montajes ? ' · glory-harness listo en /usr/local/bin' : ' · escribe uname -a')
-      : 'Linux aarch64 en el navegador (base integrada) · la imagen Alpine no esta disponible';
-
-    /* Deja las URLs del relay en el entorno del guest (sin claves: esas van en
-     * ~/.glory-harness.env escritas por la usuaria dentro de la consola). */
-    const oyenteVsock = maquina.vsock?.listen(PUERTO_VSOCK, (conn) => { void atenderRelay(conn); });
-    const entornoEscapado = ENTORNO_GUEST.replace(/"/g, '\\"');
-    /* Sin montar nada: el kernel ya monta wdb en /data al arrancar (log EXT4).
-     * Reintentar el montaje de wda metia un aviso del kernel tras el prompt y
-     * la entrada tecleada salia en la linea siguiente, no tras el prompt. */
-    const setupGuest = 'sudo mkdir -p /data/home/.local/share/glory-harness 2>/dev/null; sudo chmod 755 /data 2>/dev/null; '
-      + 'sudo mkdir -p /data/home/.local/share/glory-harness; sudo chown -R user:user /data/home 2>/dev/null; '
-      + '[ -f /data/home/.glory-harness.env ] || printf %s "' + entornoEscapado + '" > /data/home/.glory-harness.env; '
-      + 'grep -q "^GLORY_URL_DEEPSEEK=" /data/home/.glory-harness.env 2>/dev/null || printf %s "' + entornoEscapado + '" >> /data/home/.glory-harness.env; '
-      + 'rm -rf ~/.local; ln -sfn /data/home/.local ~/.local; rm -f ~/.glory-harness.env; ln -sfn /data/home/.glory-harness.env ~/.glory-harness.env; '
-      + 'nohup /usr/local/bin/vsock-forwarder >/tmp/vsock-forwarder.log 2>&1 &';
-    void maquina.exec('sh', ['-c', setupGuest]).catch(() => undefined);
-
-    /* El guest abre con una linea de banner (#####..., =====..., ⇒⇒⇒...): es ruido, fuera. Se
-     * filtra por lineas completas; una parcial de solo almohadillas se retiene
-     * hasta su salto y el resto pasa al momento (el prompt no lleva salto y
-     * ha de verse tal cual llega). */
-    const decodificador = new TextDecoder();
-    let restoBanner = '';
-    const filtrarSalida = (bytes: Uint8Array): string => {
-      const texto = restoBanner + decodificador.decode(bytes, { stream: true });
-      restoBanner = '';
-      const lineas = texto.split('\n');
-      const parcial = lineas.pop() ?? '';
-      let salida = '';
-      for (const linea of lineas) {
-        if (!/^[=#\u21D2]{10,}\r?$/.test(linea)) salida += linea + '\n';
-      }
-      if (/^[=#\u21D2]{3,}\r?$/.test(parcial)) restoBanner = parcial;
-      else salida += parcial;
-      return salida;
-    };
-    enviarAlGuest = (data) => {
-      term.scrollToBottom();
-      maquina.write(data);
-    };
-    const desuscribir = maquina.onOutput((bytes) => {
-      /* El prompt ha de quedar a la vista: sin esto, la salida deja el cursor
-       * 2-3 filas bajo el borde visible y se teclea fuera de pantalla. El
-       * scroll va en el callback de write: antes de procesarse las lineas
-       * nuevas aun no existen en el buffer y el salto no agarra. */
-      term.write(filtrarSalida(bytes), () => term.scrollToBottom());
-    });
-    const alEscribir = term.onData((data) => {
-      /* Al escribir, el prompt ha de verse: si el scroll interno subio a leer
-       * historial, vuelve abajo en vez de teclear a ciegas fuera de pantalla. */
-      term.scrollToBottom();
-      maquina.write(data);
-    });
-
-    const ajustar = (): void => ajustarTerminal(term, fit, pantalla, maquina);
-    ajustar();
-
-    /* Cambiar de tema con la terminal abierta repinta fondo, texto y ANSI
-     * (data-tema cubre también el modo system, que no pasa por el store). */
-    const aplicarPaleta = (): void => {
-      term.options.theme = paletaTerminal(resolveTheme(themeStore.get()));
-    };
-    const observadorTema = new MutationObserver(aplicarPaleta);
-    observadorTema.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
-    const observador = new ResizeObserver(ajustar);
-    observador.observe(pantalla);
-
-    void maquina.exited.then((salida) => {
-      if (!ctx.signal.aborted) {
-        textoEstado.textContent = 'sesion terminada (' + salida.code + (salida.kind ? ', ' + salida.kind : '') + ')';
-      }
-    }).catch(() => undefined);
-
-    destruir = (): void => {
-      ctx.signal.removeEventListener('abort', alAbortar);
-      observador.disconnect();
-      observadorTema.disconnect();
-      oyenteVsock?.close();
-      desuscribir();
-      alEscribir.dispose();
-      void maquina.stop().catch(() => undefined);
-      term.dispose();
-    };
-    if (ctx.signal.aborted) destruir();
-  })().catch((error: unknown) => {
-    if (!ctx.signal.aborted) {
-      textoEstado.textContent = 'no se pudo arrancar la consola';
-      pantalla.appendChild(createEl('div', {
-        className: 'terminal-linux__aviso',
-        textContent: error instanceof Error ? error.message : String(error),
-      }));
-    }
-  });
+  void arrancarTerminal(ctx, textoEstado, pantalla)
+    .then((parar) => {
+      if (parar) destruir = parar;
+      if (ctx.signal.aborted) destruir();
+    })
+    .catch((error: unknown) => avisarFalloTerminal(ctx, textoEstado, pantalla, error));
 
   return {
     element: elemento,
