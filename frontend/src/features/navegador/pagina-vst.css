@@ -167,7 +167,7 @@
 }
 .vst-dock__descargar {
   border: 0;
-  border-left: 1px solid var(--pv-tinta);
+  border-right: 1px solid var(--pv-tinta);
   padding: 0 20px;
   background: var(--pv-tinta);
   color: var(--pv-fondo);

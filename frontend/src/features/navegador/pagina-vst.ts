@@ -34,16 +34,6 @@ const FICHAS: readonly Ficha[] = [
     pista: 'SINTETIZADOR ADITIVO',
     imagen: '/imagenes/synth1nueva.jpg',
   },
-  {
-    slug: 'pulso',
-    nombre: 'PULSO',
-    pista: 'PATRON RITMICO',
-  },
-  {
-    slug: 'separador',
-    nombre: 'SEPARADOR',
-    pista: 'SEPARADOR DE STEMS',
-  },
 ];
 
 interface UltimaApi {
@@ -134,7 +124,7 @@ function crearNodos(): Nodos {
   const indiceDock = createEl('span', { className: 'vst-dock__indice' });
   const centroDock = createEl('div', { className: 'vst-dock__centro' }, nombreDock, indiceDock);
   const botonDescargar = createEl('button', { type: 'button', className: 'vst-dock__descargar', textContent: 'Descargar' });
-  const dock = createEl('div', { className: 'vst-dock', role: 'region' }, flechaAnt, botonDescargar, centroDock, flechaSig);
+  const dock = createEl('div', { className: 'vst-dock', role: 'region' }, flechaAnt, centroDock, botonDescargar, flechaSig);
   dock.setAttribute('aria-label', 'Selector de instrumento');
   const pista = createEl('p', { className: 'pagina-vst__pista', textContent: FICHAS[0].pista });
   const pie = createEl('footer', { className: 'pagina-vst__pie' }, dock, pista);

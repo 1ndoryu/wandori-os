@@ -163,6 +163,12 @@ export function crearVistaVst(ctx: RenderContext, opciones: OpcionesVistaVst): M
     else if (m.tipo === 'wandori:maximizar') toggleMaximizeWindow(id);
     else if (m.tipo === 'wandori:cerrar-ventana') closeWindow(id);
     else if (m.tipo === 'wandori:mover') moverVentana(Number(m.dx) || 0, Number(m.dy) || 0);
+    // «Descargar» junto al selector de presets del VST web: la cuenta del anfitrión reúne la descarga (prueba gratuita) y el pago con Stripe.
+    else if (m.tipo === 'wandori:descargar-vst') {
+      void import('../runtime/session/route-app-adapter')
+        .then((mm) => mm.openAppWindow('account'))
+        .catch(() => undefined);
+    }
   };
   globalThis.addEventListener('message', alMensajeMarco);
 
