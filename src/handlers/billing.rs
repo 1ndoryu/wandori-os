@@ -121,11 +121,11 @@ pub async fn checkout(
     Ok(Json(json!({ "url": url })))
 }
 
-/** Checkout embebido: la misma suscripción, pero la tarjeta se pone en un modal de esta página (el formulario lo dibuja Stripe en un iframe vía Stripe.js); el webhook sigue siendo la única fuente de verdad. */
+/** Pago en modal propio tipo Nakomi: se crea la suscripción en Stripe con el primer pago incompleto y se devuelve el client_secret de su PaymentIntent para montar el Payment Element en un modal corto centrado; el webhook sigue siendo la única fuente de verdad. */
 pub async fn checkout_embebido(
     State(state): State<AppState>,
     usuario: AuthUser,
-    Json(cuerpo): Json<Checkout>,
+    Json(_cuerpo): Json<Checkout>,
 ) -> Resultado<Json<Value>> {
     if !UserRepository::is_email_verified(&state.pool, usuario.user_id).await? {
         return Err(Api::prohibido(
@@ -147,37 +147,28 @@ pub async fn checkout_embebido(
         })?
         .to_string();
     let cliente = cliente_de(&state, &usuario).await?;
-    let locale_guardada: Option<String> = sqlx::query_scalar(
-        "SELECT preferred_locale FROM users WHERE id = $1",
-    )
-    .bind(usuario.user_id)
-    .fetch_optional(&state.pool)
-    .await
-    .ok()
-    .flatten();
-    let locale = cuerpo
-        .locale
-        .as_deref()
-        .or(locale_guardada.as_deref())
-        .unwrap_or("en");
-    let base = state.site_url.trim_end_matches('/');
-    let cuerpo_checkout = [
-        ("mode", "subscription".to_string()),
-        ("customer", cliente),
-        ("customer_update[address]", "auto".to_string()),
-        ("client_reference_id", usuario.user_id.to_string()),
-        ("line_items[0][price]", precio_stripe(&state)?.to_string()),
-        ("line_items[0][quantity]", "1".to_string()),
-        ("ui_mode", "embedded".to_string()),
-        ("return_url", format!("{base}/login?checkout=ok")),
-        ("locale", if locale == "es" { "es" } else { "en" }.to_string()),
-        ("allow_promotion_codes", "true".to_string()),
+    let cuerpo_suscripcion = [
+        ("customer", cliente.clone()),
+        ("items[0][price]", precio_stripe(&state)?.to_string()),
+        ("items[0][quantity]", "1".to_string()),
+        ("payment_behavior", "default_incomplete".to_string()),
+        (
+            "payment_settings[save_default_payment_method]",
+            "on_subscription".to_string(),
+        ),
+        ("expand[]", "latest_invoice.payment_intent".to_string()),
+        ("metadata[user_id]", usuario.user_id.to_string()),
     ];
-    let valor = post_stripe(&state, "checkout/sessions", &cuerpo_checkout).await?;
-    let secreto = valor["client_secret"]
+    let valor = post_stripe(&state, "subscriptions", &cuerpo_suscripcion).await?;
+    let secreto = valor["latest_invoice"]["payment_intent"]["client_secret"]
         .as_str()
         .map(str::to_string)
         .ok_or_else(|| Api::interno("Stripe no devolvió client_secret"))?;
+    if let Some(suscripcion) = valor["id"].as_str() {
+        let mut tx = state.pool.begin().await?;
+        repo::vincular_suscripcion(&mut tx, &cliente, Some(suscripcion)).await?;
+        tx.commit().await?;
+    }
     Ok(Json(json!({ "client_secret": secreto, "publishable_key": publicable })))
 }
 
