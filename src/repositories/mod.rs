@@ -28,5 +28,6 @@ pub use user::UserRepository;
 
 /// Comprobación de vida de la base para `/api/health/ready` (el tope de espera lo pone el handler).
 pub async fn ping(bd: &sqlx::PgPool) -> Result<(), sqlx::Error> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
     sqlx::query("SELECT 1").execute(bd).await.map(|_| ())
 }

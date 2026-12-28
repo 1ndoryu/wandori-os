@@ -14,6 +14,7 @@ pub async fn crear_suscripcion_incompleta(
     usuario: Uuid,
     cliente: &str,
 ) -> Resultado<()> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
     sqlx::query(
         "INSERT INTO subscriptions (user_id, stripe_customer_id, status)
          VALUES ($1, $2, 'incomplete')
@@ -31,6 +32,7 @@ pub async fn vincular_suscripcion(
     cliente: &str,
     suscripcion: Option<&str>,
 ) -> Resultado<()> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
     sqlx::query(
         "UPDATE subscriptions SET stripe_subscription_id = $2, updated_at = NOW()
          WHERE stripe_customer_id = $1",
@@ -50,6 +52,7 @@ pub async fn actualizar_suscripcion_stripe(
     cancela: bool,
     suscripcion: Option<&str>,
 ) -> Resultado<()> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
     sqlx::query(
         "UPDATE subscriptions
             SET status = $2, current_period_end = $3, cancel_at_period_end = $4,
@@ -72,6 +75,7 @@ pub async fn cambiar_estado_suscripcion(
     cliente: &str,
     estado: &str,
 ) -> Resultado<()> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
     sqlx::query("UPDATE subscriptions SET status = $2, updated_at = NOW() WHERE stripe_customer_id = $1")
         .bind(cliente)
         .bind(estado)
@@ -96,6 +100,7 @@ pub async fn estado_suscripcion(
 
 /// Fin del trial vigente de la cuenta, si lo hay.
 pub async fn trial_vigente(bd: &PgPool, usuario: Uuid) -> Resultado<Option<DateTime<Utc>>> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
     let fin = sqlx::query_scalar(
         "SELECT ends_at FROM trials WHERE user_id = $1 AND revoked_at IS NULL",
     )
@@ -118,6 +123,7 @@ pub async fn crear_codigo_autorizacion(
     desafio: &str,
     expira: DateTime<Utc>,
 ) -> Resultado<()> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
     sqlx::query(
         "INSERT INTO plugin_auth_codes
            (code_hash, user_id, machine_hash, device_name, os_info, code_challenge, expires_at)
@@ -136,6 +142,7 @@ pub async fn crear_codigo_autorizacion(
 }
 
 pub async fn crear_trial(bd: &PgPool, usuario: Uuid, maquina: &str, dias: i32) -> Resultado<u64> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
     let resultado = sqlx::query(
         "INSERT INTO trials (user_id, machine_hash, ends_at)
          VALUES ($1, $2, NOW() + make_interval(days => $3))
@@ -157,6 +164,7 @@ pub async fn guardar_dispositivo(
     os: &str,
     hash_refresh: &str,
 ) -> Resultado<()> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
     sqlx::query(
         "INSERT INTO devices (user_id, machine_hash, device_name, os_info, refresh_token_hash)
          VALUES ($1, $2, $3, $4, $5)
@@ -178,6 +186,7 @@ pub async fn guardar_dispositivo(
 }
 
 pub async fn revocar_dispositivo(bd: &PgPool, id: Uuid, usuario: Uuid) -> Resultado<()> {
+    // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
     sqlx::query("UPDATE devices SET revoked_at = NOW() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL")
         .bind(id)
         .bind(usuario)
