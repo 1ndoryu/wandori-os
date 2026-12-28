@@ -9,7 +9,7 @@ use crate::repositories::licensing_repo as repo;
 use crate::repositories::UserRepository;
 use crate::services::almacen::{Destino, Entrega};
 use crate::services::licensing::{
-    cod, constante_igual, ErrorLicencia as Api, Resultado,
+    cod, constante_igual, evaluar_licencia, Estado, ErrorLicencia as Api, Resultado,
 };
 use crate::AppState;
 use axum::body::Bytes;
@@ -108,6 +108,12 @@ pub async fn descargar(
 ) -> Resultado<Response> {
     if !UserRepository::is_email_verified(&e.pool, usuario.user_id).await? {
         return Err(Api::prohibido(cod::EMAIL_NOT_VERIFIED, "confirma tu correo para descargar"));
+    }
+    /* Con la prueba apagada solo descarga quien tenga suscripción activa o una prueba ya concedida aún vigente. */
+    if !e.licensing.trial_activa
+        && matches!(evaluar_licencia(&e.pool, usuario.user_id).await?.estado, Estado::SinLicencia)
+    {
+        return Err(Api::prohibido(cod::SUBSCRIPTION_REQUIRED, "suscríbete para descargar"));
     }
 
     let fichero = repo::fichero_artefacto(&e.pool, artefacto)

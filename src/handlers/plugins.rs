@@ -85,7 +85,9 @@ pub async fn autorizar(
         return Err(Api::prohibido(cod::DEVICE_LIMIT_REACHED, "límite de 3 dispositivos alcanzado"));
     }
 
-    asegurar_trial(&e.pool, usuario.user_id, machine).await?;
+    if e.licensing.trial_activa {
+        asegurar_trial(&e.pool, usuario.user_id, machine).await?;
+    }
 
     let codigo = token_aleatorio();
     let hash = sha256_hex(codigo.as_bytes());

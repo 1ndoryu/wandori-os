@@ -11,6 +11,7 @@ interface BillingStatus {
   current_period_end: string | null;
   cancel_at_period_end: boolean;
   trial_until: string | null;
+  trial_activa?: boolean;
 }
 
 interface DeviceRow {
@@ -65,7 +66,9 @@ function textoEstado(estado: BillingStatus): string {
   if (estado.trial_until) {
     return `en periodo de prueba hasta ${estado.trial_until.slice(0, 10)}.`;
   }
-  return 'sin suscripción activa: los plugins funcionan con la prueba gratuita de cada equipo.';
+  return estado.trial_activa === false
+    ? 'sin suscripción activa: suscríbete para descargar y activar los plugins.'
+    : 'sin suscripción activa: los plugins funcionan con la prueba gratuita de cada equipo.';
 }
 
 function filaDispositivo(

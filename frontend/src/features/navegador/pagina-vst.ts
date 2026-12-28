@@ -84,6 +84,7 @@ async function postJson<T>(ruta: string, cuerpo: Record<string, unknown>): Promi
 interface Facturacion {
   readonly status: string;
   readonly trial_until: string | null;
+  readonly trial_activa?: boolean;
 }
 
 function crearFlecha(texto: string, etiqueta: string): HTMLButtonElement {
@@ -158,17 +159,20 @@ function intentarDescarga(estado: EstadoVst, slug: string): void {
 }
 
 /** Sin suscripción ni prueba vigente: modal con la salida gratuita (prueba de 30 días al activar en el equipo, sin tarjeta) o el pago en Stripe (checkout alojado: la tarjeta nunca toca esta página). */
-async function abrirModalDescarga(estado: EstadoVst, slug: string): Promise<void> {
+async function abrirModalDescarga(estado: EstadoVst, slug: string, trialActiva = true): Promise<void> {
   const ficha = FICHAS.find((f) => f.slug === slug) ?? FICHAS[0];
   const { createModal } = await import('../../components/ui/modal');
   if (estado.destruida) return;
   const caja = createEl('div', { className: 'flex-columna gap-lg' });
   const texto = createEl('p', {
-    textContent: 'Descarga con la prueba gratuita de 30 días, sin tarjeta: la prueba empieza cuando activas el VST en tu equipo. O suscríbete ahora por 10 $/mes y entra en la página segura de Stripe a pagar con tu tarjeta.',
+    textContent: trialActiva
+      ? 'Descarga con la prueba gratuita de 30 días, sin tarjeta: la prueba empieza cuando activas el VST en tu equipo. O suscríbete ahora por 10 $/mes y entra en la página segura de Stripe a pagar con tu tarjeta.'
+      : 'Suscríbete por 10 $/mes para descargar el VST y paga con tu tarjeta en la página segura de Stripe.',
   });
   const btnPrueba = createEl('button', { type: 'button', className: 'boton', textContent: 'descargar con prueba gratuita' });
   const btnStripe = createEl('button', { type: 'button', className: 'boton', textContent: 'suscribirse con stripe' });
-  caja.append(texto, btnPrueba, btnStripe);
+  if (trialActiva) caja.append(texto, btnPrueba, btnStripe);
+  else caja.append(texto, btnStripe);
   const modal = createModal({ titulo: 'Descargar ' + ficha.nombre, contenido: caja, ancho: '440px' });
   btnPrueba.addEventListener('click', () => {
     modal.close();
@@ -193,15 +197,17 @@ async function decidirDescarga(estado: EstadoVst, slug: string): Promise<void> {
     return;
   }
   let vigente = false;
+  let trialActiva = true;
   try {
     const s = await pedirJson<Facturacion>('/api/billing/status');
+    trialActiva = s.trial_activa !== false;
     vigente = s.status === 'active' || (s.trial_until !== null && Date.parse(s.trial_until) > Date.now());
   } catch {
     vigente = false;
   }
   if (estado.destruida) return;
   if (vigente) intentarDescarga(estado, slug);
-  else void abrirModalDescarga(estado, slug);
+  else void abrirModalDescarga(estado, slug, trialActiva);
 }
 
 function pintarDock(estado: EstadoVst): void {

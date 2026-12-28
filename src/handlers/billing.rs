@@ -241,6 +241,7 @@ pub async fn estado(
         "current_period_end": fin,
         "cancel_at_period_end": cancela,
         "trial_until": fin_trial,
+        "trial_activa": state.licensing.trial_activa,
     })))
 }
 

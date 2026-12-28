@@ -60,6 +60,7 @@ pub struct LicensingConfig {
     pub kid: String,
     pub stripe_price_id: Option<String>,
     pub stripe_mock: bool,
+    pub trial_activa: bool,
     pub admin_release_token: Option<String>,
     pub storage_dir: String,
     pub s3: Option<S3Config>,
@@ -72,6 +73,7 @@ impl Default for LicensingConfig {
             kid: "k1".to_string(),
             stripe_price_id: None,
             stripe_mock: false,
+            trial_activa: true,
             admin_release_token: None,
             storage_dir: "uploads/releases".to_string(),
             s3: None,
@@ -86,6 +88,7 @@ impl std::fmt::Debug for LicensingConfig {
             .field("kid", &self.kid)
             .field("stripe_price_id", &self.stripe_price_id)
             .field("stripe_mock", &self.stripe_mock)
+            .field("trial_activa", &self.trial_activa)
             .field(
                 "admin_release_token",
                 &self.admin_release_token.as_ref().map(|_| "<redacted>"),
@@ -146,6 +149,9 @@ impl LicensingConfig {
                 .unwrap_or_else(|_| "k1".to_string()),
             stripe_price_id: std::env::var("STRIPE_PRICE_ID").ok().filter(|v| !v.is_empty()),
             stripe_mock: std::env::var("STRIPE_MODE").unwrap_or_default() == "mock",
+            trial_activa: std::env::var("LICENCIA_TRIAL_ACTIVA").map_or(true, |v| {
+                !matches!(v.trim().to_ascii_lowercase().as_str(), "false" | "0" | "no" | "off")
+            }),
             admin_release_token: std::env::var("ADMIN_RELEASE_TOKEN")
                 .or_else(|_| std::env::var("ADMIN_TOKEN"))
                 .ok()
