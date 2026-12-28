@@ -75,3 +75,6 @@ glory-rust-template.code-workspace
 .freebuff/desktop-v2.db-shm
 .freebuff/
 *.bak
+
+# Agente (privado, fuera de GitHub)
+Agente/
