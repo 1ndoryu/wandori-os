@@ -187,10 +187,9 @@ AppRegistry.registerLazy({
   icon: Pencil,
   iconType: 'application',
   singleton: true,
-  /* Misma puerta que la Terminal: en el taller (localhost) abre tambien
-   * sin sesion; en produccion exige admin. Las ediciones viven solo en
-   * el localStorage de este navegador. */
-  requires: location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'public' : 'admin',
+  /* Publico: cualquiera puede abrirlo; las ediciones son privadas por
+   * persona (con cuenta en su cuenta y sin cuenta en su navegador). */
+  requires: 'public',
   routePatterns: ['/icon-editor'],
   deepLink: createPathDeepLink('/icon-editor'),
   layout: 'padded',

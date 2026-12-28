@@ -42,11 +42,11 @@ export interface CatalogoVisibilidad {
 }
 
 export const APPS_TOGGLEABLES: readonly string[] = [
-  'replica', 'gramo', 'separador', 'pulso', 'task', 'navegador',
+  'replica', 'gramo', 'separador', 'pulso', 'task', 'navegador', 'icon-editor',
 ];
 
 export const APPS_SOLO_ADMIN: readonly string[] = [
-  'terminal-linux', 'icon-editor', 'settings', 'admin', 'media-library', 'analytics',
+  'terminal-linux', 'settings', 'admin', 'media-library', 'analytics',
 ];
 
 export const VST_SLUGS: readonly string[] = ['replica', 'gramo', 'separador', 'pulso'];

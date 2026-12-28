@@ -69,13 +69,13 @@ export const TERMINAL_NODES: Record<string, WorkspaceNode> = {
 };
 
 /** Icono del Editor de iconos en el escritorio (programa del OS, plan
- * ICONEDIT-2026-12-25): misma puerta que la Terminal — publica en
- * localhost, admin en produccion — tras carpeta VST, task y Terminal. */
+ * ICONEDIT-2026-12-25): publica para cualquier visitante (las ediciones
+ * son privadas por cuenta o navegador) — tras carpeta VST, task y Terminal. */
 export const EDITOR_NODES: Record<string, WorkspaceNode> = {
   'prog-icon-editor': {
     id: 'prog-icon-editor', parentId: 'desktop', type: 'app', label: 'Iconos', refId: 'icon-editor',
     position: { col: 3, row: 0 }, mobilePosition: { col: 3, row: 0 }, mobileOrder: 9,
-    requires: typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'public' : 'admin',
+    requires: 'public',
   },
 };
 

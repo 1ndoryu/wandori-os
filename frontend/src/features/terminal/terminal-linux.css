@@ -1,8 +1,8 @@
 .terminal-linux {
-  /* Paleta fija de la consola (xterm.js): blanca con texto negro en cualquier
-   * tema; los tokens locales evitan literales repetidos en las reglas. */
-  --terminal-fondo: #ffffff;
-  --terminal-texto: #000000;
+  /* Fondo y texto de la consola siguen al tema del OS (tokens del sistema);
+   * la paleta ANSI de xterm se aplica en vivo desde terminal-tema.ts. */
+  --terminal-fondo: var(--sistema-superficie);
+  --terminal-texto: var(--sistema-texto);
   position: relative;
   display: flex;
   flex-direction: column;

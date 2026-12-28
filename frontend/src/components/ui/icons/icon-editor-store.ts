@@ -3,8 +3,9 @@
  * - Defaults: la primera vez que se abre el editor se guarda una foto del
  *   catálogo integrado en `wandorius:iconos:defaults` (matrices por
  *   variante); si ya existe no se pisa nunca.
- * - Ediciones: `wandorius:iconos:editados` guarda overrides por icono y
- *   variante. `crearIcono` pinta el override primero (solo en mac1bit).
+ * - Ediciones: overrides por icono y variante en localStorage por dueño
+ *   (cuenta o anónimo); con cuenta se sincronizan a /api/me/icon-edits.
+ *   `crearIcono` pinta el override primero (solo en mac1bit).
  * - Restaurar un icono copia su matriz desde el snapshot de defaults;
  *   restaurar todo borra los overrides y vuelve el catálogo integrado.
  * Formato matriz: filas de caracteres `.` (vacío), `#` (tinta), `W` (fondo). */
@@ -16,6 +17,8 @@ import { SeparadorMac1Bit } from './separador';
 import { TaskMac1Bit } from './task';
 import { TerminalMac1Bit } from './terminal';
 import { NavegadorMac1Bit } from './navegador';
+import { authStore } from '../../../store';
+import type { GeneratedResponse } from '../../../api/client';
 
 export type VarianteIcono = 'v16' | 'v24';
 
@@ -77,6 +80,29 @@ function escribirJson(clave: string, valor: unknown): void {
   } catch {
     /* localStorage lleno o bloqueado: la edición dura solo la sesión. */
   }
+}
+
+/** Dueño de las ediciones locales: la cuenta si hay sesión; anónimo si no. */
+function duenoEdiciones(): string {
+  return authStore.get().userId ?? 'anon';
+}
+
+function claveEdiciones(): string {
+  return `${CLAVE_EDITADOS}:${duenoEdiciones()}`;
+}
+
+/** Ediciones del dueño actual; la clave legacy sin dueño solo vale en anónimo. */
+function leerEdiciones(): Ediciones {
+  const actuales = leerJson<Ediciones>(claveEdiciones());
+  if (actuales) return actuales;
+  if (duenoEdiciones() === 'anon') return leerJson<Ediciones>(CLAVE_EDITADOS) ?? {};
+  return {};
+}
+
+function escribirEdiciones(ediciones: Ediciones): void {
+  escribirJson(claveEdiciones(), ediciones);
+  if (duenoEdiciones() === 'anon') almacenamiento()?.removeItem(CLAVE_EDITADOS);
+  programarSincronizacion();
 }
 
 /** Rectángulos de una variante a matriz de caracteres (lado×lado). */
@@ -143,7 +169,7 @@ export function asegurarDefaultsGuardados(): Snapshot {
 }
 
 export function obtenerEdiciones(): Ediciones {
-  return leerJson<Ediciones>(CLAVE_EDITADOS) ?? {};
+  return leerEdiciones();
 }
 
 /** Override guardado para un icono/variante (undefined si no hay edición). */
@@ -178,7 +204,7 @@ export function guardarEdicion(id: string, variante: VarianteIcono, matriz: read
   if (!matrizValida(matriz, variante)) return;
   const ediciones = obtenerEdiciones();
   ediciones[id] = { ...ediciones[id], [variante]: [...matriz] };
-  escribirJson(CLAVE_EDITADOS, ediciones);
+  escribirEdiciones(ediciones);
 }
 
 /** Restaura un icono copiando sus matrices desde el snapshot de defaults. */
@@ -188,19 +214,81 @@ export function restablecerIcono(id: string): void {
   const defecto = snapshot[id];
   if (defecto) ediciones[id] = { v16: [...defecto.v16], v24: [...defecto.v24] };
   else delete ediciones[id];
-  escribirJson(CLAVE_EDITADOS, ediciones);
+  escribirEdiciones(ediciones);
 }
 
 /** Borra todas las ediciones: vuelve el catálogo integrado tal cual. */
 export function restablecerTodos(): void {
   const storage = almacenamiento();
   try {
-    storage?.removeItem(CLAVE_EDITADOS);
+    storage?.removeItem(claveEdiciones());
+    if (duenoEdiciones() === 'anon') storage?.removeItem(CLAVE_EDITADOS);
   } catch {
     /* sin almacenamiento no hay ediciones que borrar */
   }
+  programarSincronizacion();
 }
 
 export function idsDelCatalogo(): string[] {
   return Object.keys(CATALOGO_BASE);
 }
+
+/* Sincronización por cuenta (TERM-ICON-2026-12-28): con sesión, las ediciones
+ * viven en la cuenta (/api/me/icon-edits) y la copia local por dueño es solo
+ * caché; sin sesión quedan en localStorage. Al entrar, el servidor manda si
+ * tiene ediciones; si está vacío y hay locales de esta cuenta, suben. */
+let temporizadorSync: ReturnType<typeof setTimeout> | undefined;
+let ultimoDuenoRemoto: string | null = null;
+
+async function pedirEdicionesRemotas(): Promise<unknown> {
+  const { generatedFetcher, unwrapGeneratedResponse } = await import('../../../api/client');
+  const respuesta = await generatedFetcher<GeneratedResponse<{ edits?: unknown }>>('/api/me/icon-edits');
+  return unwrapGeneratedResponse<{ edits?: unknown }>(respuesta, [200]).edits;
+}
+
+async function sincronizarEdiciones(dueno: string): Promise<void> {
+  if (authStore.get().userId !== dueno) return;
+  try {
+    const { generatedFetcher, unwrapGeneratedResponse } = await import('../../../api/client');
+    const respuesta = await generatedFetcher<GeneratedResponse<unknown>>('/api/me/icon-edits', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ edits: leerEdiciones() }),
+    });
+    unwrapGeneratedResponse(respuesta, [200]);
+  } catch (error) {
+    console.warn('[iconos] no se pudieron guardar las ediciones en la cuenta', error);
+  }
+}
+
+function programarSincronizacion(): void {
+  const dueno = authStore.get().userId;
+  if (!dueno) return;
+  if (temporizadorSync) clearTimeout(temporizadorSync);
+  temporizadorSync = setTimeout(() => { void sincronizarEdiciones(dueno); }, 300);
+}
+
+function esObjetoVacio(valor: unknown): boolean {
+  return !valor || typeof valor !== 'object' || Object.keys(valor).length === 0;
+}
+
+async function pullEdiciones(dueno: string): Promise<void> {
+  try {
+    const remotas = await pedirEdicionesRemotas();
+    if (authStore.get().userId !== dueno) return;
+    if (!esObjetoVacio(remotas)) {
+      escribirJson(claveEdiciones(), remotas);
+    } else if (!esObjetoVacio(leerEdiciones())) {
+      void sincronizarEdiciones(dueno);
+    }
+  } catch (error) {
+    console.warn('[iconos] no se pudieron leer las ediciones de la cuenta', error);
+  }
+}
+
+authStore.subscribeSimple((estado) => {
+  const dueno = estado.userId;
+  if (!dueno || dueno === ultimoDuenoRemoto) return;
+  ultimoDuenoRemoto = dueno;
+  void pullEdiciones(dueno);
+});

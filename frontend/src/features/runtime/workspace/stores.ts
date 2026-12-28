@@ -20,7 +20,7 @@ import {
   modoVisibilidadStore,
   visibilidadStore,
 } from '../../visibility/store';
-import type { CatalogoVisibilidad } from '../../visibility/registro';
+import { esAppSoloAdmin, type CatalogoVisibilidad } from '../../visibility/registro';
 
 const OVERLAY_KEY = 'wandorius:workspace-overlay';
 const OVERLAY_VERSION = 1;
@@ -70,14 +70,16 @@ overlayStore.subscribe((overlay) => {
 
 /* === Visibilidad por nodo (solo presentacion) === */
 
-function anotarNodo(
+export function anotarNodo(
   node: WorkspaceNode,
   modo: boolean,
 ): WorkspaceNode | null {
   if (node.type === 'app' && node.refId) {
     const refId = node.refId;
     const requiere = node.requires ?? 'public';
-    if (requiere !== 'public') {
+    /* El contrato manda sobre el requires del nodo (en localhost hay apps
+     * solo-admin con requires public, igual que en el aside). */
+    if (requiere !== 'public' || esAppSoloAdmin(refId)) {
       return modo ? { ...node, visibilidad: 'solo_admin', visKind: 'app', visKey: refId } : node;
     }
     if (estaAppOculta(refId)) {

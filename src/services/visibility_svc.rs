@@ -33,7 +33,7 @@ pub const REGISTRO: &[ClaveRegistro] = &[
     ClaveRegistro { scope: "app", key: "navegador", title: "Navegador", toggleable: true, href: Some("/navegador") },
     // Apps administrativas: fijas como solo admin, sin toggle.
     ClaveRegistro { scope: "app", key: "terminal-linux", title: "Terminal", toggleable: false, href: Some("/terminal") },
-    ClaveRegistro { scope: "app", key: "icon-editor", title: "Editor de iconos", toggleable: false, href: None },
+    ClaveRegistro { scope: "app", key: "icon-editor", title: "Editor de iconos", toggleable: true, href: Some("/icon-editor") },
     ClaveRegistro { scope: "app", key: "settings", title: "Configuración", toggleable: false, href: None },
     ClaveRegistro { scope: "app", key: "admin", title: "Admin", toggleable: false, href: None },
     ClaveRegistro { scope: "app", key: "media-library", title: "Biblioteca de media", toggleable: false, href: None },
@@ -414,11 +414,11 @@ mod tests {
 
     #[test]
     fn apps_administrativas_no_son_toggleables() {
-        for app in ["terminal-linux", "icon-editor", "settings", "admin", "media-library", "analytics"] {
+        for app in ["terminal-linux", "settings", "admin", "media-library", "analytics"] {
             let clave = clave_registrada("app", app).expect("app registrada");
             assert!(!clave.toggleable, "{app} no debe poder publicarse");
         }
-        for app in ["replica", "gramo", "separador", "pulso", "task", "navegador"] {
+        for app in ["replica", "gramo", "separador", "pulso", "task", "navegador", "icon-editor"] {
             let clave = clave_registrada("app", app).expect("app registrada");
             assert!(clave.toggleable, "{app} debe ser toggleable");
         }

@@ -17,7 +17,7 @@ vi.mock('../../services', () => ({
 }));
 
 import { authStore } from '../../store';
-import { previewPublicStore } from '../runtime/workspace/stores';
+import { anotarNodo, previewPublicStore } from '../runtime/workspace/stores';
 import {
   OCULTAS_VACIAS,
   accionParaEstado,
@@ -75,6 +75,12 @@ describe('visibilidad: registro y estado', () => {
     expect(accionParaEstado(false)).toBe('hacer-publico');
   });
 
+  it('el escritorio marca solo_admin por contrato aunque requires sea public', () => {
+    const terminal = anotarNodo({ id: 'prog-terminal', parentId: 'desktop', type: 'app', label: 'Terminal', refId: 'terminal-linux', requires: 'public' }, true);
+    expect(terminal?.visibilidad).toBe('solo_admin');
+    const iconos = anotarNodo({ id: 'prog-icon-editor', parentId: 'desktop', type: 'app', label: 'Iconos', refId: 'icon-editor', requires: 'public' }, true);
+    expect(iconos?.visibilidad).toBe('publico');
+  });
   it('oculta apps privadas fuera del modo incluso para la administradora', () => {
     visibilidadStore.set({
       ocultas: { apps: ['gramo'], aside: [], pages: ['/store'], plugins: [] },
@@ -95,8 +101,8 @@ describe('visibilidad: registro y estado', () => {
 
     authStore.set({ isAuthenticated: false, userId: null, capability: 'public' });
     expect(estadoApp({ id: 'navegador', requires: 'public' })).toBe('publico');
-    expect(estadoApp({ id: 'icon-editor', requires: 'public' })).toBe('solo_admin');
-    expect(appVisibleEnSuperficie({ id: 'icon-editor', requires: 'public' })).toBe(false);
+    expect(estadoApp({ id: 'icon-editor', requires: 'public' })).toBe('publico');
+    expect(appVisibleEnSuperficie({ id: 'icon-editor', requires: 'public' })).toBe(true);
     expect(appVisibleEnSuperficie({ id: 'admin', requires: 'admin' })).toBe(false);
     expect(puedeAbrirApp({ id: 'terminal-linux', requires: 'admin' })).toBe(false);
   });

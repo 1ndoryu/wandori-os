@@ -3,6 +3,7 @@
 // .sqlx cache ni DATABASE_URL de build): convertir a query!/query_as!
 // romperia el build. Restriccion documentada en PLAN-corregir-1408.md §5.
 use sqlx::{PgPool, Postgres, QueryBuilder, Transaction};
+use serde_json::Value;
 use uuid::Uuid;
 
 use crate::models::preferences::{UpdateUserPreferencesRequest, UserPreferences};
@@ -98,4 +99,28 @@ impl PreferencesRepository {
         tx.commit().await?;
         Ok(updated)
     }
+
+    /// Ediciones de iconos de la cuenta (JSON); sin fila, objeto vacío.
+    pub async fn get_icon_edits(pool: &PgPool, user_id: Uuid) -> Result<Value, sqlx::Error> {
+        // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
+        let guardado: Option<Value> = sqlx::query_scalar(
+            "SELECT icon_edits FROM user_preferences WHERE user_id = $1",
+        )
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await?;
+        Ok(guardado.unwrap_or_else(|| serde_json::json!({})))
+    }
+
+    /// Guarda las ediciones de iconos de la cuenta (upsert de su fila).
+    pub async fn set_icon_edits(pool: &PgPool, user_id: Uuid, edits: &Value) -> Result<(), sqlx::Error> {
+        // sentinela-ok(sqlx-query-sin-macro-rs): sqlx 0.8 sin feature macros ni BD en compile-time
+        sqlx::query("INSERT INTO user_preferences (user_id, theme, revision, icon_edits) VALUES ($1, 'system', 0, $2) ON CONFLICT (user_id) DO UPDATE SET icon_edits = EXCLUDED.icon_edits, updated_at = NOW()")
+            .bind(user_id)
+            .bind(edits)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
 }
+

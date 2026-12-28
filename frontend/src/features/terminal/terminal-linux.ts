@@ -11,6 +11,8 @@ import type { MountedView, RenderContext } from '../../core/lifecycle';
  * flujo y empuja las filas ~41px, cortando las ultimas bajo el borde. */
 import '@xterm/xterm/css/xterm.css';
 import './terminal-linux.css';
+import { resolveTheme, themeStore } from '../runtime/sync/theme-store';
+import { paletaTerminal } from './terminal-tema';
 
 const ALPINE_URL = '/linux/alpine.erofs';
 const GLORY_URL = '/linux/glory-harness';
@@ -140,29 +142,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
       scrollOnUserInput: true,
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
       fontSize: 13,
-      theme: {
-        background: '#ffffff',
-        foreground: '#000000',
-        cursor: '#000000',
-        cursorAccent: '#ffffff',
-        selectionBackground: 'rgba(0, 0, 0, 0.18)',
-        black: '#000000',
-        red: '#b00020',
-        green: '#006600',
-        yellow: '#8a5a00',
-        blue: '#0000b0',
-        magenta: '#900090',
-        cyan: '#006b6b',
-        white: '#707070',
-        brightBlack: '#505050',
-        brightRed: '#d00000',
-        brightGreen: '#008000',
-        brightYellow: '#a86e00',
-        brightBlue: '#0000e0',
-        brightMagenta: '#b000b0',
-        brightCyan: '#008b8b',
-        brightWhite: '#303030',
-      },
+      theme: paletaTerminal(resolveTheme(themeStore.get())),
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -339,6 +319,13 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     };
     ajustar();
 
+    /* Cambiar de tema con la terminal abierta repinta fondo, texto y ANSI
+     * (data-tema cubre también el modo system, que no pasa por el store). */
+    const aplicarPaleta = (): void => {
+      term.options.theme = paletaTerminal(resolveTheme(themeStore.get()));
+    };
+    const observadorTema = new MutationObserver(aplicarPaleta);
+    observadorTema.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
     const observador = new ResizeObserver(ajustar);
     observador.observe(pantalla);
 
@@ -351,6 +338,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     destruir = (): void => {
       ctx.signal.removeEventListener('abort', alAbortar);
       observador.disconnect();
+      observadorTema.disconnect();
       oyenteVsock?.close();
       desuscribir();
       alEscribir.dispose();

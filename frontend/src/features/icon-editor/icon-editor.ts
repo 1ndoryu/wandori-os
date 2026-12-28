@@ -179,7 +179,7 @@ export function renderIconEditor(): { element: HTMLElement } {
   const lienzo = createEl('div', { className: 'icon-editor-lienzo' }, rejilla, rail);
   const ayuda = createEl('p', {
     className: 'icon-editor-ayuda',
-    textContent: 'Clic: tinta · Mayús+clic: fondo · Las flechas mueven todos los píxeles.',
+    textContent: 'Clic: tinta · Mayús+clic: fondo · Las flechas mueven todos los píxeles. Con cuenta, los cambios se guardan en tu cuenta; sin cuenta, solo en este navegador.',
   });
   columna.append(nombre, filaTamano, vista, lienzo, ayuda);
 

@@ -89,11 +89,64 @@ pub async fn update_preferences(
     ))
 }
 
+
+#[derive(Debug, serde::Serialize, ToSchema)]
+pub struct IconEditsResponse {
+    pub edits: serde_json::Value,
+}
+
+/// Request para guardar las ediciones de iconos de la cuenta (JSON por icono).
+#[derive(Debug, serde::Deserialize, ToSchema)]
+pub struct UpdateIconEditsRequest {
+    pub edits: serde_json::Value,
+}
+
+/// Obtener las ediciones de iconos privadas de la cuenta autenticada.
+#[utoipa::path(
+    get,
+    path = "/api/me/icon-edits",
+    responses(
+        (status = 200, description = "Ediciones de iconos de la cuenta", body = IconEditsResponse),
+        (status = 401, description = "No autorizado", body = ErrorResponse)
+    ),
+    security(("session_cookie" = []))
+)]
+pub async fn get_icon_edits(
+    State(state): State<AppState>,
+    auth: AuthUser,
+) -> Result<Json<IconEditsResponse>, AppError> {
+    let edits = PreferencesService::get_icon_edits(&state.pool, auth.user_id).await?;
+    Ok(Json(IconEditsResponse { edits }))
+}
+
+/// Guardar las ediciones de iconos de la cuenta autenticada.
+#[utoipa::path(
+    put,
+    path = "/api/me/icon-edits",
+    request_body = UpdateIconEditsRequest,
+    responses(
+        (status = 200, description = "Ediciones guardadas", body = IconEditsResponse),
+        (status = 401, description = "No autorizado", body = ErrorResponse),
+        (status = 422, description = "Ediciones no válidas", body = ErrorResponse)
+    ),
+    security(("session_cookie" = []))
+)]
+pub async fn update_icon_edits(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Json(request): Json<UpdateIconEditsRequest>,
+) -> Result<Json<IconEditsResponse>, AppError> {
+    let edits = PreferencesService::set_icon_edits(&state.pool, auth.user_id, request.edits).await?;
+    Ok(Json(IconEditsResponse { edits }))
+}
+
 pub fn routes() -> Router<AppState> {
-    Router::new().route(
-        "/me/preferences",
-        get(get_preferences).put(update_preferences),
-    )
+    Router::new()
+        .route(
+            "/me/preferences",
+            get(get_preferences).put(update_preferences),
+        )
+        .route("/me/icon-edits", get(get_icon_edits).put(update_icon_edits))
 }
 
 #[cfg(test)]
