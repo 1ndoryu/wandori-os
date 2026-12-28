@@ -127,6 +127,7 @@ pub async fn checkout(
         ("customer_update[address]", "auto".to_string()),
         ("client_reference_id", usuario.user_id.to_string()),
         ("line_items[0][price]", precio_stripe(&state)?.to_string()),
+        ("line_items[0][quantity]", "1".to_string()),
         ("success_url", format!("{base}/login?checkout=ok")),
         ("cancel_url", format!("{base}/login?checkout=cancel")),
         ("locale", if locale == "es" { "es" } else { "en" }.to_string()),
