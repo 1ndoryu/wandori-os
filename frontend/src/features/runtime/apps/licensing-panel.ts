@@ -175,6 +175,7 @@ function montarSecciones(
 
 interface CheckoutEmbebidoStripe {
   mount: (el: HTMLElement) => void;
+  destroy?: () => void;
 }
 
 interface OpcionesCheckoutEmbebido {
@@ -202,43 +203,50 @@ function cargarStripeJs(): Promise<void> {
   return stripeJsCargado;
 }
 
-/** Modal de suscripción con la tarjeta dentro (checkout embebido de Stripe): pide el client_secret al backend, monta el formulario de Stripe en el modal y, al completarse, cierra y refresca el panel. */
+/** Modal nativo de Stripe (como el de Nakomi): el checkout embebido se monta en un ancla estrecha (480 px) sobre un velo mínimo sin marco nuestro, y Stripe presenta su propio modal a pantalla completa; si no salta el modal, el ancla queda en línea y el velo desplaza. Al completarse se destruye la instancia, se quita el montaje y se refresca el panel. */
 export async function abrirCheckoutEmbebido(alCompletar?: () => void): Promise<void> {
-  const { createModal } = await import('../../../components/ui/modal');
-  const caja = createEl('div', { className: 'flex-columna gap-lg' });
-  const aviso = createEl('p', {
-    className: 'account-app__message',
-    textContent: 'preparando el pago…',
-  });
   const montaje = createEl('div');
-  caja.append(aviso, montaje);
-  const modal = createModal({ titulo: 'suscripción wandori — 10 $/mes', contenido: caja, ancho: '480px' });
+  montaje.style.cssText =
+    'position:fixed;inset:0;z-index:3000;overflow-y:auto;background:rgba(20,16,12,0.45);display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;box-sizing:border-box;';
+  const ancla = createEl('div');
+  ancla.style.cssText = 'width:min(480px,100%);';
+  montaje.append(ancla);
+  document.body.append(montaje);
+  let checkout: CheckoutEmbebidoStripe | undefined;
   try {
-    const r = await postJson<{ client_secret: string; publishable_key: string }>(
-      '/api/billing/checkout-embedded',
-      {},
-    );
-    await cargarStripeJs();
+    const [r] = await Promise.all([
+      postJson<{ client_secret: string; publishable_key: string }>('/api/billing/checkout-embedded', {}),
+      cargarStripeJs(),
+    ]);
     const StripeCtor = (window as unknown as { Stripe?: (pk: string) => StripeEmbebido }).Stripe;
     if (!StripeCtor) throw new Error('stripe-js no cargó');
     const stripe = StripeCtor(r.publishable_key);
     const opciones: OpcionesCheckoutEmbebido = {
       clientSecret: r.client_secret,
       onComplete: () => {
-        modal.close();
+        checkout?.destroy?.();
+        montaje.remove();
         alCompletar?.();
       },
     };
     /* Stripe renombró initEmbeddedCheckout a createEmbeddedCheckoutPage en 2026 y la forma vieja lanza IntegrationError. */
-    const checkout = stripe.createEmbeddedCheckoutPage
+    checkout = stripe.createEmbeddedCheckoutPage
       ? await stripe.createEmbeddedCheckoutPage(opciones)
       : await stripe.initEmbeddedCheckout?.(opciones);
     if (!checkout) throw new Error('stripe.js sin checkout embebido');
-    aviso.hidden = true;
-    checkout.mount(montaje);
+    checkout.mount(ancla);
   } catch (e) {
     console.error('checkout embebido', e);
-    aviso.textContent = 'no se pudo abrir el pago; entra en tu cuenta, confirma tu correo y inténtalo de nuevo.';
+    montaje.remove();
+    const { createModal } = await import('../../../components/ui/modal');
+    createModal({
+      titulo: 'suscripción wandori — 10 $/mes',
+      contenido: createEl('p', {
+        className: 'account-app__message',
+        textContent: 'no se pudo abrir el pago; entra en tu cuenta, confirma tu correo y inténtalo de nuevo.',
+      }),
+      ancho: '480px',
+    });
   }
 }
 
