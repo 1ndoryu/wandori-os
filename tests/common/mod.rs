@@ -31,7 +31,10 @@ pub async fn test_state() -> AppState {
 
     AppState {
         pool,
-        upload_dir: "target/commerce-e2e-test-uploads".to_string(),
+        upload_dir: std::env::temp_dir()
+            .join("wandori-commerce-e2e-uploads")
+            .to_string_lossy()
+            .into_owned(),
         resend_api_key: None,
         email_from: "test@example.invalid".to_string(),
         /* Sin secretos Stripe → modo mock (dev). Con claves reales el mock

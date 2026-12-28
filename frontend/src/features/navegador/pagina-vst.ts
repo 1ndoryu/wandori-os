@@ -4,7 +4,7 @@
  * presentacion por slug conserva imagen y pista. El escenario 3D se retiro
  * de la pagina (el codigo queda en escena3d/, sin cargarse). */
 import { createEl } from '../../utils/dom';
-import { generatedFetcher, unwrapGeneratedResponse, type GeneratedResponse } from '../../api/client';
+import { ApiError, generatedFetcher, unwrapGeneratedResponse, type GeneratedResponse } from '../../api/client';
 import { authStore } from '../../store';
 import { getAdminPlugins, type PluginAdmin } from '../visibility/api';
 import { aplicarAtributosVisibilidad, limpiarVisibilidad } from '../visibility/insignia';
@@ -273,8 +273,11 @@ function versionDe(ultima: UltimaApi | null): VersionPublicada | null {
 async function pedirUltima(slug: string): Promise<UltimaApi | null> {
   try {
     return await pedirJson<UltimaApi>('/api/releases/latest?plugin=' + encodeURIComponent(slug) + '&os=win-x64');
-  } catch {
+  } catch (error) {
     /* Sin release publicado la API responde 404; la ficha queda «Próximamente». */
+    if (!(error instanceof ApiError && error.status === 404)) {
+      console.warn('[navegador] no se pudo leer la última versión de', slug, error);
+    }
     return null;
   }
 }

@@ -52,14 +52,17 @@
   --color-fondo: #dcdcdc;
   --color-texto: #000000;
   --color-sidebar-fondo: #ffffff;
+  /* sentinela-ok(css-token-duplicado): el aside redefine --color-sidebar-texto con el tema; en :root es el texto base negro. */
   --color-sidebar-texto: #000000;
   --color-borde: var(--color-texto);
   --color-texto-secundario: #555555;
   --color-texto-deshabilitado: #999999;
   --color-fondo-overlay: rgba(0, 0, 0, 0.3);
+  /* sentinela-ok(css-token-duplicado): la selección sigue a --color-borde, no al borde que cambia con el tema. */
   --color-seleccion: var(--color-borde);
   /* Desacoplado del sidebar: el texto de selección sigue blanco aunque el
    * aside sea claro con texto negro (antes resolvía vía --color-sidebar-texto). */
+  /* sentinela-ok(css-token-duplicado): el texto de selección es blanco fijo, desacoplado del fondo del aside. */
   --color-seleccion-texto: #ffffff;
   /* [018A-72] Flecha del .campo-select: alias legacy del token de tema. */
   --color-select-flecha: var(--sistema-select-flecha);
