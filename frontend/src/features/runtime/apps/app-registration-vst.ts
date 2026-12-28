@@ -39,11 +39,20 @@ function enLocalhost(): boolean {
   return import.meta.env.DEV || globalThis.location.hostname === 'localhost' || globalThis.location.hostname === '127.0.0.1';
 }
 
+/* Puertos locales de los Vite propios en el taller (tuneles de sentinela). En dev del OS mandan por defecto; el flag `wandori:vst-dev-<id>` los pisa. */
+const DEV_POR_ID: Record<string, string> = {
+  replica: 'http://127.0.0.1:3184',
+  gramo: 'http://127.0.0.1:14173',
+  separador: 'http://127.0.0.1:14174',
+  pulso: 'http://127.0.0.1:14175',
+};
+
 function baseDevOverride(id: string): Base {
   if (!enLocalhost()) return undefined;
   const propio = leerFlag(`wandori:vst-dev-${id}`);
   if (propio) return propio;
-  return id === 'replica' ? leerFlag('wandori:vst-dev') : undefined;
+  if (id === 'replica') { const historico = leerFlag('wandori:vst-dev'); if (historico) return historico; }
+  return import.meta.env.DEV ? DEV_POR_ID[id] : undefined;
 }
 
 /* task no es un VST servido desde /vst: es una app web completa (su propio
