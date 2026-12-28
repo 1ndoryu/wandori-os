@@ -1,0 +1,9 @@
+# Excepciones locales de sentinela para WANDORI-OS (V71, 16CA-1).
+# Solo se exime el barril generado por orval: no es codigo escrito a mano.
+
+[[excepcion]]
+ruta = "frontend/src/api/generated/index.ts"
+regla = "fan-out-excesivo"
+motivo = "barril generado por orval (tags-split) en cada codegen; reexporta los 17 dominios y ningun archivo lo importa"
+duenio = "Wan"
+hasta = "2027-06-30"

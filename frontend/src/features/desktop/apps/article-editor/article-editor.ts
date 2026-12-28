@@ -8,9 +8,6 @@
  * (create→update idempotente) sin tocar el estado editorial. */
 
 import { ArticleService } from '../../../../services';
-import { createInput } from '../../../../components/ui/input';
-import { createTextarea } from '../../../../components/ui/textarea';
-import { createSelect } from '../../../../components/ui/select';
 import { createEl } from '../../../../utils/dom';
 import { createVacio } from '../../../../components/ui/empty-state';
 import { crearPanelVst } from '../../../../components/ui/panel-vst';
@@ -20,7 +17,7 @@ import { tryCatch } from '../../../../utils/result';
 import { publishArticleEditorSaved } from '../../../runtime/events/article-editor-events';
 import type { MountedView, RenderContext } from '../../../../core/lifecycle';
 import type { Article } from '../../../../api/types';
-import { createToolbar, createCoverField } from './article-editor-ui';
+import { createArticleFields, createToolbar, createCoverField } from './article-editor-ui';
 import { createArticleAutosave, type ArticleDraftPayload } from './article-editor-autosave';
 import type { EditorInstance } from './article-editor-types';
 
@@ -52,49 +49,6 @@ async function loadArticleBundle(ctx: RenderContext) {
     import('@tiptap/extension-image'),
   ]);
   return { article, Editor, StarterKitModule, ImageModule };
-}
-
-function createArticleFields(
-  state: ArticleEditorState,
-  scheduleAutosave: () => void,
-): {
-  titleInput: HTMLElement;
-  excerptInput: HTMLElement;
-  statusSelect: HTMLElement;
-  pinButton: HTMLButtonElement;
-} {
-  const titleInput = createInput({
-    label: 'titulo',
-    placeholder: 'Título del artículo',
-    value: state.title,
-    onInput: value => { state.title = value; scheduleAutosave(); },
-  });
-  const excerptInput = createTextarea({
-    label: 'extracto',
-    placeholder: 'Resumen breve del artículo',
-    value: state.excerpt,
-    rows: 3,
-    onInput: value => { state.excerpt = value; scheduleAutosave(); },
-  });
-  const statusSelect = createSelect({
-    label: 'estado',
-    options: [
-      { value: 'draft', label: 'borrador' },
-      { value: 'published', label: 'publicado' },
-    ],
-    value: state.status,
-    onChange: value => { state.status = value as 'draft' | 'published'; },
-  });
-  const pinButton = createEl('button', {
-    type: 'button',
-    className: 'boton',
-    textContent: state.isPinned ? 'fijado ✓' : 'fijar articulo',
-  });
-  pinButton.addEventListener('click', () => {
-    state.isPinned = !state.isPinned;
-    pinButton.textContent = state.isPinned ? 'fijado ✓' : 'fijar articulo';
-  });
-  return { titleInput, excerptInput, statusSelect, pinButton };
 }
 
 async function saveArticleAction(

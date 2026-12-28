@@ -16,11 +16,8 @@ import { moveMobileNodesPosition, workspaceStore } from '../runtime/workspace/wo
 import { getMobileCellAt, getMobileGridMetrics, planMobilePlacement, sortMobileNodes } from '../runtime/workspace/mobile-grid';
 import type { ResolvedNode } from '../runtime/workspace/types';
 import { resolvePublicResourceTarget } from '../runtime/workspace/public-resource-locator';
-import { loadNotifications, notificationsStore, unreadNotificationCount } from '../notifications/notifications-store';
-import { createNotificationsPopover } from '../notifications/notifications-popover';
-import { crearBotonModoVisibilidad } from '../visibility/boton-modo';
-import { aplicarAtributosVisibilidad } from '../visibility/insignia';
-import { suscribirVisibilidad } from '../visibility/store';
+import { loadNotifications, notificationsStore, unreadNotificationCount, createNotificationsPopover } from '../notifications';
+import { crearBotonModoVisibilidad, aplicarAtributosVisibilidad, suscribirVisibilidad } from '../visibility';
 
 export interface MobileLauncherOptions {
   readonly openApp: (appId: string, params?: Readonly<Record<string, string>>) => Promise<void>;

@@ -17,6 +17,9 @@
  * multimedia (pickAndUpload) con guarda de actividad. */
 
 import { createEl } from '../../../../utils/dom';
+import { createInput } from '../../../../components/ui/input';
+import { createTextarea } from '../../../../components/ui/textarea';
+import { createSelect } from '../../../../components/ui/select';
 import { pickAndUpload } from '../../../../utils/upload';
 import { safeRun } from '../../../../utils/safe-async';
 import type { EditorInstance } from './article-editor-types';
@@ -99,6 +102,52 @@ export function createToolbar(
     toolbar.appendChild(element);
   }
   return toolbar;
+}
+
+/* [V71] Campos del formulario (titulo, extracto, estado, fijar) movidos desde
+ * article-editor.ts para bajar su fan-out de imports relativos (16 -> 13).
+ * Recibe un estado estructural: ArticleEditorState es asignable sin acoplar. */
+export function createArticleFields(
+  state: { title: string; excerpt: string; status: 'draft' | 'published'; isPinned: boolean },
+  scheduleAutosave: () => void,
+): {
+  titleInput: HTMLElement;
+  excerptInput: HTMLElement;
+  statusSelect: HTMLElement;
+  pinButton: HTMLButtonElement;
+} {
+  const titleInput = createInput({
+    label: 'titulo',
+    placeholder: 'Título del artículo',
+    value: state.title,
+    onInput: value => { state.title = value; scheduleAutosave(); },
+  });
+  const excerptInput = createTextarea({
+    label: 'extracto',
+    placeholder: 'Resumen breve del artículo',
+    value: state.excerpt,
+    rows: 3,
+    onInput: value => { state.excerpt = value; scheduleAutosave(); },
+  });
+  const statusSelect = createSelect({
+    label: 'estado',
+    options: [
+      { value: 'draft', label: 'borrador' },
+      { value: 'published', label: 'publicado' },
+    ],
+    value: state.status,
+    onChange: value => { state.status = value as 'draft' | 'published'; },
+  });
+  const pinButton = createEl('button', {
+    type: 'button',
+    className: 'boton',
+    textContent: state.isPinned ? 'fijado ✓' : 'fijar articulo',
+  });
+  pinButton.addEventListener('click', () => {
+    state.isPinned = !state.isPinned;
+    pinButton.textContent = state.isPinned ? 'fijado ✓' : 'fijar articulo';
+  });
+  return { titleInput, excerptInput, statusSelect, pinButton };
 }
 
 /* [018A-85] El campo de portada ahora vive en components/ui/cover-field.ts

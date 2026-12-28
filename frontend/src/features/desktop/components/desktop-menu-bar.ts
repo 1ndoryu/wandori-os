@@ -14,12 +14,8 @@ import { hasCapability } from '../../runtime/apps/capability';
 import { authStore, authAccountName } from '../../../store';
 import { ArticleService } from '../../../services';
 import { createThemeToggleButton } from '../../../components/ui/theme-toggle-button';
-import { loadNotifications, notificationsStore, unreadNotificationCount } from '../../notifications/notifications-store';
-import { createNotificationsPopover } from '../../notifications/notifications-popover';
-import { crearBotonModoVisibilidad } from '../../visibility/boton-modo';
-import { aplicarAtributosVisibilidad } from '../../visibility/insignia';
-import { enlazarMenuVisibilidad } from '../../visibility/menu';
-import { appVisibleEnSuperficie, estadoApp, modoVisibilidadStore } from '../../visibility/store';
+import { loadNotifications, notificationsStore, unreadNotificationCount, createNotificationsPopover } from '../../notifications';
+import { crearBotonModoVisibilidad, aplicarAtributosVisibilidad, enlazarMenuVisibilidad, appVisibleEnSuperficie, estadoApp, modoVisibilidadStore } from '../../visibility';
 
 interface MenuController {
   readonly close: () => void;
