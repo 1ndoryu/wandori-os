@@ -3,11 +3,11 @@
  * (wandori.us/vst). Su código (three.js y la escena 3D) entra en un chunk
  * perezoso y solo se descarga al abrir la ventana; «Todos los VST» del aside
  * y el menú de Aplicaciones lo abren con openAppWindow('navegador'). */
-import { Navegador } from '../../../components/ui/icons/navegador';
-import { AppRegistry } from './app-registry';
-import { createPathDeepLink } from '../session/deep-links';
-import { dispatchEvent } from '../../analytics/dispatcher';
-import type { MountedView, RenderContext } from '../../../core/lifecycle';
+import { Navegador } from '../../../../components/ui/icons/navegador';
+import { AppRegistry } from '../app-registry';
+import { createPathDeepLink } from '../../session/deep-links';
+import { dispatchEvent } from '../../../analytics/dispatcher';
+import type { MountedView, RenderContext } from '../../../../core/lifecycle';
 
 type RenderPagina = (ctx: RenderContext) => MountedView;
 
@@ -25,7 +25,7 @@ function montarApp(ctx: RenderContext, renderPagina: RenderPagina): MountedView 
 }
 
 async function cargarNavegador(): Promise<{ render: RenderPagina }> {
-  const modulo = await import('../../navegador/navegador');
+  const modulo = await import('../../../navegador/navegador');
   return { render: (ctx) => montarApp(ctx, modulo.renderNavegador) };
 }
 

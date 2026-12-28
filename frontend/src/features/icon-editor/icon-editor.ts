@@ -20,6 +20,30 @@ import {
 } from '../../components/ui/icons/icon-editor-store';
 import './icon-editor.css';
 
+function claseCelda(caracter: string): string {
+  return caracter === '#' ? 'icon-editor-celda icon-editor-celda--tinta'
+    : caracter === 'W' ? 'icon-editor-celda icon-editor-celda--fondo'
+    : 'icon-editor-celda';
+}
+
+/** Celda-botón de la rejilla: clic alterna tinta; Mayús+clic, fondo. */
+function crearCeldaRejilla(
+  x: number,
+  y: number,
+  caracter: string,
+  alAlternar: (x: number, y: number, conMayus: boolean) => void,
+): HTMLButtonElement {
+  const celda = createEl('button', {
+    type: 'button',
+    className: claseCelda(caracter),
+    'aria-label': `${x},${y}`,
+  });
+  celda.dataset.x = String(x);
+  celda.dataset.y = String(y);
+  celda.addEventListener('click', (evento) => alAlternar(x, y, evento.shiftKey));
+  return celda;
+}
+
 export function renderIconEditor(): { element: HTMLElement } {
   asegurarDefaultsGuardados();
 
@@ -61,26 +85,12 @@ export function renderIconEditor(): { element: HTMLElement } {
     vista.replaceChildren(svgMac1Bit(matrizAVariante(filas()), 56));
   }
 
-  function claseCelda(caracter: string): string {
-    return caracter === '#' ? 'icon-editor-celda icon-editor-celda--tinta'
-      : caracter === 'W' ? 'icon-editor-celda icon-editor-celda--fondo'
-      : 'icon-editor-celda';
-  }
-
   function pintarRejilla(): void {
     rejilla.replaceChildren();
     rejilla.style.setProperty('--lado', String(lado()));
     celdas.forEach((fila, y) => {
       fila.forEach((caracter, x) => {
-        const celda = createEl('button', {
-          type: 'button',
-          className: claseCelda(caracter),
-          'aria-label': `${x},${y}`,
-        });
-        celda.dataset.x = String(x);
-        celda.dataset.y = String(y);
-        celda.addEventListener('click', (evento) => alternar(x, y, evento.shiftKey));
-        rejilla.appendChild(celda);
+        rejilla.appendChild(crearCeldaRejilla(x, y, caracter, alternar));
       });
     });
   }

@@ -3,12 +3,12 @@
  * (dist-web servido por Axum); el host generico vst-host sincroniza data-tema y
  * cierra con wandori:cerrar. lowAn libera WebGL2, RAF, listeners y WASM en destroy. */
 import { Box } from 'lucide';
-import { AppRegistry } from './app-registry';
-import { createPathDeepLink } from '../session/deep-links';
-import { dispatchEvent } from '../../analytics/dispatcher';
-import type { MountedView, RenderContext } from '../../../core/lifecycle';
+import { AppRegistry } from '../app-registry';
+import { createPathDeepLink } from '../../session/deep-links';
+import { dispatchEvent } from '../../../analytics/dispatcher';
+import type { MountedView, RenderContext } from '../../../../core/lifecycle';
 
-type CrearVistaVst = typeof import('../../desktop/vst-host').crearVistaVst;
+type CrearVistaVst = typeof import('../../../desktop/vst-host').crearVistaVst;
 
 function crearRenderLowan(crear: CrearVistaVst): (ctx: RenderContext) => MountedView {
   return (ctx: RenderContext): MountedView => {
@@ -39,7 +39,7 @@ AppRegistry.registerLazy({
   enMenuAplicaciones: true,
   tamanoInicial: { ancho: 1120, alto: 760 },
   load: () =>
-    import('../../desktop/vst-host')
+    import('../../../desktop/vst-host')
       .then((m) => ({ render: crearRenderLowan(m.crearVistaVst) }))
       .catch((err: unknown) => { throw err; }),
 });

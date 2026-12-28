@@ -105,20 +105,22 @@ function escribirEdiciones(ediciones: Ediciones): void {
   programarSincronizacion();
 }
 
+/** Pinta una capa de rectángulos sobre la matriz, recortando al lado. */
+function pintarRectangulos(rejilla: string[][], rects: VarianteMac1Bit['fondo'], caracter: string, lado: number): void {
+  for (const [x, y, ancho, alto] of rects) {
+    for (let fila = y; fila < y + alto && fila < lado; fila++) {
+      for (let columna = x; columna < x + ancho && columna < lado; columna++) {
+        if (fila >= 0 && columna >= 0) rejilla[fila][columna] = caracter;
+      }
+    }
+  }
+}
+
 /** Rectángulos de una variante a matriz de caracteres (lado×lado). */
 export function varianteAMatriz(variante: VarianteMac1Bit, lado: number): string[] {
   const rejilla: string[][] = Array.from({ length: lado }, () => Array<string>(lado).fill('.'));
-  const pintar = (rects: VarianteMac1Bit['fondo'], caracter: string): void => {
-    for (const [x, y, ancho, alto] of rects) {
-      for (let fila = y; fila < y + alto && fila < lado; fila++) {
-        for (let columna = x; columna < x + ancho && columna < lado; columna++) {
-          if (fila >= 0 && columna >= 0) rejilla[fila][columna] = caracter;
-        }
-      }
-    }
-  };
-  pintar(variante.fondo, 'W');
-  pintar(variante.tinta, '#');
+  pintarRectangulos(rejilla, variante.fondo, 'W', lado);
+  pintarRectangulos(rejilla, variante.tinta, '#', lado);
   return rejilla.map((fila) => fila.join(''));
 }
 

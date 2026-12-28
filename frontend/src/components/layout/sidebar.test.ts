@@ -10,7 +10,7 @@ import { ArticleService } from '../../services';
 import { publishArticleEditorSaved } from '../../features/runtime/events/article-editor-events';
 import { getLocale, setLocale } from '../../features/i18n/locale-store';
 import { themeStore } from '../../features/runtime/sync/theme-store';
-import '../../features/runtime/apps/app-registration-vst';
+import '../../features/runtime/apps/diferidas/app-registration-vst';
 
 function montar(): HTMLElement {
   const el = createSidebar();

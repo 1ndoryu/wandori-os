@@ -4,18 +4,18 @@
  * al backend en /vst/<id>/ al abrir la ventana (o a su Vite propio en dev).
  * Los VST se abren desde la carpeta VST del escritorio y el menu Aplicaciones;
  * task vive en el escritorio como icono propio (TASK_NODES). */
-import { Calavera } from '../../../components/ui/icons/calavera';
-import { Granos } from '../../../components/ui/icons/gramos';
-import { Separador } from '../../../components/ui/icons/separador';
-import { Pulso } from '../../../components/ui/icons/pulso';
-import { Task } from '../../../components/ui/icons/task';
-import { AppRegistry } from './app-registry';
-import { createPathDeepLink } from '../session/deep-links';
-import { dispatchEvent } from '../../analytics/dispatcher';
+import { Calavera } from '../../../../components/ui/icons/calavera';
+import { Granos } from '../../../../components/ui/icons/gramos';
+import { Separador } from '../../../../components/ui/icons/separador';
+import { Pulso } from '../../../../components/ui/icons/pulso';
+import { Task } from '../../../../components/ui/icons/task';
+import { AppRegistry } from '../app-registry';
+import { createPathDeepLink } from '../../session/deep-links';
+import { dispatchEvent } from '../../../analytics/dispatcher';
 import type { IconNode } from 'lucide';
-import type { MountedView, RenderContext } from '../../../core/lifecycle';
+import type { MountedView, RenderContext } from '../../../../core/lifecycle';
 
-type CrearVistaVst = typeof import('../../desktop/vst-host').crearVistaVst;
+type CrearVistaVst = typeof import('../../../desktop/vst-host').crearVistaVst;
 type Base = string | undefined;
 
 /** Lee un flag de localStorage sin tumbar la apertura si no esta disponible. */
@@ -97,7 +97,7 @@ function registrarVst(id: string, titulo: string, icon: IconNode, tamanoInicial:
     sinMarco: true,
     tamanoInicial,
     enMenuAplicaciones: true,
-    load: () => import('../../desktop/vst-host').then((m) => ({ render: renderVst(id, titulo, m.crearVistaVst, () => baseDevOverride(id)) })),
+    load: () => import('../../../desktop/vst-host').then((m) => ({ render: renderVst(id, titulo, m.crearVistaVst, () => baseDevOverride(id)) })),
   });
 }
 
@@ -133,5 +133,5 @@ AppRegistry.registerLazy({
   grupoAside: 'programming',
   /* Con la sesión del proyecto (sin login propio) y redimensionable desde
    * los bordes: el iframe se queda el puntero dentro de la ventana. */
-  load: () => import('../../desktop/vst-host').then((m) => ({ render: renderVst('task', 'task', m.crearVistaVst, baseTask, { sesionProyecto: true, redimensionable: true }) })),
+  load: () => import('../../../desktop/vst-host').then((m) => ({ render: renderVst('task', 'task', m.crearVistaVst, baseTask, { sesionProyecto: true, redimensionable: true }) })),
 });

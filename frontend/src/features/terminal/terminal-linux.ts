@@ -13,6 +13,8 @@ import '@xterm/xterm/css/xterm.css';
 import './terminal-linux.css';
 import { resolveTheme, themeStore } from '../runtime/sync/theme-store';
 import { paletaTerminal } from './terminal-tema';
+import type { Terminal } from '@xterm/xterm';
+import type { FitAddon } from '@xterm/addon-fit';
 
 const ALPINE_URL = '/linux/alpine.erofs';
 const GLORY_URL = '/linux/glory-harness';
@@ -101,6 +103,100 @@ async function atenderRelay(conn: ConexionVsock): Promise<void> {
   }
 }
 
+/* Shift+digito en teclado ES: ! " · $ % & / ( ) = (en Windows Shift+7
+ * es '/'); el xterm lo traduce con el mapa US y sale '&' en su lugar. */
+const SHIFT_DIGITO_ES: Record<string, string> = {
+  Digit1: '!', Digit2: '"', Digit3: '\u00B7', Digit4: '$', Digit5: '%',
+  Digit6: '&', Digit7: '/', Digit8: '(', Digit9: ')', Digit0: '=',
+};
+
+/* AltGr (Ctrl+Alt) en teclado ES compone el caracter en el propio evento
+ * (AltGr+7 = '/'): el xterm le antepondria ESC y al guest llegaria una
+ * secuencia de escape en vez del caracter. Esos simbolos van tal cual;
+ * Alt+letra/digito sigue pasando como ESC+tecla, como siempre. */
+function manejarTeclaTerminal(e: KeyboardEvent, enviarAlGuest: ((data: string) => void) | undefined): boolean {
+  if (!enviarAlGuest) return true;
+  if (e.type === 'keydown' && e.shiftKey && !e.ctrlKey && !e.altKey) {
+    const simboloEs = SHIFT_DIGITO_ES[e.code];
+    if (simboloEs) {
+      e.preventDefault();
+      enviarAlGuest(simboloEs);
+      return false;
+    }
+  }
+  if (e.type === 'keydown' && e.altKey && e.key.length === 1 && !/[a-zA-Z0-9]/.test(e.key)) {
+    e.preventDefault();
+    enviarAlGuest(e.key);
+    return false;
+  }
+  return true;
+}
+
+type MemoriaFs = InstanceType<typeof import('unkernel/web').MemoryFs>;
+type Montajes = { readonly '/usr/local/bin': MemoriaFs };
+
+/* Extras del guest: forwarder vsock (red del relay) y la prueba TUI de opencode.
+ * Si alguno no esta, la consola arranca igual. */
+async function anadirExtras(fs: MemoriaFs): Promise<void> {
+  try {
+    const respFwd = await fetch(FORWARDER_URL, { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
+    if (respFwd.ok) {
+      fs.writeFile('vsock-forwarder', new Uint8Array(await respFwd.arrayBuffer()), { mode: 0o755 });
+    }
+  } catch {
+    /* sin forwarder la consola sigue; glory no tendra red */
+  }
+  /* TEMP PRUEBA TUI ajena (opencode): si el estatico existe, se monta al
+   * lado de glory. Retirar tras la prueba; nunca en commit. */
+  try {
+    const respOc = await fetch('/linux/opencode', { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
+    if (respOc.ok) fs.writeFile('opencode', new Uint8Array(await respOc.arrayBuffer()), { mode: 0o755 });
+    for (const lib of ['libstdc++.so.6', 'libgcc_s.so.1']) {
+      const respLib = await fetch('/linux/' + lib, { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
+      if (respLib.ok) fs.writeFile(lib, new Uint8Array(await respLib.arrayBuffer()), { mode: 0o755 });
+    }
+  } catch {
+    /* sin opencode la prueba no corre, pero la consola sigue */
+  }
+}
+
+/* glory-harness aarch64-musl se monta en /usr/local/bin del guest (9p, solo lectura
+ * logica): si la descarga o el montaje fallan, la consola arranca igual sin el. */
+async function cargarMontajes(textoEstado: HTMLElement, MemoriaFs: typeof import('unkernel/web').MemoryFs): Promise<Montajes | undefined> {
+  try {
+    textoEstado.textContent = 'descargando glory-harness para el guest…';
+    const respuesta = await fetch(GLORY_URL, { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
+    if (!respuesta.ok) throw new Error('glory-harness no disponible (' + respuesta.status + ')');
+    const bytes = new Uint8Array(await respuesta.arrayBuffer());
+    const fs = new MemoriaFs();
+    fs.writeFile('glory-harness', bytes, { mode: 0o755 });
+    await anadirExtras(fs);
+    return { '/usr/local/bin': fs };
+  } catch (error) {
+    console.warn('[terminal] sin glory-harness en el guest:', error);
+    return undefined;
+  }
+}
+
+/* FitAddon deja filas de mas (mide la celda mas fina que la real: caben menos filas de 17px que
+ * las que calcula, y el prompt queda cortado bajo el borde). Se recorta a las que caben en la
+ * caja real segun la altura de fila ya pintada. */
+function ajustarTerminal(term: Terminal, fit: FitAddon, pantalla: HTMLElement, maquina: { resize(cols: number, rows: number): void }): void {
+  try {
+    fit.fit();
+    const filaPintada = pantalla.querySelector('.xterm-rows > div');
+    const altoFila = filaPintada ? filaPintada.getBoundingClientRect().height : 0;
+    if (altoFila > 0) {
+      const filasQueCaben = Math.max(1, Math.floor((pantalla.clientHeight - 16) / altoFila));
+      if (term.rows > filasQueCaben) term.resize(term.cols, filasQueCaben);
+    }
+    maquina.resize(term.cols, term.rows);
+    term.scrollToBottom();
+  } catch {
+    /* la maquina puede estar saliendo */
+  }
+}
+
 function hayJspi(): boolean {
   const wa = (globalThis as unknown as { WebAssembly?: { Suspending?: unknown } }).WebAssembly;
   return typeof wa?.Suspending === 'function';
@@ -146,33 +242,8 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
-    /* AltGr (Ctrl+Alt) en teclado ES compone el caracter en el propio evento
-     * (AltGr+7 = '/'): el xterm le antepondria ESC y al guest llegaria una
-     * secuencia de escape en vez del caracter. Esos simbolos van tal cual;
-     * Alt+letra/digito sigue pasando como ESC+tecla, como siempre. */
     let enviarAlGuest: ((data: string) => void) | undefined;
-    /* Shift+digito en teclado ES: ! " · $ % & / ( ) = (en Windows Shift+7
-     * es '/'); el xterm lo traduce con el mapa US y sale '&' en su lugar. */
-    const SHIFT_DIGITO_ES: Record<string, string> = {
-      Digit1: '!', Digit2: '"', Digit3: '\u00B7', Digit4: '$', Digit5: '%',
-      Digit6: '&', Digit7: '/', Digit8: '(', Digit9: ')', Digit0: '=',
-    };
-    term.attachCustomKeyEventHandler((e) => {
-      if (e.type === 'keydown' && e.shiftKey && !e.ctrlKey && !e.altKey && enviarAlGuest) {
-        const simboloEs = SHIFT_DIGITO_ES[e.code];
-        if (simboloEs) {
-          e.preventDefault();
-          enviarAlGuest(simboloEs);
-          return false;
-        }
-      }
-      if (e.type === 'keydown' && e.altKey && e.key.length === 1 && !/[a-zA-Z0-9]/.test(e.key) && enviarAlGuest) {
-        e.preventDefault();
-        enviarAlGuest(e.key);
-        return false;
-      }
-      return true;
-    });
+    term.attachCustomKeyEventHandler((e) => manejarTeclaTerminal(e, enviarAlGuest));
     term.open(pantalla);
     fit.fit();
     term.focus();
@@ -180,40 +251,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
      * teclado escribe en el OS y no en el guest, y el cursor se apaga). */
     pantalla.addEventListener('pointerdown', () => term.focus());
 
-    /* glory-harness aarch64-musl se monta en /usr/local/bin del guest (9p, solo lectura
-     * logica): si la descarga o el montaje fallan, la consola arranca igual sin el. */
-    let montajes: { readonly '/usr/local/bin': InstanceType<typeof MemoryFs> } | undefined;
-    try {
-      textoEstado.textContent = 'descargando glory-harness para el guest…';
-      const respuesta = await fetch(GLORY_URL, { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
-      if (!respuesta.ok) throw new Error('glory-harness no disponible (' + respuesta.status + ')');
-      const bytes = new Uint8Array(await respuesta.arrayBuffer());
-      const fs = new MemoryFs();
-      fs.writeFile('glory-harness', bytes, { mode: 0o755 });
-      try {
-        const respFwd = await fetch(FORWARDER_URL, { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
-        if (respFwd.ok) {
-          fs.writeFile('vsock-forwarder', new Uint8Array(await respFwd.arrayBuffer()), { mode: 0o755 });
-        }
-      } catch {
-        /* sin forwarder la consola sigue; glory no tendra red */
-      }
-      /* TEMP PRUEBA TUI ajena (opencode): si el estatico existe, se monta al
-       * lado de glory. Retirar tras la prueba; nunca en commit. */
-      try {
-        const respOc = await fetch('/linux/opencode', { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
-        if (respOc.ok) fs.writeFile('opencode', new Uint8Array(await respOc.arrayBuffer()), { mode: 0o755 });
-        for (const lib of ['libstdc++.so.6', 'libgcc_s.so.1']) {
-          const respLib = await fetch('/linux/' + lib, { signal: AbortSignal.timeout(ESPERA_DESCARGA_MS) });
-          if (respLib.ok) fs.writeFile(lib, new Uint8Array(await respLib.arrayBuffer()), { mode: 0o755 });
-        }
-      } catch {
-        /* sin opencode la prueba no corre, pero la consola sigue */
-      }
-      montajes = { '/usr/local/bin': fs };
-    } catch {
-      montajes = undefined;
-    }
+    const montajes = await cargarMontajes(textoEstado, MemoryFs);
     if (ctx.signal.aborted) return;
 
     let vm: Awaited<ReturnType<typeof createKernel>> | undefined;
@@ -298,25 +336,7 @@ export function renderTerminalLinux(ctx: RenderContext): MountedView {
       maquina.write(data);
     });
 
-    const ajustar = (): void => {
-      try {
-        fit.fit();
-        /* FitAddon deja filas de mas (mide la celda mas fina que la real:
-         * caben menos filas de 17px que las que calcula, y el prompt queda
-         * cortado bajo el borde). Se recorta a las que caben en la caja real
-         * segun la altura de fila ya pintada. */
-        const filaPintada = pantalla.querySelector('.xterm-rows > div');
-        const altoFila = filaPintada ? filaPintada.getBoundingClientRect().height : 0;
-        if (altoFila > 0) {
-          const filasQueCaben = Math.max(1, Math.floor((pantalla.clientHeight - 16) / altoFila));
-          if (term.rows > filasQueCaben) term.resize(term.cols, filasQueCaben);
-        }
-        maquina.resize(term.cols, term.rows);
-        term.scrollToBottom();
-      } catch {
-        /* la maquina puede estar saliendo */
-      }
-    };
+    const ajustar = (): void => ajustarTerminal(term, fit, pantalla, maquina);
     ajustar();
 
     /* Cambiar de tema con la terminal abierta repinta fondo, texto y ANSI

@@ -3,8 +3,7 @@
  * Cada app define su id, título, icono, capacidades y render function.
  * Las apps solo devuelven contenido; el shell crea la ventana. */
 
-import { Folder, FileText, FolderCode, UserRound, Store, ClipboardList, Download, Pencil } from 'lucide';
-import { createEl } from '../../../utils/dom';
+import { Folder, FileText, UserRound, Store, ClipboardList, Download } from 'lucide';
 import { AppRegistry } from './app-registry';
 import { createPathDeepLink } from '../session/deep-links';
 import { updateWindowInstance, windowStore } from '../session/window-manager';
@@ -15,9 +14,9 @@ import type { MountedView, RenderContext } from '../../../core/lifecycle';
 import { mountAccountView } from './account-view';
 import { createDownloadsView, createOrdersView, createStoreView } from '../../commerce/store-view';
 import { initMediaGallerySync } from '../workspace/sync/media-gallery-sync';
-import { Terminal } from '../../../components/ui/icons/terminal';
 import './app-registration-admin';
 import { registerContentApps } from './app-registration-content';
+import './diferidas/app-registration-lazy';
 
 /* === Finder === */
 AppRegistry.register({
@@ -147,95 +146,6 @@ for (const commerceApp of [
 }
 
 registerContentApps();
-
-/* === Terminal Linux (POC UNK-2026-12-24) === */
-AppRegistry.registerLazy({
-  id: 'terminal-linux',
-  title: 'Terminal',
-  icon: Terminal,
-  iconType: 'application',
-  singleton: true,
-  /* POC (plan UNK): en el taller (localhost) abre tambien sin sesion, como
-   * invitada; en produccion sigue exigiendo admin. El relay LLM del backend
-   * mantiene su propia exigencia de sesion admin en servidor. */
-  requires: location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'public' : 'admin',
-  routePatterns: ['/terminal'],
-  deepLink: createPathDeepLink('/terminal'),
-  layout: 'full-bleed',
-  grupoAside: 'programming',
-  enMenuAplicaciones: true,
-  tamanoInicial: { ancho: 860, alto: 540 },
-  load: () => import('../../terminal/terminal-linux').then(m => ({
-    render: (ctx: RenderContext): MountedView => {
-      dispatchEvent({ type: 'app_opened', appId: 'terminal-linux' });
-      const view = m.renderTerminalLinux(ctx);
-      return {
-        element: view.element,
-        destroy: () => {
-          view.destroy?.();
-          dispatchEvent({ type: 'app_closed', appId: 'terminal-linux' });
-        },
-      };
-    },
-  })),
-});
-
-/* === Editor de iconos (plan ICONEDIT-2026-12-25) === */
-AppRegistry.registerLazy({
-  id: 'icon-editor',
-  title: 'Editor de iconos',
-  icon: Pencil,
-  iconType: 'application',
-  singleton: true,
-  /* Publico: cualquiera puede abrirlo; las ediciones son privadas por
-   * persona (con cuenta en su cuenta y sin cuenta en su navegador). */
-  requires: 'public',
-  routePatterns: ['/icon-editor'],
-  deepLink: createPathDeepLink('/icon-editor'),
-  layout: 'padded',
-  grupoAside: 'programming',
-  enMenuAplicaciones: true,
-  tamanoInicial: { ancho: 620, alto: 480 },
-  load: () => import('../../icon-editor/icon-editor').then(m => ({
-    render: (): MountedView => {
-      dispatchEvent({ type: 'app_opened', appId: 'icon-editor' });
-      const view = m.renderIconEditor();
-      return {
-        element: view.element,
-        destroy: () => { dispatchEvent({ type: 'app_closed', appId: 'icon-editor' }); },
-      };
-    },
-  })),
-});
-
-/* === Projects === */
-AppRegistry.registerLazy({
-  id: 'projects',
-  title: 'Proyectos',
-  icon: FolderCode,
-  iconType: 'folder',
-  singleton: true,
-  requires: 'public',
-  routePatterns: ['/projects'],
-  deepLink: createPathDeepLink('/projects'),
-  toolbar: [
-    { label: 'Archivo', items: ['projects:new'] },
-  ],
-  load: () => import('../../../pages/projects').then(m => ({
-    render: (ctx: RenderContext): MountedView => {
-      dispatchEvent({ type: 'app_opened', appId: 'projects' });
-      /* [317A-2] Contenedor con fill-height: los estados vacios centrados ocupan toda la ventana. */
-      const container = createEl('div', { className: 'app-contenedor' });
-      void m.renderProjects().then(el => {
-        if (!ctx.signal.aborted) container.appendChild(el);
-      }).catch((error: unknown) => { console.error('[proyectos] no se pudo pintar la lista', error); });
-      return {
-        element: container,
-        destroy: () => { dispatchEvent({ type: 'app_closed', appId: 'projects' }); },
-      };
-    },
-  })),
-});
 
 /* [018A-87] Puente media → escritorio: al subir un archivo aterriza como nodo
  * en su subcarpeta de "Documentos" (Imágenes/Audio/Vídeo/Documentos) y el admin
