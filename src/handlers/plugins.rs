@@ -2,6 +2,7 @@
 // plugin, renovación del lease y gestión de dispositivos (§3.2 y §3.3).
 
 use crate::middleware::AuthUser;
+use crate::rate_limit::{check_api_rate_limit_licencia, clave_ip, CUOTA_ESCRITURA, CUOTA_PLUGIN_AUTH};
 use crate::repositories::licensing_repo as repo;
 use crate::repositories::UserRepository;
 use crate::services::licensing::{
@@ -11,7 +12,7 @@ use crate::services::licensing::{
 use crate::services::licensing as licencia;
 use crate::AppState;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
@@ -65,6 +66,13 @@ pub async fn autorizar(
     usuario: AuthUser,
     Json(cuerpo): Json<Autorizacion>,
 ) -> Resultado<Json<Value>> {
+    /* [V49] Rate limit de autorizacion de plugins por usuario. */
+    check_api_rate_limit_licencia(
+        &e.api_rate_limit,
+        "plugin-authorize",
+        &usuario.user_id.to_string(),
+        &CUOTA_ESCRITURA,
+    )?;
     if !UserRepository::is_email_verified(&e.pool, usuario.user_id).await? {
         return Err(Api::prohibido(cod::EMAIL_NOT_VERIFIED, "confirma tu correo antes de activar"));
     }
@@ -152,7 +160,18 @@ pub struct Canje {
 }
 
 /// Paso 2: lo llama el plugin. Verifica PKCE y emite el primer lease.
-pub async fn canjear(State(e): State<AppState>, Json(cuerpo): Json<Canje>) -> Resultado<Json<Value>> {
+pub async fn canjear(
+    State(e): State<AppState>,
+    headers: HeaderMap,
+    Json(cuerpo): Json<Canje>,
+) -> Resultado<Json<Value>> {
+    /* [V49] Rate limit del canje PKCE por IP (endpoint publico). */
+    check_api_rate_limit_licencia(
+        &e.api_rate_limit,
+        "plugin-exchange",
+        &clave_ip(&headers),
+        &CUOTA_PLUGIN_AUTH,
+    )?;
     let machine = maquina(&cuerpo.machine_hash)?;
     let fila = sqlx::query_as::<_, (Uuid, String, String, String, String)>(
         "UPDATE plugin_auth_codes SET used_at = NOW()
@@ -188,7 +207,18 @@ pub struct Renovacion {
 
 /// `POST /api/licenses/refresh` — lo llama el plugin en segundo plano. Si el
 /// lease no se puede renovar, el cliente mantiene el suyo hasta `valid_until`.
-pub async fn renovar(State(e): State<AppState>, Json(cuerpo): Json<Renovacion>) -> Resultado<Json<Value>> {
+pub async fn renovar(
+    State(e): State<AppState>,
+    headers: HeaderMap,
+    Json(cuerpo): Json<Renovacion>,
+) -> Resultado<Json<Value>> {
+    /* [V49] Rate limit del refresco de licencia por IP (endpoint publico). */
+    check_api_rate_limit_licencia(
+        &e.api_rate_limit,
+        "licenses-refresh",
+        &clave_ip(&headers),
+        &CUOTA_PLUGIN_AUTH,
+    )?;
     let machine = maquina(&cuerpo.machine_hash)?;
     let fila = sqlx::query_as::<_, (Uuid, String, String, String, Option<DateTime<Utc>>)>(
         "SELECT user_id, machine_hash, device_name, os_info, revoked_at

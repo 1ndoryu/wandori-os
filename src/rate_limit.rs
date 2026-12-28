@@ -47,6 +47,24 @@ pub const CUOTA_CHECKOUT: Cuota = Cuota {
     ventana_secs: 60,
 };
 
+/// Autenticacion de plugins (`/auth/plugin/*`, `/licenses/refresh`) por IP: 30/min.
+pub const CUOTA_PLUGIN_AUTH: Cuota = Cuota {
+    max: 30,
+    ventana_secs: 60,
+};
+
+/// Reportes de error de plugins por IP: 60/min.
+pub const CUOTA_REPORTES: Cuota = Cuota {
+    max: 60,
+    ventana_secs: 60,
+};
+
+/// Relay LLM (solo admin) por usuario: 60/min.
+pub const CUOTA_LLM_RELAY: Cuota = Cuota {
+    max: 60,
+    ventana_secs: 60,
+};
+
 /// Clave de cliente para endpoints publicos: ultima IP de `x-forwarded-for`
 /// (la que anade el proxy de confianza; las primeras las falsifica el cliente)
 /// o `x-real-ip`, con fallback `directa`.
@@ -137,6 +155,25 @@ pub fn check_api_rate_limit(
     }
 }
 
+/// Igual que `check_api_rate_limit` pero con el error del contrato de licencias
+/// (`{error, detalle}`) para los handlers que responden `Resultado<T>`.
+pub fn check_api_rate_limit_licencia(
+    limiter: &ApiRateLimit,
+    ambito: &str,
+    clave: &str,
+    cuota: &Cuota,
+) -> Result<(), crate::services::licensing::ErrorLicencia> {
+    use crate::services::licensing::ErrorLicencia;
+    check_api_rate_limit(limiter, ambito, clave, cuota).map_err(|e| match e {
+        AppError::TooManyRequests { mensaje, .. } => ErrorLicencia::nueva(
+            axum::http::StatusCode::TOO_MANY_REQUESTS,
+            "RATE_LIMITED",
+            mensaje,
+        ),
+        otro => ErrorLicencia::interno(otro),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -155,6 +192,20 @@ mod tests {
             matches!(err, Err(AppError::TooManyRequests { .. })),
             "se esperaba 429, fue {err:?}"
         );
+    }
+
+    #[test]
+    fn el_helper_de_licencias_devuelve_429_con_codigo_rate_limited() {
+        let limiter: ApiRateLimit = Mutex::new(HashMap::new());
+        let cuota = Cuota {
+            max: 1,
+            ventana_secs: 60,
+        };
+        assert!(check_api_rate_limit_licencia(&limiter, "plugin-exchange", "ip1", &cuota).is_ok());
+        let err = check_api_rate_limit_licencia(&limiter, "plugin-exchange", "ip1", &cuota)
+            .expect_err("la segunda peticion debe superar la cuota");
+        assert_eq!(err.estado, axum::http::StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(err.codigo, "RATE_LIMITED");
     }
 
     #[test]

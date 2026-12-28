@@ -5,6 +5,7 @@
 // El webhook es la unica fuente de verdad de `subscriptions`.
 
 use crate::middleware::AuthUser;
+use crate::rate_limit::{check_api_rate_limit_licencia, CUOTA_CHECKOUT};
 use crate::repositories::licensing_repo as repo;
 use crate::repositories::UserRepository;
 use crate::services::licensing::{cod, ErrorLicencia as Api, Resultado};
@@ -79,6 +80,13 @@ pub async fn checkout(
     usuario: AuthUser,
     Json(cuerpo): Json<Checkout>,
 ) -> Resultado<Json<Value>> {
+    /* [V49] Rate limit de checkout por usuario (crea sesiones de pago). */
+    check_api_rate_limit_licencia(
+        &state.api_rate_limit,
+        "billing-checkout",
+        &usuario.user_id.to_string(),
+        &CUOTA_CHECKOUT,
+    )?;
     if !UserRepository::is_email_verified(&state.pool, usuario.user_id).await? {
         return Err(Api::prohibido(
             cod::EMAIL_NOT_VERIFIED,
@@ -127,6 +135,13 @@ pub async fn checkout_embebido(
     usuario: AuthUser,
     Json(_cuerpo): Json<Checkout>,
 ) -> Resultado<Json<Value>> {
+    /* [V49] Rate limit del checkout embebido por usuario. */
+    check_api_rate_limit_licencia(
+        &state.api_rate_limit,
+        "billing-checkout-embedded",
+        &usuario.user_id.to_string(),
+        &CUOTA_CHECKOUT,
+    )?;
     if !UserRepository::is_email_verified(&state.pool, usuario.user_id).await? {
         return Err(Api::prohibido(
             cod::EMAIL_NOT_VERIFIED,
@@ -200,6 +215,13 @@ pub async fn portal(
     usuario: AuthUser,
     Json(_cuerpo): Json<Checkout>,
 ) -> Resultado<Json<Value>> {
+    /* [V49] Rate limit del portal de facturacion por usuario. */
+    check_api_rate_limit_licencia(
+        &state.api_rate_limit,
+        "billing-portal",
+        &usuario.user_id.to_string(),
+        &CUOTA_CHECKOUT,
+    )?;
     let cliente = sqlx::query_scalar::<_, String>(
         "SELECT stripe_customer_id FROM subscriptions WHERE user_id = $1",
     )

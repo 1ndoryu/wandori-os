@@ -9,6 +9,7 @@
 
 use crate::middleware::AuthUser;
 use crate::models::user::UserRole;
+use crate::rate_limit::{check_api_rate_limit, CUOTA_LLM_RELAY};
 use crate::AppState;
 use axum::body::Bytes;
 use axum::extract::{Path, State};
@@ -60,7 +61,7 @@ fn error(status: StatusCode, codigo: &str) -> Response {
 
 /// POST /api/llm-relay/:proveedor/*ruta — reenvia el turno al proveedor.
 pub async fn retransmitir(
-    State(_estado): State<AppState>,
+    State(estado): State<AppState>,
     usuario: AuthUser,
     Path((proveedor, ruta)): Path<(String, String)>,
     headers: HeaderMap,
@@ -68,6 +69,15 @@ pub async fn retransmitir(
 ) -> Response {
     if usuario.role != UserRole::Admin {
         return error(StatusCode::FORBIDDEN, "relay_solo_admin");
+    }
+    /* [V49] Rate limit del relay LLM por usuario (solo admin). */
+    if let Err(e) = check_api_rate_limit(
+        &estado.api_rate_limit,
+        "llm-relay",
+        &usuario.user_id.to_string(),
+        &CUOTA_LLM_RELAY,
+    ) {
+        return e.into_response();
     }
     let Some(url) = destino(&proveedor, &ruta) else {
         return error(StatusCode::NOT_FOUND, "relay_destino_no_permitido");

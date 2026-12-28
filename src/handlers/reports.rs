@@ -3,11 +3,12 @@
 // [por que se acota aquí también] El cliente ya sanea, pero el servidor no se fía de lo que le manden.
 
 use crate::services::licensing::{ErrorLicencia as Api, Resultado};
+use crate::rate_limit::{check_api_rate_limit_licencia, clave_ip, CUOTA_REPORTES};
 use crate::AppState;
 use axum::extract::{DefaultBodyLimit, State};
 use axum::routing::post;
 use axum::Router;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -28,7 +29,18 @@ pub struct Reporte {
 }
 
 /// `POST /api/reports` — 201 con el id, o 400 con `{error, detalle}`.
-pub async fn recibir(State(e): State<AppState>, Json(cuerpo): Json<Reporte>) -> Resultado<(StatusCode, Json<Value>)> {
+pub async fn recibir(
+    State(e): State<AppState>,
+    headers: HeaderMap,
+    Json(cuerpo): Json<Reporte>,
+) -> Resultado<(StatusCode, Json<Value>)> {
+    /* [V49] Rate limit de reportes de error por IP (endpoint publico). */
+    check_api_rate_limit_licencia(
+        &e.api_rate_limit,
+        "reports",
+        &clave_ip(&headers),
+        &CUOTA_REPORTES,
+    )?;
     let tipo = cuerpo.tipo.unwrap_or_else(|| "error".to_string());
     if !TIPOS.contains(&tipo.as_str()) {
         return Err(Api::mala_peticion("tipo de reporte no válido"));
