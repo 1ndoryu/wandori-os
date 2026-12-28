@@ -6,7 +6,7 @@
 
 import { Bell, FileUser, Folder, Star, UserRound, type IconNode } from 'lucide';
 import { crearIcono as createElement } from '../../../components/ui/icons/crear-icono';
-import { createEl, obtenerRaizPortales } from '../../../utils/dom';
+import { createEl } from '../../../utils/dom';
 import { formatShortcut } from '../../../utils/format-shortcut';
 import { AppRegistry } from '../../runtime/apps/app-registry';
 import type { Capability } from '../../runtime/apps/capability';
@@ -16,7 +16,7 @@ import { ArticleService } from '../../../services';
 import { createThemeToggleButton } from '../../../components/ui/theme-toggle-button';
 import { loadNotifications, notificationsStore, unreadNotificationCount } from '../../notifications/notifications-store';
 import { createNotificationsPopover } from '../../notifications/notifications-popover';
-import { crearBotonModoVisibilidad, crearChipModoVisibilidad } from '../../visibility/boton-modo';
+import { crearBotonModoVisibilidad } from '../../visibility/boton-modo';
 import { aplicarAtributosVisibilidad } from '../../visibility/insignia';
 import { enlazarMenuVisibilidad } from '../../visibility/menu';
 import { appVisibleEnSuperficie, estadoApp, modoVisibilidadStore } from '../../visibility/store';
@@ -378,8 +378,6 @@ export function createDesktopMenuBar(): DesktopMenuBar {
   const themeToggle = createThemeToggleButton('desktop-menu-bar__item desktop-menu-bar__tema');
   /* VIS-2026-12-28: boton del modo visibilidad (solo admin) + chip recordatorio. */
   const modoVisibilidad = crearBotonModoVisibilidad('desktop-menu-bar__item desktop-menu-bar__modo-visibilidad');
-  const chipVisibilidad = crearChipModoVisibilidad();
-  obtenerRaizPortales().append(chipVisibilidad.element);
   const notifications = setupNotifications(controller);
   const account = setupAccountButton(controller);
   const menus = createEl('div', { className: 'desktop-menu-bar__menus' },
@@ -406,7 +404,6 @@ export function createDesktopMenuBar(): DesktopMenuBar {
       destroyed = true;
       window.clearInterval(clockInterval);
       modoVisibilidad.destroy();
-      chipVisibilidad.element.remove();
       controller.close();
       account.destroy();
       notifications.destroy();

@@ -1,5 +1,7 @@
 /* Tests para router.ts — SPA Router [Auditoría v4 §6.1] */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { OCULTAS_VACIAS } from './features/visibility/registro';
+import { visibilidadStore } from './features/visibility/store';
 import {
   addRoute,
   setOutlet,
@@ -207,6 +209,32 @@ describe('router', () => {
       navigate('/allowed');
       await new Promise(r => setTimeout(r, 10));
       expect(render).toHaveBeenCalled();
+    });
+  });
+
+  describe('paginas privadas (VIS-2026-12-28)', () => {
+    it('oculta la pagina a visitantes y la revalida al cambiar la visibilidad', async () => {
+      visibilidadStore.set({
+        ocultas: { ...OCULTAS_VACIAS, pages: ['/store'] },
+        catalogo: null,
+        cargandoCatalogo: false,
+      });
+      const render = vi.fn(() => document.createElement('div'));
+      addRoute({ path: '/store', render });
+      navigate('/store');
+      await new Promise((r) => setTimeout(r, 10));
+      expect(render).not.toHaveBeenCalled();
+      expect(outlet.textContent).toContain('no encontrada');
+
+      const stop = initRouter();
+      try {
+        visibilidadStore.set({ ocultas: OCULTAS_VACIAS, catalogo: null, cargandoCatalogo: false });
+        await new Promise((r) => setTimeout(r, 10));
+        expect(render).toHaveBeenCalled();
+        expect(outlet.textContent).not.toContain('no encontrada');
+      } finally {
+        stop();
+      }
     });
   });
 

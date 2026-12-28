@@ -74,13 +74,18 @@ async function cargarProyectos(modo: boolean): Promise<readonly ElementoAside[]>
   }));
 }
 
+/** file_type puede venir como categoria ('image') o MIME ('image/jpeg'). */
+function tipoMedia(tipo: string, base: 'image' | 'audio'): boolean {
+  return tipo === base || tipo.startsWith(base + '/');
+}
+
 async function cargarArte(modo: boolean): Promise<readonly ElementoAside[]> {
   const elementos: ElementoAside[] = [];
   if (modo) {
     const media = await MediaService.listAdmin();
     for (const item of media) {
-      const esAudio = item.file_type.startsWith('audio/');
-      const esImagen = item.file_type.startsWith('image/');
+      const esAudio = tipoMedia(item.file_type, 'audio');
+      const esImagen = tipoMedia(item.file_type, 'image');
       if (!esAudio && !esImagen) continue;
       const visibilidad = (item as { visibility?: string }).visibility;
       elementos.push({
@@ -96,8 +101,8 @@ async function cargarArte(modo: boolean): Promise<readonly ElementoAside[]> {
   }
   const media = await MediaService.list();
   for (const item of media) {
-    const esAudio = item.file_type.startsWith('audio/');
-    const esImagen = item.file_type.startsWith('image/');
+    const esAudio = tipoMedia(item.file_type, 'audio');
+    const esImagen = tipoMedia(item.file_type, 'image');
     if (!esAudio && !esImagen) continue;
     elementos.push({
       id: item.file_name,

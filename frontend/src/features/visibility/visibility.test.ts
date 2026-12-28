@@ -40,6 +40,7 @@ import {
 } from './store';
 import { patchPluginStatus, patchSiteVisibilidad } from './api';
 import { abrirMenuVisibilidad, cerrarMenuVisibilidad, enlazarMenuVisibilidad } from './menu';
+import { crearBadgePaginaVisibilidad } from './pagina-badge';
 
 function item(over: Partial<ItemVisibilidad>): ItemVisibilidad {
   return {
@@ -185,5 +186,47 @@ describe('visibilidad: registro y estado', () => {
     expect(document.querySelector('.visibilidad-menu')).not.toBeNull();
     quitar();
     cerrarMenuVisibilidad();
+  });
+
+  function prepararPaginaPrivada(): void {
+    history.replaceState(null, '', '/store');
+    visibilidadStore.set({
+      ocultas: { apps: [], aside: [], pages: ['/store'], plugins: [] },
+      catalogo: {
+        items: [item({
+          kind: 'page', key: '/store', title: 'Tienda', es_publico: false,
+          estado: 'privado', actions: ['hacer-publico'], href: '/store',
+        })],
+        totales: { total: 1, publicos: 0, privados: 1, solo_admin: 0 },
+      },
+      cargandoCatalogo: false,
+    });
+  }
+
+  it('insignia de pagina muestra y alterna la visibilidad de la pagina actual', async () => {
+    prepararPaginaPrivada();
+    const badge = crearBadgePaginaVisibilidad();
+    document.body.append(badge.element);
+    expect(badge.element.hidden).toBe(true);
+    modoVisibilidadStore.set(true);
+    expect(badge.element.hidden).toBe(false);
+    expect(badge.element.dataset.visibilidadKind).toBe('page');
+    expect(badge.element.dataset.visibilidadKey).toBe('/store');
+    expect(badge.element.dataset.visibilidadEstado).toBe('privado');
+    expect(badge.element.textContent).toContain('Tienda');
+
+    badge.element.click();
+    const opcion = document.querySelector<HTMLElement>('.visibilidad-menu .visibilidad-menu__opcion');
+    expect(opcion?.textContent).toBe('Hacer público');
+    opcion?.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(patchSiteVisibilidad).toHaveBeenCalledWith('page', '/store', true);
+    expect(badge.element.dataset.visibilidadEstado).toBe('publico');
+
+    modoVisibilidadStore.set(false);
+    expect(badge.element.hidden).toBe(true);
+    badge.destroy();
+    cerrarMenuVisibilidad();
+    history.replaceState(null, '', '/');
   });
 });

@@ -34,7 +34,10 @@ import { puedeAbrirApp } from '../../visibility/store';
 export { setMobileOpenHandler } from './runtime-presentation';
 
 function reconcileRuntimeForRoute(pathname: string): void {
-  if (AppRegistry.findByRoute(pathname)) return;
+  /* VIS-2026-12-28: una app privada (o pagina oculta) fuera del modo ya no
+   * puede conservar su ventana abierta; el guard del router muestra el 404. */
+  const app = AppRegistry.findByRoute(pathname);
+  if (app && puedeAbrirApp(app)) return;
   clearRuntimePresentation();
 }
 

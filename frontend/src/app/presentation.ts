@@ -10,6 +10,7 @@ import { initWindowUrlSync } from '../features/runtime/session/window-url-sync';
 import { initWindowSessionPersistence } from '../features/runtime/session/window-session';
 import { restoreWindowSession } from '../features/runtime/session/window-session-restore';
 import { AppRegistry } from '../features/runtime/apps/app-registry';
+import { puedeAbrirApp } from '../features/visibility/store';
 import { getTopMobileApp } from '../features/mobile/mobile-stack';
 import { closeAllWindows, windowStore } from '../features/runtime/session/window-manager';
 import {
@@ -87,7 +88,10 @@ function updateContentVisibility(state: PresentationState, path: string, showEnt
   /* Control de visibilidad del contenido principal (legacy outlet):
    * Se oculta cuando la ruta es manejada por una app del runtime (ventana propia),
    * o en home cuando las entradas están desactivadas. */
-  const isAppRoute = !!AppRegistry.findByRoute(path);
+  /* VIS-2026-12-28: una app/pagina privada fuera del modo no se abre; su
+   * ruta muestra el 404 del router, asi que el outlet debe quedar visible. */
+  const app = AppRegistry.findByRoute(path);
+  const isAppRoute = !!app && puedeAbrirApp(app);
   if (!state.desktop) {
     state.mobile?.setLegacyContentVisible(path !== '/' && !isAppRoute);
     return;

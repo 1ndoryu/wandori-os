@@ -5,3 +5,4 @@ export * from './store';
 export * from './insignia';
 export * from './menu';
 export * from './boton-modo';
+export * from './pagina-badge';

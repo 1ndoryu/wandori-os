@@ -5,7 +5,7 @@
 
 import { createVacio } from './components/ui/empty-state';
 import type { RenderContext } from './core/lifecycle';
-import { esAdminActual, estaOculta, modoVisibilidadStore } from './features/visibility/store';
+import { esAdminActual, estaOculta, modoVisibilidadStore, visibilidadStore } from './features/visibility/store';
 export type { RenderContext };
 
 export type RouteParams = Record<string, string>;
@@ -175,10 +175,31 @@ const PAGINA_POR_RUTA: Readonly<Record<string, string>> = {
   '/about': '/about',
 };
 
+let paginaOcultaMostrada = false;
+
 function paginaOcultaParaVisitante(pathname: string): boolean {
   const pageKey = PAGINA_POR_RUTA[pathname];
   if (!pageKey || !estaOculta('page', pageKey)) return false;
   return !(esAdminActual() && modoVisibilidadStore.get());
+}
+
+/* Revalida la ruta actual cuando cambian el modo o las claves ocultas:
+ * una pagina privada deja de mostrarse al salir del modo o al cargar
+ * /api/visibility, y vuelve a mostrarse cuando se hace publica. */
+function revalidarPaginaVisible(): void {
+  const pathname = window.location.pathname;
+  if (paginaOcultaParaVisitante(pathname)) {
+    if (!paginaOcultaMostrada) {
+      paginaOcultaMostrada = true;
+      showRouteNotFound();
+      for (const listener of listeners) listener(currentPath);
+    }
+    return;
+  }
+  if (paginaOcultaMostrada) {
+    paginaOcultaMostrada = false;
+    void handleRoute();
+  }
 }
 
 async function handleRoute(): Promise<void> {
@@ -191,10 +212,12 @@ async function handleRoute(): Promise<void> {
   }
 
   if (paginaOcultaParaVisitante(pathname)) {
+    paginaOcultaMostrada = true;
     for (const listener of listeners) listener(currentPath);
     showRouteNotFound();
     return;
   }
+  paginaOcultaMostrada = false;
 
   const matched = matchRoute(pathname);
 
@@ -263,9 +286,21 @@ function handleClick(e: MouseEvent): void {
 export function initRouter(): () => void {
   window.addEventListener('popstate', handleRoute);
   document.addEventListener('click', handleClick);
+  let primeraModo = true;
+  let primeraVis = true;
+  const stopModo = modoVisibilidadStore.subscribeSimple(() => {
+    if (primeraModo) { primeraModo = false; return; }
+    revalidarPaginaVisible();
+  });
+  const stopVis = visibilidadStore.subscribeSimple(() => {
+    if (primeraVis) { primeraVis = false; return; }
+    revalidarPaginaVisible();
+  });
   handleRoute();
   return () => {
     window.removeEventListener('popstate', handleRoute);
     document.removeEventListener('click', handleClick);
+    stopModo();
+    stopVis();
   };
 }
