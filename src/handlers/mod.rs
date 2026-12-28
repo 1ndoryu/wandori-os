@@ -313,6 +313,17 @@ pub fn create_router(pool: sqlx::PgPool, config: crate::config::AppConfig) -> Ro
         tracing::info!("Sirviendo artefactos VST desde {}", vst_dir.display());
         router = router.nest_service("/vst", vst_de(&vst_dir));
     }
+    /* [LOWAN] lowAn embebido: /apps/lowan/ sirve su dist-web (WASM + WebGL2) segun LOWAN_DIR
+     * o, por defecto, <vst_dir>/lowAn; misma politica que los VST (sin SPA, no-store, gzip). */
+    let lowan_dir = std::env::var("LOWAN_DIR")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| vst_dir.join("lowAn"));
+    if lowan_dir.is_dir() {
+        tracing::info!("Sirviendo lowAn desde {}", lowan_dir.display());
+        router = router.nest_service("/apps/lowan", vst_de(&lowan_dir));
+    }
     let dist = PathBuf::from(&config.frontend_dist);
     if dist.join("index.html").is_file() {
         tracing::info!("Sirviendo el front estatico de {}", dist.display());
@@ -326,12 +337,13 @@ pub fn create_router(pool: sqlx::PgPool, config: crate::config::AppConfig) -> Ro
  * [por que] Si el fallback devolviera el `index.html` con un 200 para
  * `/uploads/x.png`, una imagen ausente seria un HTML con 200 (verde fingido), y
  * ese 404 lo fija un test (`media_handler::tests`). */
-const RESERVED: [&str; 6] = [
+const RESERVED: [&str; 7] = [
     "/api",
     "/uploads",
     "/swagger-ui",
     "/api-docs",
     "/vst",
+    "/apps",
     "/.well-known",
 ];
 
@@ -777,6 +789,26 @@ mod tests {
         assert!(String::from_utf8_lossy(&cuerpo).contains("REPLICA-VST"));
         assert_eq!(get(&router, "/vst/replica/replica.wasm").await.status(), StatusCode::OK);
         assert_eq!(get(&router, "/vst/nope/x.js").await.status(), StatusCode::NOT_FOUND);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[tokio::test]
+    async fn lowan_se_sirve_en_apps_lowan_con_no_store_y_sin_fuga_al_spa() {
+        let dir = std::env::temp_dir().join(format!("wandorius-spa-lowan-{}", std::process::id()));
+        let lowan = dir.join("vst/lowAn");
+        std::fs::create_dir_all(&lowan).expect("lowan de prueba");
+        std::fs::write(dir.join("index.html"), "<div>SPA</div>").expect("index");
+        std::fs::write(lowan.join("index.html"), "<title>lowAn</title>LOWAN").expect("lowan index");
+        std::fs::write(lowan.join("lowan_wasm.wasm"), [0u8, 97, 115, 109]).expect("wasm");
+        let router = router_with_dist(&dir);
+        let r = get(&router, "/apps/lowan/").await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(r.headers().get("cache-control").and_then(|v| v.to_str().ok()), Some("no-store"));
+        let cuerpo = axum::body::to_bytes(r.into_body(), 4096).await.expect("cuerpo");
+        assert!(String::from_utf8_lossy(&cuerpo).contains("LOWAN"));
+        assert_eq!(get(&router, "/apps/lowan/lowan_wasm.wasm").await.status(), StatusCode::OK);
+        // /apps/<otra> no debe caer al index del SPA con 200.
+        assert_eq!(get(&router, "/apps/nope/x.js").await.status(), StatusCode::NOT_FOUND);
         std::fs::remove_dir_all(&dir).ok();
     }
 
