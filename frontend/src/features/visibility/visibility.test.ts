@@ -95,6 +95,8 @@ describe('visibilidad: registro y estado', () => {
 
     authStore.set({ isAuthenticated: false, userId: null, capability: 'public' });
     expect(estadoApp({ id: 'navegador', requires: 'public' })).toBe('publico');
+    expect(estadoApp({ id: 'icon-editor', requires: 'public' })).toBe('solo_admin');
+    expect(appVisibleEnSuperficie({ id: 'icon-editor', requires: 'public' })).toBe(false);
     expect(appVisibleEnSuperficie({ id: 'admin', requires: 'admin' })).toBe(false);
     expect(puedeAbrirApp({ id: 'terminal-linux', requires: 'admin' })).toBe(false);
   });
@@ -159,7 +161,7 @@ describe('visibilidad: registro y estado', () => {
     expect(patchSiteVisibilidad).not.toHaveBeenCalled();
   });
 
-  it('menú contextual muestra la acción y cierra con Escape', async () => {
+  it('menú contextual reutiliza el menú del OS y cierra con Escape', async () => {
     visibilidadStore.set({
       ocultas: OCULTAS_VACIAS,
       catalogo: { items: [item({})], totales: { total: 1, publicos: 1, privados: 0, solo_admin: 0 } },
@@ -170,20 +172,24 @@ describe('visibilidad: registro y estado', () => {
     for (let i = 0; i < 3; i += 1) {
       const zona = i === 0 ? { kind: 'app', key: 'gramo', title: 'Gramo' } : { kind: 'article', key: 'x', title: 'X' };
       abrirMenuVisibilidad(zona, { clientX: 10, clientY: 10 });
-      const menu = document.querySelector('.visibilidad-menu');
+      const menu = document.querySelector('.desktop-context-menu');
       expect(menu).not.toBeNull();
+      await new Promise((r) => setTimeout(r, 0));
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      expect(document.querySelector('.visibilidad-menu')).toBeNull();
+      expect(document.querySelector('.desktop-context-menu')).toBeNull();
       cerrarMenuVisibilidad();
+      const acciones = menu?.querySelectorAll('.desktop-context-menu__item:not(.desktop-context-menu__item--disabled)');
       if (i === 0) {
-        expect(menu?.querySelector('.visibilidad-menu__opcion')?.textContent).toBe('Hacer privado');
+        expect(acciones).toHaveLength(1);
+        expect(acciones?.[0]?.textContent).toBe('Hacer privado');
+        expect(menu?.querySelector('.desktop-context-menu__icon svg')?.getAttribute('viewBox')).toBe('0 0 16 16');
       } else {
-        expect(menu?.querySelector('button')).toBeNull();
+        expect(acciones).toHaveLength(0);
       }
     }
     const quitar = enlazarMenuVisibilidad(ancla, () => ({ kind: 'app', key: 'gramo', title: 'Gramo' }));
     ancla.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 5, clientY: 5 }));
-    expect(document.querySelector('.visibilidad-menu')).not.toBeNull();
+    expect(document.querySelector('.desktop-context-menu')).not.toBeNull();
     quitar();
     cerrarMenuVisibilidad();
   });
@@ -216,7 +222,7 @@ describe('visibilidad: registro y estado', () => {
     expect(badge.element.textContent).toContain('Tienda');
 
     badge.element.click();
-    const opcion = document.querySelector<HTMLElement>('.visibilidad-menu .visibilidad-menu__opcion');
+    const opcion = document.querySelector<HTMLElement>('.desktop-context-menu .desktop-context-menu__item:not(.desktop-context-menu__item--disabled)');
     expect(opcion?.textContent).toBe('Hacer público');
     opcion?.click();
     await new Promise((r) => setTimeout(r, 0));

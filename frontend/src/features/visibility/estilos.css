@@ -1,5 +1,6 @@
 /* wandori.os - Modo visibilidad (VIS-2026-12-28)
- * Insignias por item, atenuado de privados, menu contextual, boton y chip. */
+ * Insignias por item, atenuado de privados, boton y chip; el menu contextual
+ * vive en el componente compartido desktop-context-menu. */
 
 /* Tokens del chrome del OS (claro, oscuro y analogico); el contrato de tema
  * vive en styles/variables.css y se hereda en cualquier superficie. */
@@ -108,72 +109,6 @@ body[data-modo-visibilidad='on'] .visibilidad--privado {
 body[data-modo-visibilidad='on'] .sidebar-nav-link.visibilidad-ancla,
 body[data-modo-visibilidad='on'] .sidebar-categoria.visibilidad-ancla {
   overflow: visible;
-}
-
-/* Menu contextual ligero */
-.visibilidad-menu {
-  position: fixed;
-  left: var(--vis-menu-x, 0);
-  top: var(--vis-menu-y, 0);
-  z-index: 2400;
-  min-width: 210px;
-  max-width: 300px;
-  border: 1px solid var(--vis-borde);
-  background: var(--vis-fondo);
-  color: var(--vis-tinta);
-  font-size: var(--sistema-menu-contexto-texto-tamano);
-  padding: 4px 0;
-  box-shadow: 2px 2px 0 var(--color-fondo-overlay);
-}
-
-.visibilidad-menu__titulo {
-  padding: 4px 10px;
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.visibilidad-menu__info {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 6px;
-  border-bottom: 1px solid var(--vis-borde);
-  font-size: var(--tamano-pequeno);
-  position: relative;
-}
-
-.visibilidad-menu__info .visibilidad-insignia {
-  display: inline-flex;
-  position: static;
-}
-
-.visibilidad-menu__opcion {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  text-align: left;
-  padding: 6px 10px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.visibilidad-menu__opcion:hover,
-.visibilidad-menu__opcion:focus-visible {
-  background: var(--sistema-inverso-fondo);
-  color: var(--sistema-inverso-texto);
-  outline: none;
-}
-
-.visibilidad-menu__nota {
-  padding: 6px 10px;
-  font-size: var(--tamano-pequeno);
-  opacity: 0.75;
 }
 
 /* Launcher movil: rejilla de apps */

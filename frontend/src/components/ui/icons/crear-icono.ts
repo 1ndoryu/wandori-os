@@ -25,7 +25,11 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
  * instancia del módulo (p. ej. PanelLeft se renderizaba como Lucide). */
 /* Alias de Lucide: el export obsoleto PanelLeft resuelve en el registro como
  * LayoutPanelLeft, pero los datos Mac 1-Bit lo guardan como PanelLeft. */
-const aliasDeDatos: Readonly<Record<string, string>> = { LayoutPanelLeft: 'PanelLeft' };
+const aliasDeDatos: Readonly<Record<string, string>> = {
+  LayoutPanelLeft: 'PanelLeft',
+  /* lowAn usa Box; el catalogo Mac 1-Bit guarda el mismo cubo como Package. */
+  Box: 'Package',
+};
 
 /* Iconos propios de app (sin entrada en el catalogo Lucide): su version Mac 1-Bit vive junto a
  * su nodo en calavera.ts, gramos.ts, separador.ts y task.ts (espejo de plugin-base). */
@@ -40,9 +44,23 @@ const PROPIOS = new Map<IconNode, IconoMac1Bit & { id: string }>([
 
 const nombrePorNodo = new Map<IconNode, string>();
 const nombrePorFirma = new Map<string, string>();
+/* Lucide v1 repite el mismo IconNode bajo alias antiguos y nombres canonicos
+ * nuevos (BarChart3/ChartColumn); si el ultimo no tiene datos Mac 1-Bit el
+ * icono caia a Lucide. Preferimos siempre el nombre que si tiene datos. */
+const tieneDatosMac1Bit = (nombre: string): boolean => {
+  const clave = aliasDeDatos[nombre] ?? nombre;
+  return iconosMac1Bit[clave] !== undefined;
+};
 for (const [nombre, nodo] of Object.entries(icons)) {
-  nombrePorNodo.set(nodo as IconNode, nombre);
-  nombrePorFirma.set(JSON.stringify(nodo), nombre);
+  const previo = nombrePorNodo.get(nodo as IconNode);
+  if (previo === undefined || (!tieneDatosMac1Bit(previo) && tieneDatosMac1Bit(nombre))) {
+    nombrePorNodo.set(nodo as IconNode, nombre);
+  }
+  const firma = JSON.stringify(nodo);
+  const previoFirma = nombrePorFirma.get(firma);
+  if (previoFirma === undefined || (!tieneDatosMac1Bit(previoFirma) && tieneDatosMac1Bit(nombre))) {
+    nombrePorFirma.set(firma, nombre);
+  }
 }
 
 function rect(x: number, y: number, ancho: number, alto: number, fill: string): SVGRectElement {

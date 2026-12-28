@@ -16,6 +16,7 @@ import {
   patchSiteVisibilidad,
 } from './api';
 import {
+  esAppSoloAdmin,
   OCULTAS_VACIAS,
   type CatalogoVisibilidad,
   type EstadoVisibilidad,
@@ -91,7 +92,9 @@ export function estaAppOculta(appId: string): boolean {
 }
 
 export function estadoApp(app: { readonly id: string; readonly requires: string }): EstadoVisibilidad {
-  if (app.requires !== 'public') return 'solo_admin';
+  /* El contrato manda sobre el requires de desarrollo: una app fija de
+   * administracion nunca se ofrece al publico aunque en localhost abra. */
+  if (esAppSoloAdmin(app.id) || app.requires !== 'public') return 'solo_admin';
   return estaAppOculta(app.id) ? 'privado' : 'publico';
 }
 

@@ -3,6 +3,7 @@
  * targets del menu contextual (escritorio/Finder/movil) via el adaptador
  * unico alternarVisibilidad; visibilidad:alternar-modo enciende el modo. */
 
+import { Eye, EyeOff } from 'lucide';
 import { CommandRegistry, adminOnly, type CommandContext, type CommandResult } from '../command-registry';
 import { authStore } from '../../../store';
 import {
@@ -55,6 +56,7 @@ function disponibleCambio(ctx: CommandContext, requerida: 'hacer-publico' | 'hac
 CommandRegistry.register(adminOnly({
   id: 'visibilidad:alternar-modo',
   label: 'Modo visibilidad',
+  icon: Eye,
   order: 30,
   contexts: ['desktop', 'icon', 'folder'],
   undoPolicy: 'none',
@@ -71,6 +73,7 @@ CommandRegistry.register(adminOnly({
 CommandRegistry.register(adminOnly({
   id: 'visibilidad:hacer-publico',
   label: 'Hacer público',
+  icon: Eye,
   order: 22,
   contexts: ['icon', 'folder'],
   undoPolicy: 'none',
@@ -82,6 +85,7 @@ CommandRegistry.register(adminOnly({
 CommandRegistry.register(adminOnly({
   id: 'visibilidad:hacer-privado',
   label: 'Hacer privado',
+  icon: EyeOff,
   order: 22,
   contexts: ['icon', 'folder'],
   undoPolicy: 'none',

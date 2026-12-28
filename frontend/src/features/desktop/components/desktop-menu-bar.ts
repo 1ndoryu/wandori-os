@@ -101,7 +101,7 @@ function createMenuItem(
 ): HTMLElement {
   const children: (string | HTMLElement)[] = [];
   if (options?.icon) {
-    children.push(createEl('span', { className: 'desktop-context-menu__icon' }, createElement(options.icon)));
+    children.push(createEl('span', { className: 'desktop-context-menu__icon' }, createElement(options.icon, 16)));
   }
   children.push(createEl('span', { className: 'desktop-context-menu__label', textContent: label }));
   if (options?.shortcut) {

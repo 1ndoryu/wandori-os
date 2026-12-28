@@ -33,7 +33,7 @@ export interface DropdownMenuOptions {
 let activeDropdown: { el: HTMLElement; cleanup: () => void } | null = null;
 let pendingSetup: ReturnType<typeof setTimeout> | null = null;
 
-function closeActiveDropdown(): void {
+export function closeDropdownMenu(): void {
   if (pendingSetup) {
     clearTimeout(pendingSetup);
     pendingSetup = null;
@@ -48,13 +48,13 @@ function closeActiveDropdown(): void {
 function onGlobalEscape(e: KeyboardEvent): void {
   if (e.key === 'Escape') {
     e.preventDefault();
-    closeActiveDropdown();
+    closeDropdownMenu();
   }
 }
 
 function onGlobalClick(e: MouseEvent): void {
   if (activeDropdown && !activeDropdown.el.contains(e.target as Node)) {
-    closeActiveDropdown();
+    closeDropdownMenu();
   }
 }
 
@@ -67,7 +67,7 @@ export function createDropdownItem(item: DropdownMenuItem): HTMLElement {
 
   if (item.icon) {
     const iconWrapper = createEl('span', { className: 'desktop-context-menu__icon' },
-      createElement(item.icon),
+      createElement(item.icon, 16),
     );
     el.appendChild(iconWrapper);
   }
@@ -86,7 +86,7 @@ export function createDropdownItem(item: DropdownMenuItem): HTMLElement {
   } else if (item.onClick) {
     el.addEventListener('click', (e) => {
       e.stopPropagation();
-      closeActiveDropdown();
+      closeDropdownMenu();
       item.onClick!();
     });
   }
@@ -95,7 +95,7 @@ export function createDropdownItem(item: DropdownMenuItem): HTMLElement {
 }
 
 export function openDropdownMenu(options: DropdownMenuOptions): HTMLElement | null {
-  closeActiveDropdown();
+  closeDropdownMenu();
 
   if (options.items.length === 0) return null;
 

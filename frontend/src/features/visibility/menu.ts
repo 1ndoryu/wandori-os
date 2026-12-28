@@ -1,9 +1,13 @@
-/* wandori.os - Menu contextual ligero de visibilidad.
+/* wandori.os - Menu contextual de visibilidad.
+ * Usa el mismo componente que el menu contextual del OS (dropdown-menu) para
+ * heredar superficie, ancho, espaciado, tipografia e iconos Mac 1-Bit.
  * Se abre con clic derecho (o Shift+F10/ContextMenu) en superficies fuera
  * del escritorio; el escritorio usa CommandRegistry con los mismos adaptadores. */
 
-import { createEl, obtenerRaizPortales } from '../../utils/dom';
-import { crearInsigniaVisibilidad, TEXTO_ESTADO } from './insignia';
+import { ExternalLink, Eye, EyeOff, Lock, type IconNode } from 'lucide';
+import { closeDropdownMenu, openDropdownMenu, type DropdownMenuItem } from '../desktop/components/dropdown-menu';
+import { navigate } from '../../router';
+import { TEXTO_ESTADO } from './insignia';
 import { itemDeCatalogo, alternarVisibilidad } from './store';
 import type { EstadoVisibilidad, ItemVisibilidad } from './registro';
 
@@ -29,10 +33,14 @@ interface ContextoMenu {
   readonly title: string;
 }
 
-let cerrarMenuAbierto: (() => void) | null = null;
+const ICONO_ESTADO: Readonly<Record<EstadoVisibilidad, IconNode>> = {
+  publico: Eye,
+  privado: EyeOff,
+  solo_admin: Lock,
+};
 
 export function cerrarMenuVisibilidad(): void {
-  cerrarMenuAbierto?.();
+  closeDropdownMenu();
 }
 
 function contextoDe(target: TargetMenuVisibilidad): ContextoMenu {
@@ -46,46 +54,31 @@ function contextoDe(target: TargetMenuVisibilidad): ContextoMenu {
   };
 }
 
-function construirMenu(ctx: ContextoMenu): HTMLElement {
-  const menu = createEl('div', {
-    className: 'visibilidad-menu',
-    role: 'menu',
-    'aria-label': 'Visibilidad de ' + ctx.title,
-  });
-  menu.append(
-    createEl('div', { className: 'visibilidad-menu__titulo', textContent: ctx.title }),
-    createEl('div', { className: 'visibilidad-menu__info' },
-      crearInsigniaVisibilidad(ctx.estado),
-      createEl('span', { textContent: TEXTO_ESTADO[ctx.estado] }),
-    ),
-  );
+function construirItems(ctx: ContextoMenu): DropdownMenuItem[] {
+  const items: DropdownMenuItem[] = [
+    {
+      icon: ICONO_ESTADO[ctx.estado],
+      label: TEXTO_ESTADO[ctx.estado],
+      disabled: true,
+    },
+  ];
   const accion = ctx.esPublico ? 'hacer-privado' : 'hacer-publico';
   if (ctx.catalogo && ctx.estado !== 'solo_admin' && ctx.catalogo.actions.includes(accion)) {
-    const opcion = createEl('button', {
-      type: 'button',
-      className: 'visibilidad-menu__opcion',
-      role: 'menuitem',
-      textContent: ctx.esPublico ? 'Hacer privado' : 'Hacer público',
+    items.push({
+      icon: ctx.esPublico ? EyeOff : Eye,
+      label: ctx.esPublico ? 'Hacer privado' : 'Hacer público',
+      onClick: () => { void alternarVisibilidad(ctx.catalogo as ItemVisibilidad, !ctx.esPublico); },
     });
-    opcion.addEventListener('click', () => {
-      cerrarMenuVisibilidad();
-      void alternarVisibilidad(ctx.catalogo as ItemVisibilidad, !ctx.esPublico);
-    });
-    menu.append(opcion);
-  } else if (ctx.estado === 'solo_admin') {
-    menu.append(createEl('div', { className: 'visibilidad-menu__nota', textContent: 'No se puede publicar.' }));
   }
-  if (ctx.catalogo?.href) {
-    const abrir = createEl('a', {
-      className: 'visibilidad-menu__opcion',
-      role: 'menuitem',
-      href: ctx.catalogo.href,
-      textContent: 'Abrir',
+  const href = ctx.catalogo?.href;
+  if (href) {
+    items.push({
+      icon: ExternalLink,
+      label: 'Abrir',
+      onClick: () => navigate(href),
     });
-    abrir.addEventListener('click', () => cerrarMenuVisibilidad());
-    menu.append(abrir);
   }
-  return menu;
+  return items;
 }
 
 /** Abre el menu de visibilidad para un item de cualquier superficie. */
@@ -94,31 +87,13 @@ export function abrirMenuVisibilidad(target: TargetMenuVisibilidad, evento: Punt
   evento.stopPropagation?.();
   cerrarMenuVisibilidad();
   const ctx = contextoDe(target);
-  const menu = construirMenu(ctx);
-  obtenerRaizPortales().append(menu);
-  const ancho = menu.offsetWidth || 220;
-  const alto = menu.offsetHeight || 140;
-  menu.style.setProperty('--vis-menu-x', Math.max(4, Math.min(evento.clientX, window.innerWidth - ancho - 4)) + 'px');
-  menu.style.setProperty('--vis-menu-y', Math.max(4, Math.min(evento.clientY, window.innerHeight - alto - 4)) + 'px');
-
-  const cerrar = (): void => {
-    document.removeEventListener('pointerdown', fuera, true);
-    document.removeEventListener('keydown', tecla, true);
-    window.removeEventListener('blur', cerrar);
-    menu.remove();
-    cerrarMenuAbierto = null;
-  };
-  const fuera = (e: PointerEvent): void => {
-    if (!menu.contains(e.target as Node)) cerrar();
-  };
-  const tecla = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') cerrar();
-  };
-  cerrarMenuAbierto = cerrar;
-  document.addEventListener('pointerdown', fuera, true);
-  document.addEventListener('keydown', tecla, true);
-  window.addEventListener('blur', cerrar);
-  menu.querySelector<HTMLButtonElement>('button')?.focus();
+  openDropdownMenu({
+    items: construirItems(ctx),
+    ariaLabel: 'Visibilidad de ' + ctx.title,
+    positioning: 'fixed',
+    x: evento.clientX,
+    y: evento.clientY,
+  });
 }
 
 /** Atajo para superficies: enlaza contextmenu y teclado de menu contextual. */
