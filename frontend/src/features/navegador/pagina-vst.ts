@@ -173,7 +173,7 @@ function intentarDescarga(estado: EstadoVst, slug: string): void {
 async function abrirModalDescarga(estado: EstadoVst, slug: string, trialActiva = true): Promise<void> {
   const ficha = estado.fichas.find((f) => f.slug === slug) ?? estado.fichas[0];
   const nombre = ficha?.nombre ?? slug.toUpperCase();
-  const { createModal } = await import('../../components/ui/modal');
+  const { createModal } = await import('../../components/ui/dialogos/modal');
   if (estado.destruida) return;
   const caja = createEl('div', { className: 'flex-columna gap-lg' });
   const texto = createEl('p', {

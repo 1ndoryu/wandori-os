@@ -15,7 +15,7 @@ import { publishMediaChanged, type MediaChangedFileType } from '../../../runtime
 import { tryCatch } from '../../../../utils/result';
 import { safeClick, safeRun } from '../../../../utils/safe-async';
 import { showToast } from '../../../../components/ui/toast';
-import { showConfirm } from '../../../../components/ui/confirm';
+import { showConfirm } from '../../../../components/ui/dialogos/confirm';
 import {
   assetStateLabel,
   classifyClientType,

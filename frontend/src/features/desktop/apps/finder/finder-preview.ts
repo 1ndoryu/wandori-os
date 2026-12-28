@@ -35,7 +35,7 @@ import { resolvePublicResourceTarget, canOpenNodeFromShell } from '../../../runt
 import { AppRegistry } from '../../../runtime/apps/app-registry';
 import { resolveResourceIcon, resolveResourceIconType } from '../../../runtime/resource-type-registry';
 import { showToast } from '../../../../components/ui/toast';
-import { createModal } from '../../../../components/ui/modal';
+import { createModal } from '../../../../components/ui/dialogos/modal';
 import { trackImageDownload } from '../../../analytics/tracker';
 
 export interface FinderOptions {

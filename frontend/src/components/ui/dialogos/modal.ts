@@ -1,7 +1,7 @@
 /* wandori.os — Modal
  * Modal overlay B&W. Cierra con click fuera o Escape. */
 
-import { createEl, obtenerRaizPortales } from '../../utils/dom';
+import { createEl, obtenerRaizPortales } from '../../../utils/dom';
 
 export interface ModalOptions {
   titulo?: string;

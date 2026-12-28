@@ -1,7 +1,7 @@
 /* Conversión rectángulos↔matriz y defaults del editor de iconos:
  * la ida y vuelta no debe cambiar ni un píxel del catálogo integrado. */
 import { describe, expect, it } from 'vitest';
-import { authStore } from '../../../store';
+import { authStore } from '../../../../store';
 import {
   CATALOGO_BASE,
   guardarEdicion,
@@ -9,7 +9,7 @@ import {
   matrizAVariante,
   matrizEfectiva,
   varianteAMatriz,
-} from './icon-editor-store';
+} from '../icon-editor-store';
 
 describe('icon-editor-store', () => {
   it('varianteAMatriz + matrizAVariante conservan la matriz de cada variante', () => {

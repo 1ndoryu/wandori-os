@@ -4,7 +4,7 @@
  * [VIS-2026-12-28] En modo visibilidad (admin) incluye medios privados atenuados. */
 
 import { MediaService } from '../services';
-import { createModal } from '../components/ui/modal';
+import { createModal } from '../components/ui/dialogos/modal';
 import { trackImageDownload } from '../features/analytics/tracker';
 import { updateMeta, setPageJsonLd } from '../features/seo/meta';
 import { showProfile } from '../store';

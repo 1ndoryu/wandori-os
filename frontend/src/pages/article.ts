@@ -104,7 +104,7 @@ export async function renderArticle(params: Record<string, string>): Promise<HTM
 }
 
 async function openCheckoutModal(product: Product): Promise<void> {
-  const { createModal } = await import('../components/ui/modal');
+  const { createModal } = await import('../components/ui/dialogos/modal');
   const { createInput } = await import('../components/ui/input');
   const { showToast } = await import('../components/ui/toast');
 

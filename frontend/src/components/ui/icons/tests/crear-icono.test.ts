@@ -3,10 +3,10 @@
  * carpeta, que se dibuja en píxeles. En modo Lucide no se toca el trazo. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { Folder } from 'lucide';
-import { crearIcono } from './crear-icono';
-import { setConjuntoIconos } from './icon-set-store';
-import { Pulso } from './pulso';
-import { Task } from './task';
+import { crearIcono } from '../crear-icono';
+import { setConjuntoIconos } from '../icon-set-store';
+import { Pulso } from '../pulso';
+import { Task } from '../task';
 
 afterEach(() => {
   setConjuntoIconos('mac1bit');

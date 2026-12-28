@@ -1,4 +1,5 @@
 pub mod article;
+#[path = "auth/auth.rs"]
 pub mod auth;
 #[path = "notify/commerce.rs"]
 pub mod commerce;
@@ -16,8 +17,10 @@ pub mod notification_svc;
 pub mod preferences_svc;
 pub mod product_svc;
 pub mod project_svc;
+#[path = "auth/session.rs"]
 pub mod session;
 pub mod settings_svc;
+#[path = "auth/totp.rs"]
 pub mod totp; // [297A-13] MFA TOTP RFC 6238 (base32 + HMAC-SHA1)
 pub mod visibility_svc;
 pub mod workspace_overlay_svc;

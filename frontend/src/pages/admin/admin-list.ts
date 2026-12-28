@@ -10,7 +10,7 @@ import { safeRun, safeClick } from '../../utils/safe-async';
 import { tryCatch } from '../../utils/result';
 import { createEl } from '../../utils/dom';
 import { createVacio } from '../../components/ui/empty-state';
-import { showConfirm } from '../../components/ui/confirm';
+import { showConfirm } from '../../components/ui/dialogos/confirm';
 import { showToast } from '../../components/ui/toast';
 
 export interface AdminListConfig<T> {

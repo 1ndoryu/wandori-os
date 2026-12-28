@@ -1,3 +1,4 @@
+#[path = "persistence/analytics_repo.rs"]
 pub mod analytics_repo;
 #[path = "persistence/article.rs"]
 pub mod article;

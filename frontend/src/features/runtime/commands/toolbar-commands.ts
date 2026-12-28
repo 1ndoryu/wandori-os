@@ -15,7 +15,7 @@ CommandRegistry.register({
   analyticsEvent: 'trash.restore_all',
   isAvailable: () => ({ state: 'enabled' }),
   execute: async (): Promise<CommandResult> => {
-    const { showConfirm } = await import('../../../components/ui/confirm');
+    const { showConfirm } = await import('../../../components/ui/dialogos/confirm');
     const ok = await showConfirm('¿Restaurar todos los elementos?');
     if (!ok) return { status: 'cancelled' };
     const { getTombstonedNodes, restoreNode } = await import('../workspace/workspace-store');
@@ -34,7 +34,7 @@ CommandRegistry.register({
   analyticsEvent: 'trash.empty',
   isAvailable: () => ({ state: 'enabled' }),
   execute: async (): Promise<CommandResult> => {
-    const { showConfirm } = await import('../../../components/ui/confirm');
+    const { showConfirm } = await import('../../../components/ui/dialogos/confirm');
     const ok = await showConfirm('¿Vaciar la papelera? Los elementos no se pueden recuperar.');
     if (!ok) return { status: 'cancelled' };
     const { resetOverlay } = await import('../workspace/workspace-store');

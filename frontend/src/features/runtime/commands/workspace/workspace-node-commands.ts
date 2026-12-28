@@ -13,8 +13,8 @@ import {
   workspaceStore,
   isSystemNode,
 } from '../../workspace/workspace-store';
-import { showConfirm } from '../../../../components/ui/confirm';
-import { showPrompt } from '../../../../components/ui/prompt';
+import { showConfirm } from '../../../../components/ui/dialogos/confirm';
+import { showPrompt } from '../../../../components/ui/dialogos/prompt';
 import { resolveWorkspaceNodeId } from './workspace-commands';
 
 /* === workspace:open — Abrir carpeta en el Finder ===

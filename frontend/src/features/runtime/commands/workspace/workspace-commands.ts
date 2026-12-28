@@ -20,8 +20,8 @@ import {
   createFolder,
 } from '../../workspace/workspace-store';
 import { getDiffSummary } from '../../workspace/diff';
-import { showConfirm } from '../../../../components/ui/confirm';
-import { showPrompt } from '../../../../components/ui/prompt';
+import { showConfirm } from '../../../../components/ui/dialogos/confirm';
+import { showPrompt } from '../../../../components/ui/dialogos/prompt';
 import { showToast } from '../../../../components/ui/toast';
 import { getSelectedIds } from '../../selection-store';
 

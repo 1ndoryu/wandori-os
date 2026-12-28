@@ -236,7 +236,7 @@ function cargarStripeJs(): Promise<void> {
 }
 
 async function mostrarModalErrorCheckout(): Promise<void> {
-  const { createModal } = await import('../../../components/ui/modal');
+  const { createModal } = await import('../../../components/ui/dialogos/modal');
   createModal({
     titulo: 'suscripción wandori — 10 $/mes',
     contenido: createEl('p', {
