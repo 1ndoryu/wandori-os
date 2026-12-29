@@ -41,7 +41,7 @@ Escritorio retro minimalista con blog, portfolio y tienda digital (Rust/Axum + P
 
 - Close pendiente de `VIS-2026-12-28` (cerrada en código y fecha; commits `acfae9b0` y `99af9c4c`, evidencia en `Agente/completados/tareas-2026-12-28.md`): `sentinela close` rechaza por árbol sucio ajeno (`Cargo.toml`, `Cargo.lock`, `frontend/src/features/navegador/pagina-vst.ts`, `frontend/src/styles/variables.css`, `tests/common/mod.rs`, `glory-rs`) y ramas sin integrar; reintentar cuando ese WIP esté comiteado o retirado; el mismo bloqueo se aplica al cierre de `TERM-ICON-2026-12-28` (terminal con tema y editor público; evidencia en `Agente/completados/tareas-2026-12-28.md`).
 
-- Close pendiente de `TERM-VIS-2026-12-29` (terminal pública y alternable; cerrada en código y fecha, commit `f9b40578`, evidencia en `Agente/completados/tareas-2026-12-29.md`): `sentinela close` rechaza solo por el submódulo `glory-rs` sucio ajeno; reintentar cuando esté limpio.
+- Close pendiente de `TERM-VIS-2026-12-29` (terminal pública y alternable; cerrada en código y fecha, commit `f9b40578`, evidencia en `Agente/completados/tareas-2026-12-29.md`) y de `TERM-CACHE-2026-12-29` (caché de `/linux/` en el navegador): `sentinela close` rechaza solo por el submódulo `glory-rs` sucio ajeno; reintentar cuando esté limpio.
 
 - Compilación de tests de integración rota antes de TERM-ICON: `tests/article_soft_delete.rs` construye `AppState` sin `stripe_publishable_key` (campo de 15a616aa); `cargo test` no compila ese objetivo aunque los unitarios de librería pasan. Actualizar ese fixture al campo vigente.
 

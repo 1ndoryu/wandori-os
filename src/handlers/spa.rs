@@ -181,6 +181,14 @@ async fn inyectar_marca_spa(
             header::CACHE_CONTROL,
             HeaderValue::from_static("public, max-age=31536000, immutable"),
         );
+    } else if ruta.starts_with("/linux/") {
+        // Binarios del guest de la Terminal (nombres sin hash): un dia de
+        // cache y despues revalidacion; immutable los dejaria viejos tras
+        // un despliegue sin cambiarles el nombre.
+        resp.headers_mut().insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, max-age=86400"),
+        );
     } else if ruta.starts_with("/vst/") {
         let valor = if ruta.to_ascii_lowercase().ends_with(".html") {
             "no-store"
