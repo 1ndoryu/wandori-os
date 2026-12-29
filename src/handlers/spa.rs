@@ -107,6 +107,17 @@ fn cabeceras_comunes(headers: &mut axum::http::HeaderMap, csp: &str, site_url: &
         HeaderName::from_static("permissions-policy"),
         HeaderValue::from_static("camera=(), microphone=(), geolocation=()"),
     );
+    /* Aislamiento de contexto: la SPA no comparte proceso con ventanas ajenas y sus respuestas
+     * (y las de la API) solo las carga el propio origen. COEP no se pone: los iframes de task y
+     * de los VST en dev son de otro origen y no mandan CORP. */
+    headers.insert(
+        HeaderName::from_static("cross-origin-opener-policy"),
+        HeaderValue::from_static("same-origin"),
+    );
+    headers.insert(
+        HeaderName::from_static("cross-origin-resource-policy"),
+        HeaderValue::from_static("same-origin"),
+    );
     headers.insert(
         header::CONTENT_SECURITY_POLICY,
         HeaderValue::from_str(csp).unwrap_or_else(|_| HeaderValue::from_static("default-src 'self'")),

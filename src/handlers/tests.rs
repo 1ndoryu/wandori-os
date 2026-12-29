@@ -215,6 +215,8 @@ async fn robots_en_raiz_y_sustitucion_de_marca_en_el_html() {
     assert_eq!(r.status(), StatusCode::OK);
     let csp = r.headers().get("content-security-policy").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     assert!(csp.contains("'nonce-"), "{csp}");
+    assert_eq!(r.headers().get("cross-origin-opener-policy").and_then(|v| v.to_str().ok()), Some("same-origin"));
+    assert_eq!(r.headers().get("cross-origin-resource-policy").and_then(|v| v.to_str().ok()), Some("same-origin"));
     let cuerpo = axum::body::to_bytes(r.into_body(), 64 * 1024).await.expect("cuerpo");
     let texto = String::from_utf8_lossy(&cuerpo);
     assert!(texto.contains("MarcaTest"), "{texto}");
@@ -223,6 +225,11 @@ async fn robots_en_raiz_y_sustitucion_de_marca_en_el_html() {
     assert!(!texto.contains("__CSP_NONCE__"), "{texto}");
 
     assert_eq!(get(&router, "/no-existe-xyz").await.status(), StatusCode::NOT_FOUND);
+
+    let r = get(&router, "/api/site").await;
+    assert_eq!(r.status(), StatusCode::OK);
+    assert_eq!(r.headers().get("cross-origin-opener-policy").and_then(|v| v.to_str().ok()), Some("same-origin"));
+    assert_eq!(r.headers().get("cross-origin-resource-policy").and_then(|v| v.to_str().ok()), Some("same-origin"));
     std::fs::remove_dir_all(&dir).ok();
 }
 
