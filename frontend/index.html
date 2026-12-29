@@ -21,6 +21,9 @@
   <meta name="twitter:image" content="__SITE_URL__/og-default.jpg" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="__SITE_URL__/" />
+  <!-- La fuente de la UI (Dosage Grotesk) se pide en cuanto se abre la página: sin esto el navegador
+       solo la descubre al aplicar el CSS y el texto cambia de forma más tarde (LCP/CLS). -->
+  <link rel="preload" href="/fonts/Dosage-Grotesk.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>W</text></svg>" />
   <script>window.__SITE__={url:"__SITE_URL__",name:"__SITE_NAME__"};</script>
   <!-- Anti-flash de tema (CSP con nonce inyectado por el backend). -->
