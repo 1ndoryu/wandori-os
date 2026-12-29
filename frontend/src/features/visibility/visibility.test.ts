@@ -70,14 +70,18 @@ describe('visibilidad: registro y estado', () => {
   it('clasifica apps toggleables y fijas de solo admin', () => {
     expect(esAppToggleable('gramo')).toBe(true);
     expect(esAppToggleable('admin')).toBe(false);
-    expect(esAppSoloAdmin('terminal-linux')).toBe(true);
+    expect(esAppSoloAdmin('terminal-linux')).toBe(false);
+    expect(esAppToggleable('terminal-linux')).toBe(true);
     expect(accionParaEstado(true)).toBe('hacer-privado');
     expect(accionParaEstado(false)).toBe('hacer-publico');
   });
 
-  it('el escritorio marca solo_admin por contrato aunque requires sea public', () => {
+  it('el escritorio marca publica la terminal por defecto', () => {
     const terminal = anotarNodo({ id: 'prog-terminal', parentId: 'desktop', type: 'app', label: 'Terminal', refId: 'terminal-linux', requires: 'public' }, true);
-    expect(terminal?.visibilidad).toBe('solo_admin');
+    expect(terminal?.visibilidad).toBe('publico');
+    // Sin sesion y sin modo, la app publica se abre igual.
+    authStore.set({ isAuthenticated: false, userId: null, capability: 'public' });
+    expect(puedeAbrirApp({ id: 'terminal-linux', requires: 'public' })).toBe(true);
     const iconos = anotarNodo({ id: 'prog-icon-editor', parentId: 'desktop', type: 'app', label: 'Iconos', refId: 'icon-editor', requires: 'public' }, true);
     expect(iconos?.visibilidad).toBe('publico');
   });

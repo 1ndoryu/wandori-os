@@ -28,10 +28,10 @@ AppRegistry.registerLazy({
   icon: Terminal,
   iconType: 'application',
   singleton: true,
-  /* POC (plan UNK): en el taller (localhost) abre tambien sin sesion, como
-   * invitada; en produccion sigue exigiendo admin. El relay LLM del backend
-   * mantiene su propia exigencia de sesion admin en servidor. */
-  requires: location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'public' : 'admin',
+  /* Publica (TERM-VIS-2026-12-29): la consola Linux corre local en el
+   * navegador; el relay LLM del backend mantiene su exigencia de sesion
+   * admin en servidor, asi que sin sesion solo funciona el guest local. */
+  requires: 'public',
   routePatterns: ['/terminal'],
   deepLink: createPathDeepLink('/terminal'),
   layout: 'full-bleed',

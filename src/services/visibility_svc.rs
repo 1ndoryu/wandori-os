@@ -31,9 +31,11 @@ pub const REGISTRO: &[ClaveRegistro] = &[
     ClaveRegistro { scope: "app", key: "pulso", title: "Pulso", toggleable: true, href: Some("/pulso") },
     ClaveRegistro { scope: "app", key: "task", title: "Task", toggleable: true, href: Some("/task") },
     ClaveRegistro { scope: "app", key: "navegador", title: "Navegador", toggleable: true, href: Some("/navegador") },
-    // Apps administrativas: fijas como solo admin, sin toggle.
-    ClaveRegistro { scope: "app", key: "terminal-linux", title: "Terminal", toggleable: false, href: Some("/terminal") },
+    // Terminal publica por defecto (TERM-VIS-2026-12-29): corre local en el
+    // navegador; el relay LLM sigue exigiendo admin en servidor.
+    ClaveRegistro { scope: "app", key: "terminal-linux", title: "Terminal", toggleable: true, href: Some("/terminal") },
     ClaveRegistro { scope: "app", key: "icon-editor", title: "Editor de iconos", toggleable: true, href: Some("/icon-editor") },
+    // Apps administrativas: fijas como solo admin, sin toggle.
     ClaveRegistro { scope: "app", key: "settings", title: "Configuración", toggleable: false, href: None },
     ClaveRegistro { scope: "app", key: "admin", title: "Admin", toggleable: false, href: None },
     ClaveRegistro { scope: "app", key: "media-library", title: "Biblioteca de media", toggleable: false, href: None },
@@ -373,6 +375,13 @@ pub async fn ruta_oculta(pool: &PgPool, ruta: &str) -> bool {
     if clave_registrada("page", limpia).is_some() {
         return esta_oculta(pool, "page", limpia).await.unwrap_or(false);
     }
+    // App cuya ruta publica difiere de su clave (p. ej. /terminal ->
+    // terminal-linux): si esta privada en el modo visibilidad, no indexar.
+    if let Some(clave) = REGISTRO.iter().find(|c| c.scope == "app" && c.href == Some(limpia)) {
+        if esta_oculta(pool, "app", clave.key).await.unwrap_or(false) {
+            return true;
+        }
+    }
     let Some(slug) = limpia.strip_prefix('/').filter(|s| !s.contains('/')) else {
         return false;
     };
@@ -414,11 +423,11 @@ mod tests {
 
     #[test]
     fn apps_administrativas_no_son_toggleables() {
-        for app in ["terminal-linux", "settings", "admin", "media-library", "analytics"] {
+        for app in ["settings", "admin", "media-library", "analytics"] {
             let clave = clave_registrada("app", app).expect("app registrada");
             assert!(!clave.toggleable, "{app} no debe poder publicarse");
         }
-        for app in ["replica", "gramo", "separador", "pulso", "task", "navegador", "icon-editor"] {
+        for app in ["replica", "gramo", "separador", "pulso", "task", "navegador", "icon-editor", "terminal-linux"] {
             let clave = clave_registrada("app", app).expect("app registrada");
             assert!(clave.toggleable, "{app} debe ser toggleable");
         }
